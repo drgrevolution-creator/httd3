@@ -41,7 +41,7 @@ CAU_HINH = {
         'danh_muc': 'TT148-2026-BTC.docx', 'ds_tu': r'^I\. DANH MỤC HỆ THỐNG CHỈ TIÊU THỐNG KÊ CẤP TỈNH',
         'ds_den': r'^II\. NỘI DUNG HỆ THỐNG CHỈ TIÊU THỐNG KÊ CẤP TỈNH',
         'noi_dung': ['TT148-2026-BTC.docx'], 'nd_tu': r'^II\. NỘI DUNG HỆ THỐNG CHỈ TIÊU THỐNG KÊ CẤP TỈNH', 'nd_den': r'^Phụ lục II$',
-        'tien_to': 'T', 'nhan_tuong_ung': 'Mã QG',
+        'tien_to': 'T', 'nhan_tuong_ung': 'Mã QG', 'cap_du_lieu': 'Thành phố',
         # Quy tắc nạp: đủ năm mục cho chỉ tiêu tỉnh được Phụ lục II (cấp xã) ghi là tương ứng.
         'nap_noi_dung': set(), 'nap_theo_bo': 'TT148-XA', 'ghi_chu_nap': 'Nội dung theo TT 148/2026/TT-BTC',
     },
@@ -49,7 +49,7 @@ CAU_HINH = {
         'danh_muc': 'TT148-2026-BTC.docx', 'ds_tu': r'^I\. DANH MỤC HỆ THỐNG CHỈ TIÊU THỐNG KÊ CẤP XÃ',
         'ds_den': r'^II\. NỘI DUNG HỆ THỐNG CHỈ TIÊU THỐNG KÊ CẤP XÃ',
         'noi_dung': ['TT148-2026-BTC.docx'], 'nd_tu': r'^II\. NỘI DUNG HỆ THỐNG CHỈ TIÊU THỐNG KÊ CẤP XÃ', 'nd_den': None,
-        'tien_to': 'X', 'nhan_tuong_ung': 'Mã cấp tỉnh',
+        'tien_to': 'X', 'nhan_tuong_ung': 'Mã cấp tỉnh', 'cap_du_lieu': 'Xã',
         'nap_tat_ca': True, 'nap_noi_dung': set(), 'ghi_chu_nap': '',
     },
 }
@@ -68,7 +68,8 @@ _MUC = [
 ]
 _RE_MUC = re.compile(r'^[1-6]\.\s*([^:]*?)\s*(?::\s*(.*))?$')
 # Dòng danh mục: STT ¦ mã ¦ [mã tương ứng ¦] tên. Mã có thể có chữ đầu (T0101, X0101).
-_RE_CHI_TIEU_DS = re.compile(r'^(\d*)\s*¦\s*([A-Z]?\d{4})\s*¦\s*(?:([A-Z]?\d{4})?\s*¦\s*)?(.+)$', re.S)
+# Ô mã tương ứng có thể trống hoặc ghi nhiều mã (TT 148, T1501: "1601, 1602")
+_RE_CHI_TIEU_DS = re.compile(r'^(\d*)\s*¦\s*([A-Z]?\d{4})\s*¦\s*(?:((?:[A-Z]?\d{4})(?:\s*[,;]\s*[A-Z]?\d{4})*)?\s*¦\s*)?(.+)$', re.S)
 _RE_NHOM_DS = re.compile(r'^(?:¦\s*)?(\d{2})(?:\.|\s*¦)\s*(.+)$')
 _RE_TIEU_DE = re.compile(r'^([A-Z]?\d{4})\.\s+(.+)$')
 _RE_NHOM = re.compile(r'^(\d{2})\.\s+(.+)$')
@@ -97,7 +98,7 @@ def doc_danh_muc(duong_dan, ds_tu, ds_den):
         s = re.sub(r'\s*¦\s*$', '', s)   # ô trống thừa ở cuối dòng nhóm ("06. Tài chính công ¦ ")
         m = _RE_CHI_TIEU_DS.match(s)
         if m:
-            ra.append({'stt': m.group(1), 'ma': m.group(2), 'maTuongUng': m.group(3) or '',
+            ra.append({'stt': m.group(1), 'ma': m.group(2), 'maTuongUng': ', '.join(re.split(r'\s*[,;]\s*', m.group(3) or '')),
                        'ten': re.sub(r'\s*\n\s*', ' ', m.group(4)).strip(), 'nhomMa': nhom[0], 'nhomTen': nhom[1]})
             continue
         m = _RE_NHOM_DS.match(s)
@@ -128,17 +129,44 @@ def _tach_muc5(dong):
     return '\n'.join(chu_tri), '\n'.join(phoi_hop)
 
 
-def doc_noi_dung(cac_duong_dan, ma_hop_le, nhom_hop_le, nd_tu, nd_den, tien_to=''):
-    """Nội dung năm mục: {ma: {truong: chữ, 'tenTrongNoiDung': ...}}; mỗi mã lấy lần xuất hiện đầu."""
+_RE_PHAN = re.compile(r'^([IVX]+)\.\s+(.+)$')                 # "I. Dân số", "II. Mật độ dân số"
+_RE_MUC_CON = re.compile(r'^(\d+)\.([1-6])\.\s*([^:]*?)\s*(?::\s*(.*))?$')   # "1.2. Phân tổ chủ yếu: Giới tính."
+_RE_SO_DAU = re.compile(r'^(\d+)\.\s+(.+)$')
+_KHAI_NIEM_KHONG_SO = re.compile(r'Khái niệm, phương pháp tính:?')
+
+
+def _truong_cua(tieu_de):
+    return next((t for k, t in _MUC if re.match(k, tieu_de)), None)
+
+
+def _nhan_muc(s):
+    """Dòng là tiêu đề mục (số hoặc số.số, có từ khóa) → (trường, nội dung cùng dòng); không phải → None."""
+    m = _RE_MUC_CON.match(s)
+    if m and _truong_cua(m.group(3)):
+        return _truong_cua(m.group(3)), (m.group(4) or '').strip()
+    m = _RE_MUC.match(s)
+    if m and _truong_cua(m.group(1)):
+        return _truong_cua(m.group(1)), (m.group(2) or '').strip()
+    return None
+
+
+def la_tieu_de_muc(s):
+    """Dòng tiêu đề (mục, phần I./II., mục 1 không số) — bộ đọc chuyển thành nhãn, không chép nguyên dòng."""
+    s = s.strip()
+    return bool(_nhan_muc(s) or _RE_PHAN.match(s) or _KHAI_NIEM_KHONG_SO.fullmatch(s))
+
+
+def _gom_khoi(cac_duong_dan, ma_hop_le, nhom_hop_le, nd_tu, nd_den, tien_to=''):
+    """Lượt 1: gom các dòng thô của từng chỉ tiêu → ({ma: [dòng]}, {ma: tên ở phần nội dung})."""
     dong = []
     for p in cac_duong_dan:
         dong.extend(_sach(x) for x in docx_doc.doc_dong(p))
-    ra, hien, muc, trong = {}, None, None, nd_tu is None
+    khoi, ten, hien, trong = {}, {}, None, nd_tu is None
     for s in dong:
         if not trong:
             trong = bool(re.match(nd_tu, s))
             continue
-        if nd_den and ra and re.match(nd_den, s):
+        if nd_den and khoi and re.match(nd_den, s):
             break
         if not s:
             continue
@@ -146,43 +174,119 @@ def doc_noi_dung(cac_duong_dan, ma_hop_le, nhom_hop_le, nd_tu, nd_den, tien_to='
         ma = m.group(1) if m else ''
         if m and tien_to and ma not in ma_hop_le and (tien_to + ma) in ma_hop_le:
             ma = tien_to + ma   # tiêu đề thiếu tiền tố trong văn bản (TT 148: "0813." thay cho "T0813.")
-        if m and ma in ma_hop_le and ma not in ra:
-            hien = {'tenTrongNoiDung': m.group(2).strip()}
-            ra[ma] = hien
-            muc = None
+        if m and ma in ma_hop_le and ma not in khoi:
+            hien = khoi.setdefault(ma, [])
+            ten[ma] = m.group(2).strip()
             continue
         m = _RE_NHOM.match(s)
         if m and m.group(1) in nhom_hop_le and _rut(m.group(2)).startswith(nhom_hop_le[m.group(1)][:12]):
-            hien, muc = None, None
+            hien = None
             continue
-        if hien is None:
-            continue
-        # Mục 1 không có số (số tự động của Word bị mất khi đọc — TT 148: T0109, T0505…): chỉ nhận khi là dòng
-        # đầu ngay sau tiêu đề chỉ tiêu và đúng nguyên dòng, để không nhầm với câu trong nội dung.
-        if muc is None and re.fullmatch(r'Khái niệm, phương pháp tính:?', s):
+        if hien is not None:
+            hien.append(s)
+    return khoi, ten
+
+
+def _mot_phan(dong):
+    """Chỉ tiêu một phần: nhận mục theo từ khóa. Dòng trước mục đầu tiên là nội dung mục 1 khi văn bản không có
+    tiêu đề mục 1 (NĐ 94: 1505) hoặc ghi tiêu đề mục 1 không số (TT 148: T0109…)."""
+    h, muc = {}, None
+    co_muc1 = any(_KHAI_NIEM_KHONG_SO.fullmatch(s) or (_nhan_muc(s) or ('',))[0] == 'khaiNiemPhuongPhapTinh' for s in dong)
+    for s in dong:
+        if muc is None and _KHAI_NIEM_KHONG_SO.fullmatch(s):
             muc = 'khaiNiemPhuongPhapTinh'
-            hien.setdefault(muc, [])
+            h.setdefault(muc, [])
             continue
-        m = _RE_MUC.match(s)
-        moi = m and next((t for k, t in _MUC if re.match(k, m.group(1))), None)
-        if moi:
-            muc = moi
-            hien.setdefault(muc, [])
-            if m.group(2):
-                hien[muc].append(m.group(2).strip())
+        nm = _nhan_muc(s)
+        if nm and not _RE_MUC_CON.match(s):
+            muc = nm[0]
+            h.setdefault(muc, [])
+            if nm[1]:
+                h[muc].append(nm[1])
             continue
         if muc:
-            hien[muc].append(s)
+            h[muc].append(s)
+        elif not co_muc1:
+            h.setdefault('khaiNiemPhuongPhapTinh', []).append(s)
+    r = {k: '\n'.join(h.get(k, [])) for k in NAM_TRUONG[:4]}
+    r['coQuanChuTriThuThap'], r['coQuanPhoiHopThuThap'] = _tach_muc5(h.get('muc5', []))
+    return r
+
+
+def _nhieu_phan(dong):
+    """Chỉ tiêu nhiều phần ("I. …", "II. …", có thể có chỉ tiêu con "1. …" với mục "1.1. …"): mỗi mục ghi kèm nhãn
+    phần/chỉ tiêu con để không lẫn; mục 5 tách Chủ trì/Phối hợp theo từng phần."""
+    h = {k: [] for k in NAM_TRUONG[:4]}
+    khoi5 = []           # [(nhãn, [dòng])]
+    phan = con = ''
+    muc, dich = None, None
+    for i, s in enumerate(dong):
+        m = _RE_PHAN.match(s)
+        if m:
+            phan, con, muc, dich = s, '', None, None
+            continue
+        sau = next((x for x in dong[i + 1:] if x.strip()), '')
+        m = _RE_SO_DAU.match(s)
+        if m and not _nhan_muc(s) and re.match(r'^%s\.[1-6]\.' % m.group(1), sau):
+            con, muc, dich = s, None, None      # chỉ tiêu con, ví dụ "1. Dân số thời điểm"
+            continue
+        nm = _nhan_muc(s)
+        if nm and con and not _RE_MUC_CON.match(s):
+            con = ''        # mục một cấp số sau các chỉ tiêu con là mục của cả phần (X0102: "3. Cơ quan …")
+        nhan = ' — '.join(x for x in (phan, con) if x)
+        if nm or (muc is None and _KHAI_NIEM_KHONG_SO.fullmatch(s)):
+            muc, noi = nm if nm else ('khaiNiemPhuongPhapTinh', '')
+            if muc == 'muc5':
+                khoi5.append((nhan, [noi] if noi else []))
+                dich = khoi5[-1][1]
+            else:
+                if noi:
+                    h[muc].append((nhan + ': ' if nhan else '') + noi)
+                    dich = h[muc]
+                else:
+                    if nhan:
+                        h[muc].append(nhan)
+                    dich = h[muc]
+            continue
+        if dich is not None:
+            dich.append(s)
+        else:   # lời dẫn của phần (trước mục đầu tiên của phần) → mục 1, kèm nhãn
+            if nhan and (not h['khaiNiemPhuongPhapTinh'] or h['khaiNiemPhuongPhapTinh'][-1] != nhan) and nhan not in h['khaiNiemPhuongPhapTinh']:
+                h['khaiNiemPhuongPhapTinh'].append(nhan)
+            h['khaiNiemPhuongPhapTinh'].append(s)
+    r = {k: '\n'.join(h[k]) for k in NAM_TRUONG[:4]}
+    ct, ph = [], []
+    for nhan, d in khoi5:
+        a, b = _tach_muc5(d)
+        if a:
+            ct.append((nhan + ': ' if nhan else '') + a)
+        if b:
+            ph.append((nhan + ': ' if nhan else '') + b)
+    r['coQuanChuTriThuThap'], r['coQuanPhoiHopThuThap'] = '\n'.join(ct), '\n'.join(ph)
+    return r
+
+
+def doc_noi_dung(cac_duong_dan, ma_hop_le, nhom_hop_le, nd_tu, nd_den, tien_to=''):
+    """Nội dung năm mục: {ma: {truong: chữ, 'tenTrongNoiDung': ...}}; mỗi mã lấy lần xuất hiện đầu."""
+    khoi, ten = _gom_khoi(cac_duong_dan, ma_hop_le, nhom_hop_le, nd_tu, nd_den, tien_to)
     kq = {}
-    for ma, h in ra.items():
-        r = {'tenTrongNoiDung': h['tenTrongNoiDung']}
-        for k in NAM_TRUONG[:4]:
-            r[k] = '\n'.join(h.get(k, []))
-        r['coQuanChuTriThuThap'], r['coQuanPhoiHopThuThap'] = _tach_muc5(h.get('muc5', []))
+    for ma, dong in khoi.items():
+        r = _nhieu_phan(dong) if any(_RE_PHAN.match(x) for x in dong) else _mot_phan(dong)
+        r['tenTrongNoiDung'] = ten[ma]
         for k in NAM_TRUONG:
             r[k] = re.sub(r'\s*/\.$', '', r[k]).strip()  # dấu kết thúc văn bản "./." → "."
         kq[ma] = r
     return kq
+
+
+def doc_khoi_noi_dung(ma_bo, thu_muc_nguon, ds):
+    """Các dòng thô phần nội dung của từng chỉ tiêu (để kiểm tra không mất dòng)."""
+    ch = CAU_HINH[ma_bo]
+    nhom = {}
+    for d in ds:
+        nhom.setdefault(d['nhomMa'], _rut(d['nhomTen']))
+    return _gom_khoi([os.path.join(thu_muc_nguon, p) for p in ch['noi_dung']], {d['ma'] for d in ds}, nhom,
+                     ch['nd_tu'], ch['nd_den'], ch.get('tien_to', ''))[0]
 
 
 def chuyen(ma_bo, thu_muc_nguon):
@@ -202,8 +306,8 @@ def chuyen(ma_bo, thu_muc_nguon):
         ma_nap = set(ma_hop_le)
     if ch.get('nap_theo_bo'):
         ch2 = CAU_HINH[ch['nap_theo_bo']]
-        ma_nap |= {d['maTuongUng'] for d in doc_danh_muc(os.path.join(thu_muc_nguon, ch2['danh_muc']), ch2['ds_tu'], ch2['ds_den'])
-                if d['maTuongUng']}
+        ma_nap |= {x for d in doc_danh_muc(os.path.join(thu_muc_nguon, ch2['danh_muc']), ch2['ds_tu'], ch2['ds_den'])
+                   for x in d['maTuongUng'].split(', ') if x}
     day_du, nap = [], []
     for d in ds:
         n = nd.get(d['ma'], {})
@@ -216,6 +320,8 @@ def chuyen(ma_bo, thu_muc_nguon):
             'nhomMa': d['nhomMa'], 'nhomTen': d['nhomTen'], 'chaTrongBo': '', 'tenNguyenVan': d['ten'],
             'tinhTrangHieuLuc': 'Còn hiệu lực', 'ghiChu': ghi_chu,
         }
+        if ch.get('cap_du_lieu'):
+            dong['capDuLieu'] = ch['cap_du_lieu']
         for k in NAM_TRUONG:
             dong[k] = n.get(k, '')
         day_du.append(dong)

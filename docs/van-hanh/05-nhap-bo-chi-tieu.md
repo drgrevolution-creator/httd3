@@ -13,7 +13,7 @@ Trước khi làm, hệ thống phải đã được cập nhật lên giai đo�
 | `TT45-BKHCN.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 137 | Chỉ danh mục |
 | `TT148-XA.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 55 | Hệ thống chỉ tiêu thống kê **cấp xã** theo TT 148/2026/TT-BTC; đủ năm mục cho cả 55 chỉ tiêu |
 | `TT148-TINH.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 185 | Hệ thống chỉ tiêu thống kê cấp tỉnh theo TT 148/2026/TT-BTC; đủ năm mục cho 47 chỉ tiêu có chỉ tiêu xã tương ứng, còn lại chỉ danh mục |
-| `de-xuat-ghep-TT148.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 184 cặp | Đề xuất ghép **theo mã tương ứng ghi trong Thông tư** (xã → tỉnh → quốc gia), để duyệt |
+| `de-xuat-ghep-TT148.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 186 cặp | Đề xuất ghép **theo mã tương ứng ghi trong Thông tư** (xã → tỉnh → quốc gia), để duyệt |
 | `LUAT-TK.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 230 | Chỉ danh mục, ghi chú "Nội dung theo NĐ 94/2022/NĐ-CP" |
 | `de-xuat-ghep.xlsx` | Claude gửi trong phiên chat | 175 dòng | Danh sách đề xuất ghép để Mr. Nobody duyệt |
 
@@ -58,7 +58,7 @@ Khi nhập lại một bộ đã có, bấm **Xem … dòng sẽ sửa** để t
 Thông tư 148 ghi sẵn mã tương ứng: mỗi chỉ tiêu cấp xã ghi mã chỉ tiêu cấp tỉnh, mỗi chỉ tiêu cấp tỉnh ghi mã chỉ tiêu quốc gia. File `de-xuat-ghep-TT148.xlsx` liệt kê đủ các cặp đó:
 
 - 47 cặp xã → tỉnh;
-- 137 cặp tỉnh → quốc gia (Luật Thống kê).
+- 139 cặp tỉnh → quốc gia (Luật Thống kê). Chỉ tiêu T1501 "Số bác sĩ, số giường bệnh trên 10.000 dân" ứng với hai mã quốc gia (1601, 1602) nên có hai dòng.
 
 Mỗi cặp có điểm 1 và căn cứ "TT 148/2026/TT-BTC". Mr. Nobody ghi `C` ở cột **Đồng ý** cho các cặp muốn ghép, để trống nếu không ghép, rồi gửi lại Claude. Mỗi chỉ tiêu cũng ghi sẵn mã tương ứng ở mục **Căn cứ, ghi chú** (ví dụ "Mã cấp tỉnh: T0101").
 

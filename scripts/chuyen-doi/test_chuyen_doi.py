@@ -5,6 +5,7 @@ Assert thuần, không cần pytest. Test TU-699 cần file nội bộ data/rien
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,7 @@ import tu699  # noqa: E402
 import van_ban_tw  # noqa: E402
 import de_xuat_ghep  # noqa: E402
 import de_xuat_tu_mau  # noqa: E402
+import docx_doc  # noqa: E402
 
 NAM_TRUONG = ['khaiNiemPhuongPhapTinh', 'phanToChuYeu', 'kyCongBo', 'nguonSoLieu',
               'coQuanChuTriThuThap', 'coQuanPhoiHopThuThap']
@@ -197,9 +199,11 @@ def _():
     assert all('NĐ 94/2022/NĐ-CP' in d['ghiChu'] for d in nap)
     assert nap[-1]['maGoc'] == '2111' and nap[0]['maGoc'] == '0101'
     thieu = [d['maGoc'] for d in day_du if not (d['khaiNiemPhuongPhapTinh'] and d['coQuanChuTriThuThap'])]
-    assert thieu == ['1505'], thieu  # 1505: Công báo NĐ 94 không in mục 1 — thiếu ở văn bản gốc
+    assert thieu == [], thieu  # 1505: Công báo NĐ 94 không in tiêu đề mục 1, nội dung đứng ngay sau tên chỉ tiêu
     assert not [d['maGoc'] for d in day_du if not d['kyCongBo']]
-    assert _theo_ma(day_du)['LUAT-TK:0506']['kyCongBo'].startswith('Quý')  # chỉ tiêu không có mục Phân tổ
+    ky = _theo_ma(day_du)['LUAT-TK:0506']['kyCongBo']  # chỉ tiêu hai phần, không có mục Phân tổ
+    assert ky.startswith('I. Tiêu dùng cuối cùng của Nhà nước: Quý'), ky
+    assert 'II. Tiêu dùng cuối cùng của hộ dân cư: Quý' in ky, ky
     d = _theo_ma(day_du)['LUAT-TK:0103']
     assert d['coQuanChuTriThuThap'].startswith('Bộ Kế hoạch và Đầu tư'), d['coQuanChuTriThuThap']
     dong = d['coQuanPhoiHopThuThap'].split('\n')
@@ -376,6 +380,104 @@ def _():
     thieu = [d['maGoc'] for d in day_du if not d['khaiNiemPhuongPhapTinh']]
     assert not thieu, thieu  # T0109, T0505, T1506, T1803, T2008: mục 1 không có số trong văn bản
     assert _theo_ma(day_du)['TT148-TINH:T0109']['khaiNiemPhuongPhapTinh'].startswith('Người di cư')
+
+
+@ca('soát TT148 1: chỉ tiêu nhiều phần (I., II., mục n.m.) không mất dòng, không lẫn mục')
+def _():
+    _, _, xa = _tw('TT148-XA')
+    m = _theo_ma(xa)
+    x2 = m['TT148-XA:X0102']
+    assert 'Thôn/ấp/bản/tổ dân phố' in x2['phanToChuYeu'], x2['phanToChuYeu']
+    assert 'Dân số là tập hợp người' in x2['khaiNiemPhuongPhapTinh']
+    assert 'II. Mật độ dân số' in x2['khaiNiemPhuongPhapTinh']
+    assert 'Mật độ' not in x2['coQuanPhoiHopThuThap'], x2['coQuanPhoiHopThuThap']
+    assert 'I. Dân số: Thống kê tỉnh;' in x2['coQuanChuTriThuThap'], x2['coQuanChuTriThuThap']
+    assert 'II. Mật độ dân số: Thống kê tỉnh.' in x2['coQuanChuTriThuThap'], x2['coQuanChuTriThuThap']
+    x26 = m['TT148-XA:X0226']
+    ct = x26['coQuanChuTriThuThap'].split('\n')
+    assert 'II. Số lượng siêu thị, trung tâm thương mại' not in ct, ct   # tiêu đề phần II không bị nuốt vào mục 5 phần I
+    assert ct == ['I. Số lượng chợ: Ủy ban nhân dân cấp xã.',
+                  'II. Số lượng siêu thị, trung tâm thương mại: Ủy ban nhân dân cấp xã.'], ct
+    assert 'I. Số lượng chợ' in x26['kyCongBo'] and 'II. Số lượng siêu thị' in x26['kyCongBo'], x26['kyCongBo']
+    # Không dòng nội dung nào bị bỏ: mọi dòng nguồn (trừ tiêu đề mục/phần) có mặt trong năm trường
+    for ma_bo in ('TT148-XA', 'TT148-TINH'):
+        ch = van_ban_tw.CAU_HINH[ma_bo]
+        ds = van_ban_tw.doc_danh_muc(os.path.join(NGUON, ch['danh_muc']), ch['ds_tu'], ch['ds_den'])
+        khoi = van_ban_tw.doc_khoi_noi_dung(ma_bo, NGUON, ds)
+        _, day_du, _ = _tw(ma_bo)
+        theo = _theo_ma(day_du)
+        mat = []
+        for ma, dong in khoi.items():
+            gop = '\n'.join(theo[ma_bo + ':' + ma][k] for k in NAM_TRUONG)
+            for l in dong:
+                if van_ban_tw.la_tieu_de_muc(l) or not l.strip():
+                    continue
+                l = re.sub(r'^-?\s*(Chủ trì|Phối hợp)\s*:\s*', '', l)   # tiền tố này tách thành hai cột
+                l = re.sub(r'\s*/\.$', '', l).strip()                     # dấu kết thúc văn bản "./."
+                if l and l not in gop:
+                    mat.append((ma, l[:60]))
+        assert not mat, mat[:8]
+
+
+@ca('soát TT148 2: ô mã tương ứng có nhiều mã (T1501: "1601, 1602"); không có ¦ trong tên')
+def _():
+    _, _, tinh = _tw('TT148-TINH')
+    m = _theo_ma(tinh)
+    t = m['TT148-TINH:T1501']
+    assert t['tenNguyenVan'] == 'Số bác sĩ, số giường bệnh trên 10.000 dân', t['tenNguyenVan']
+    assert 'Mã QG: 1601, 1602' in t['ghiChu'], t['ghiChu']
+    for ma_bo in ('TT148-XA', 'TT148-TINH', 'LUAT-TK', 'TT13-BNV', 'TT45-BKHCN'):
+        bad = [d['maTrongBo'] for d in _tw(ma_bo)[2] if '¦' in d['tenNguyenVan']]
+        assert not bad, (ma_bo, bad)
+    import docx_doc
+    import re as _re
+    co_o3 = sum(1 for l in docx_doc.doc_dong(os.path.join(NGUON, 'TT148-2026-BTC.docx'))
+                if _re.match(r'^\s*\d+\s*¦\s*T\d{4}\s*¦\s*[^¦\s][^¦]*¦', l))
+    assert co_o3 == sum(1 for d in tinh if 'Mã QG: ' in d['ghiChu']), co_o3
+    bang = de_xuat_ghep.lap_bang_theo_van_ban(_tw('TT148-XA')[2], tinh, _tw('LUAT-TK')[2])
+    cap = {(r['maTrongBo'], r['goiY']) for r in bang}
+    assert ('TT148-TINH:T1501', 'LUAT-TK:1601') in cap and ('TT148-TINH:T1501', 'LUAT-TK:1602') in cap
+
+
+@ca('soát TT148 3: công thức Word (phương trình, đối tượng nhúng) không bị bỏ trống')
+def _():
+    _, _, xa = _tw('TT148-XA')
+    k = _theo_ma(xa)['TT148-XA:X0209']['khaiNiemPhuongPhapTinh']
+    assert 'Tốc độ tăng TGTSP bình quân năm (%)=((TGTSPn/TGTSP0)^(1/n)-1)×100' in k, k[-1500:]
+    assert '(Tốc độ tăng năm 1+100) x (Tốc độ tăng năm 2+100) x… x (Tốc độ tăng năm n+100)' in k, k[-1500:]
+    assert not re.search(r'bình quân năm ¦ = ¦\s*¦', k), k[-1500:]   # ô chứa công thức không còn trống
+    # Đối tượng nhúng (OLE, ảnh công thức) không có chữ: có dấu nhắc xem văn bản gốc thay vì bỏ trống
+    so = sum(d['khaiNiemPhuongPhapTinh'].count(docx_doc.DAU_CONG_THUC) for d in xa + _tw('TT148-TINH')[1])
+    assert so > 0, so
+
+
+@ca('docx_doc: đọc công thức Word (phân số, căn, chỉ số, ngoặc, tổng) và đối tượng nhúng')
+def _():
+    M = 'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
+    than = ('<w:p><w:r><w:t>Mật độ = </w:t></w:r><m:oMath><m:f><m:num><m:r><m:t>Dân số</m:t></m:r></m:num>'
+            '<m:den><m:r><m:t>S</m:t></m:r></m:den></m:f></m:oMath></w:p>'
+            '<w:p><m:oMathPara><m:oMath><m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e><m:sSup><m:e><m:r><m:t>a</m:t></m:r></m:e>'
+            '<m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:e></m:rad><m:r><m:t>+</m:t></m:r>'
+            '<m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e><m:sSub><m:e><m:r><m:t>P</m:t></m:r></m:e>'
+            '<m:sub><m:r><m:t>0</m:t></m:r></m:sub></m:sSub></m:e></m:d><m:r><m:t>+</m:t></m:r>'
+            '<m:nary><m:naryPr><m:chr m:val="∑"/></m:naryPr><m:sub><m:r><m:t>i=1</m:t></m:r></m:sub><m:sup><m:r><m:t>n</m:t></m:r></m:sup>'
+            '<m:e><m:r><m:t>t</m:t></m:r></m:e></m:nary></m:oMath></m:oMathPara></w:p>'
+            '<w:p><w:r><w:t>Công thức: </w:t></w:r><w:r><w:object><v:shape xmlns:v="urn:schemas-microsoft-com:vml"/></w:object></w:r></w:p>')
+    xml = ('<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+           + M + '><w:body>' + than + '</w:body></w:document>')
+    with tempfile.TemporaryDirectory() as td:
+        f = os.path.join(td, 'ct.docx')
+        import zipfile
+        with zipfile.ZipFile(f, 'w') as z:
+            z.writestr('word/document.xml', xml)
+        assert docx_doc.doc_dong(f) == ['Mật độ = (Dân số)/S', '√(a^2)+[P0]+∑(i=1…n) t',
+                                        'Công thức: ' + docx_doc.DAU_CONG_THUC], docx_doc.doc_dong(f)
+
+
+@ca('soát TT148 4: mọi chỉ tiêu TT148-XA có cấp dữ liệu Xã')
+def _():
+    _, _, xa = _tw('TT148-XA')
+    assert all(d['capDuLieu'] == 'Xã' for d in xa)
 
 
 @ca('TT148: đề xuất ghép theo mã tương ứng của văn bản (X→T, T→LUAT-TK)')

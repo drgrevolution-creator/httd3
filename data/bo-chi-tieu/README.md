@@ -16,9 +16,16 @@ Thư mục này chứa các file **mẫu nhập chuẩn** (.xlsx) do Claude chuy
 | `TT148-XA-day-du.xlsx` | như trên | 55 | Như bản nạp | Dự phòng |
 | `TT148-TINH.xlsx` | Hệ thống chỉ tiêu thống kê cấp tỉnh (Phụ lục I TT 148/2026/TT-BTC) | 185 (20 nhóm) | Đủ năm trường cho 47 chỉ tiêu được Phụ lục II tham chiếu; còn lại danh mục, ghi chú "Nội dung theo TT 148/2026/TT-BTC"; Ghi chú "Mã QG: …" | **Nhập** |
 | `TT148-TINH-day-du.xlsx` | như trên | 185 | Đủ năm trường | Dự phòng |
-| `de-xuat-ghep-TT148.xlsx` | Đề xuất ghép theo mã tương ứng của TT 148 (47 cặp xã → tỉnh, 137 cặp tỉnh → quốc gia) | 184 cặp | Cột Đồng ý để trống | Duyệt |
+| `de-xuat-ghep-TT148.xlsx` | Đề xuất ghép theo mã tương ứng của TT 148 (47 cặp xã → tỉnh, 139 cặp tỉnh → quốc gia) | 186 cặp | Cột Đồng ý để trống | Duyệt |
 
 Ghi chú khi đọc Thông tư 148: mã có chữ đầu (T…, X…); danh mục 4 cột (STT, mã, mã tương ứng, tên); một tiêu đề nội dung thiếu chữ "T" (`0813.`) được nhận theo danh mục; 5 chỉ tiêu tỉnh (T0109, T0505, T1506, T1803, T2008) có dòng "Khái niệm, phương pháp tính" không đánh số (số tự động của Word), được nhận là mục 1 khi đứng ngay sau tiêu đề. Văn bản nguồn: `data/nguon/TT148-2026-BTC.docx`.
+
+Bổ sung khi soát (áp dụng cho mọi văn bản Trung ương):
+
+- **Chỉ tiêu nhiều phần** (ví dụ X0102 "I. Dân số / II. Mật độ dân số", có chỉ tiêu con "1. Dân số thời điểm" với mục "1.1., 1.2."): mỗi mục ghi kèm nhãn phần, ví dụ "I. Dân số — 2. Dân số trung bình: Giới tính; Thôn/ấp/bản/tổ dân phố."; cơ quan chủ trì/phối hợp tách theo từng phần. Áp dụng cả cho 10 chỉ tiêu nhiều phần của Luật Thống kê (0102, 0111, 0112, 0505, 0506, 0712, 0717, 1007, 1101, 1105) trong bản đầy đủ.
+- **Công thức Word** được viết thành chữ một dòng: phân số `a/b`, căn bậc hai `√(x)`, căn bậc n `(x)^(1/n)`, lũy thừa `x^2`, tổng `∑(i=1…n) x`; chỉ số dưới viết liền như văn bản (`TGTSP0`). Công thức dạng ảnh/đối tượng nhúng không đọc được chữ thì ghi `[công thức – xem văn bản gốc]` để người dùng biết chỗ cần xem bản gốc.
+- **Ô mã tương ứng nhiều mã** (T1501: "1601, 1602") được ghi đủ trong Ghi chú ("Mã QG: 1601, 1602") và tạo đủ các cặp ghép.
+- **Cấp dữ liệu**: `TT148-XA` ghi "Xã", `TT148-TINH` ghi "Thành phố".
 
 **Phụ lục 699 của Thành phố không có trong thư mục này.** Đây là văn bản nội bộ: phụ lục kèm công văn của UBND Thành phố, số và ngày công văn còn để trống. Kho mã đang ở chế độ công khai, vì vậy file nguồn và các file chuyển từ đó chỉ nằm ở thư mục `data/rieng/` trên máy chạy script. Thư mục này đã khai báo trong `.gitignore` nên không được đưa lên kho. Gồm:
 

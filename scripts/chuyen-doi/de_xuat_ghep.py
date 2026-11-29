@@ -72,7 +72,7 @@ def lap_bang(dongs_699, dongs_tw):
     return bang
 
 
-_RE_TUONG_UNG = {'Mã cấp tỉnh': re.compile(r'Mã cấp tỉnh: (T\d{4})'), 'Mã QG': re.compile(r'Mã QG: (\d{4})')}
+_RE_TUONG_UNG = {'Mã cấp tỉnh': re.compile(r'Mã cấp tỉnh: (T\d{4}(?:, T\d{4})*)'), 'Mã QG': re.compile(r'Mã QG: (\d{4}(?:, \d{4})*)')}
 
 
 def lap_bang_theo_van_ban(dong_xa, dong_tinh, dong_luat):
@@ -85,11 +85,12 @@ def lap_bang_theo_van_ban(dong_xa, dong_tinh, dong_luat):
     for nguon, nhan, tien_to, co in ((dong_xa, 'Mã cấp tỉnh', 'TT148-TINH:', co_tinh), (dong_tinh, 'Mã QG', 'LUAT-TK:', co_luat)):
         for d in nguon:
             m = _RE_TUONG_UNG[nhan].search(d.get('ghiChu', ''))
-            if not m or (tien_to + m.group(1)) not in co:
-                continue
-            dich = tien_to + m.group(1)
-            bang.append({'maTrongBo': d['maTrongBo'], 'ten': d['tenNguyenVan'], 'capDuLieu': d.get('capDuLieu', ''),
-                         'goiY': dich, 'tenGoiY': ten.get(dich, ''), 'diem': 1, 'canCu': 'TT 148/2026/TT-BTC', 'dongY': ''})
+            for ma in (m.group(1).split(', ') if m else []):   # một chỉ tiêu có thể tương ứng nhiều mã (T1501)
+                dich = tien_to + ma
+                if dich not in co:
+                    continue
+                bang.append({'maTrongBo': d['maTrongBo'], 'ten': d['tenNguyenVan'], 'capDuLieu': d.get('capDuLieu', ''),
+                             'goiY': dich, 'tenGoiY': ten.get(dich, ''), 'diem': 1, 'canCu': 'TT 148/2026/TT-BTC', 'dongY': ''})
     return bang
 
 

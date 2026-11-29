@@ -3,6 +3,7 @@
 Chỉ dùng thư viện chuẩn (zipfile + xml). Chấp nhận file có tên phần dùng dấu "\\"
 (một số file văn bản hợp nhất được nén như vậy).
 """
+import re
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -15,15 +16,87 @@ def _xml_tai_lieu(duong_dan):
         return z.read(ten['word/document.xml'])
 
 
+M = '{http://schemas.openxmlformats.org/officeDocument/2006/math}'
+DAU_CONG_THUC = '[công thức – xem văn bản gốc]'   # đối tượng nhúng (OLE, ảnh công thức) không có chữ
+
+
+def _boc(s):
+    """Bọc ngoặc khi biểu thức có nhiều hơn một từ/ký hiệu, để viết một dòng không sai nghĩa."""
+    s = s.strip()
+    return s if not s or re.fullmatch(r'[\w.,%]+', s) else '(' + s + ')'
+
+
+def _toan(el):
+    """Công thức Word (OMML) → chữ một dòng: a/b, √(x), (x)^(1/n), x^2, chỉ số dưới viết liền (TGTSP0)."""
+    tag = el.tag
+    if not tag.startswith(M):
+        return (el.text or '') if tag == W + 't' else ''.join(_toan(c) for c in el)
+    ten = tag[len(M):]
+
+    def r(k):
+        x = el.find(M + k)
+        return _toan(x) if x is not None else ''
+
+    def val(pr, k, mac_dinh):
+        x = el.find(M + pr + '/' + M + k) if el.find(M + pr) is not None else None
+        return mac_dinh if x is None else x.get(M + 'val', '')
+
+    if ten == 't':
+        return el.text or ''
+    if ten.endswith('Pr'):
+        return ''
+    if ten == 'f':
+        return _boc(r('num')) + '/' + _boc(r('den'))
+    if ten == 'rad':
+        bac = r('deg').strip()
+        return _boc(r('e')) + '^(1/' + bac + ')' if bac else '√' + '(' + r('e').strip() + ')'
+    if ten == 'sSub':
+        return r('e') + r('sub')
+    if ten == 'sSup':
+        return r('e') + '^' + _boc(r('sup'))
+    if ten == 'sSubSup':
+        return r('e') + r('sub') + '^' + _boc(r('sup'))
+    if ten == 'sPre':
+        return r('sub') + r('sup') + r('e')
+    if ten == 'd':
+        return (val('dPr', 'begChr', '(') + val('dPr', 'sepChr', '|').join(_toan(e) for e in el.findall(M + 'e'))
+                + val('dPr', 'endChr', ')'))
+    if ten == 'nary':
+        duoi, tren = r('sub').strip(), r('sup').strip()
+        gioi = '…'.join(x for x in (duoi, tren) if x)
+        return val('naryPr', 'chr', '∫') + ('(' + gioi + ')' if gioi else '') + ' ' + r('e').strip()
+    if ten == 'eqArr':
+        return ' '.join(_toan(e).strip() for e in el.findall(M + 'e'))
+    if ten == 'oMathPara':
+        return ' '.join(_toan(e) for e in el.findall(M + 'oMath'))
+    if ten == 'func':
+        return r('fName') + ' ' + r('e')
+    if ten == 'm':
+        return '[' + '; '.join(', '.join(_toan(e) for e in mr.findall(M + 'e')) for mr in el.findall(M + 'mr')) + ']'
+    return ''.join(_toan(c) for c in el)
+
+
 def _chu_doan(p):
     phan = []
-    for el in p.iter():
-        if el.tag == W + 't':
+
+    def di(el):
+        tag = el.tag
+        if tag == W + 't':
             phan.append(el.text or '')
-        elif el.tag == W + 'tab':
+        elif tag == W + 'tab':
             phan.append('\t')
-        elif el.tag in (W + 'br', W + 'cr'):
+        elif tag in (W + 'br', W + 'cr'):
             phan.append('\n')
+        elif tag in (M + 'oMath', M + 'oMathPara'):
+            phan.append(_toan(el))
+        elif tag == W + 'object':
+            chu = _chu_doan(el)
+            phan.append(chu if chu.strip() else DAU_CONG_THUC)
+        else:
+            for c in el:
+                di(c)
+    for c in p:
+        di(c)
     return ''.join(phan)
 
 
