@@ -11,6 +11,7 @@ import sys
 
 THU_MUC = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, THU_MUC)
+import bang_ghep  # noqa: E402
 import de_xuat_ghep  # noqa: E402
 import de_xuat_tu_mau  # noqa: E402
 import mau_chuan  # noqa: E402
@@ -66,7 +67,8 @@ def main():
     de_xuat_ghep.ghi(os.path.join(RIENG, 'de-xuat-ghep.xlsx'), bang)
     print('Đã ghi de-xuat-ghep.xlsx: %d dòng, %d chỉ tiêu có gợi ý'
           % (len(bang), len({r['maTrongBo'] for r in bang if r['goiY']})))
-    return 0
+    # Bảng ghép theo các cặp Mr. Nobody đã duyệt (29/11/2026) — nạp ở màn "Ghép theo bảng".
+    return bang_ghep.main([''])
 
 
 if __name__ == '__main__':

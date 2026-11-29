@@ -10,6 +10,8 @@ import subprocess
 import sys
 import tempfile
 
+import openpyxl
+
 THU_MUC = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, THU_MUC)
 GOC = os.path.dirname(os.path.dirname(THU_MUC))
@@ -512,6 +514,61 @@ def _():
     assert all(r['goiY'] in ma_dich for r in bang), [r['goiY'] for r in bang if r['goiY'] not in ma_dich][:5]
     assert all(r['diem'] == 1 and r['canCu'] == 'TT 148/2026/TT-BTC' and r['dongY'] == '' for r in bang)
     assert not any(r['maTrongBo'] == 'TT148-XA:X0106' for r in bang)
+
+
+@ca('bảng ghép: tám điều chỉnh, gốc, mã chuẩn (dữ liệu công khai)')
+def _():
+    import collections
+    import bang_ghep
+    cap = bang_ghep.cap_da_duyet(os.path.join(GOC, 'data', 'bo-chi-tieu', 'de-xuat-ghep-TT148.xlsx'), None)
+    assert len(cap) == 186, len(cap)
+    nhom = bang_ghep.lap_nhom(cap, bang_ghep.BO_CAP_TT148)
+    assert bang_ghep.nhom_trung_bo(nhom) == [], bang_ghep.nhom_trung_bo(nhom)
+    cua = {m: n for n in nhom for m in n}
+    assert cua['TT148-XA:X0104'] == ['TT148-TINH:T0111', 'TT148-XA:X0104'], cua['TT148-XA:X0104']
+    for m in ('TT148-TINH:T0112', 'LUAT-TK:0111', 'TT148-TINH:T1501', 'TT148-TINH:T0705'):
+        assert m not in cua, (m, cua.get(m))
+    assert ['LUAT-TK:1804', 'TT148-TINH:T1704'] in nhom, cua.get('LUAT-TK:1804')
+    assert bang_ghep.ma_chuan('LUAT-TK:2102') == 'QG-2102'
+    assert bang_ghep.ma_chuan('TT148-TINH:T0813') == 'T0813'
+    assert bang_ghep.ma_chuan('TU-699:13.1') == 'TU-699-13.1'
+    assert bang_ghep.chon_goc(['TT148-XA:X0322', 'TU-699:116']) == 'TT148-XA:X0322'
+    dong = {d['maTrongBo']: d for ma in ('LUAT-TK', 'TT148-TINH', 'TT148-XA') for d in _tw(ma)[2]}
+    bang = bang_ghep.lap_bang(nhom, dong)
+    assert len(bang) == sum(len(n) for n in nhom)
+    goc = collections.Counter(r['maChiTieu'] for r in bang if r['vaiTro'] == 'Gốc')
+    assert len(goc) == len(nhom) and set(goc.values()) == {1}
+    dau = {}
+    for r in bang:
+        dau.setdefault(r['maChiTieu'], r['vaiTro'])
+    assert set(dau.values()) == {'Gốc'}, 'dòng gốc đứng đầu nhóm'
+    r = [r for r in bang if r['maTrongBo'] == 'LUAT-TK:2102'][0]
+    assert (r['maChiTieu'], r['vaiTro'], r['tenChiTieu']) == ('QG-2102', 'Gốc', 'Tỷ lệ che phủ rừng'), r
+    assert [x['maTrongBo'] for x in bang if x['maChiTieu'] == 'QG-2102'] == ['LUAT-TK:2102', 'TT148-TINH:T2003']
+    with tempfile.TemporaryDirectory() as td:
+        f = os.path.join(td, 'bang-ghep.xlsx')
+        bang_ghep.ghi(f, bang)
+        ws = openpyxl.load_workbook(f)['BangGhep']
+        assert [c.value for c in ws[1]][:4] == ['maChiTieu', 'tenChiTieu', 'maTrongBo', 'vaiTro']
+        assert ws.cell(3, 1).value == bang[0]['maChiTieu'] and ws.max_row == len(bang) + 2
+
+
+@ca('bảng ghép TU-699: BHYT, tốc độ tăng TGTSP, thu nhập bình quân năm')
+def _():
+    _can_699()
+    import bang_ghep
+    rieng = os.path.join(GOC, 'data', 'rieng')
+    cap = bang_ghep.cap_da_duyet(os.path.join(GOC, 'data', 'bo-chi-tieu', 'de-xuat-ghep-TT148.xlsx'),
+                                 os.path.join(rieng, 'de-xuat-ghep.xlsx'))
+    assert len(cap) == 186 + 18, len(cap)
+    nhom = bang_ghep.lap_nhom(cap, bang_ghep.BO_CAP_TT148 | bang_ghep.doc_bo_cap(os.path.join(rieng, 'bo-cap-ghep.json')))
+    cua = {m: n for n in nhom for m in n}
+    assert set(cua['TU-699:82']) == {'LUAT-TK:0714', 'TT148-XA:X0316', 'TU-699:82'}, cua['TU-699:82']
+    assert 'TU-699:11' not in cua
+    assert set(cua['TU-699:13']) == {'TT148-XA:X0318', 'TU-699:13'}, cua['TU-699:13']
+    assert bang_ghep.nhom_trung_bo(nhom) == []
+    assert 145 <= len(nhom) <= 155, len(nhom)
+    assert bang_ghep.doc_bo_cap(None) == set() and bang_ghep.doc_bo_cap(os.path.join(rieng, 'khong-co.json')) == set()
 
 
 @ca('soát tử/mẫu 2: đọc cột MrNobodySua — có dấu, "bỏ", dấu ; trong nội dung, đổi loại, hệ số kiểu Việt Nam, báo cáo')
