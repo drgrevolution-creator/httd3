@@ -24,7 +24,8 @@ var PhanQuyen = (function () {
     'chiTieu.doc': ['@'],
     'chiTieu.chiTiet': ['@'],
     'chiTieu.nhap': ['QUANTRI'],
-    'chiTieu.ghep': ['QUANTRI']
+    'chiTieu.ghep': ['QUANTRI'],
+    'chiTieu.ghepBang': ['QUANTRI']
   };
 
   // Action có trong bảng không.

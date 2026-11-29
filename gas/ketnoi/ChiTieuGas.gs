@@ -1,5 +1,6 @@
 /**
- * ChiTieuGas — handler bộ chỉ tiêu (giai đoạn 1b): đọc bộ, xem chi tiết một chỉ tiêu, nhập file mẫu chuẩn, ghép nội hàm.
+ * ChiTieuGas — handler bộ chỉ tiêu (giai đoạn 1b): đọc bộ, xem chi tiết một chỉ tiêu, nhập file mẫu chuẩn, ghép nội hàm
+ * (từng dòng hoặc theo bảng ghép đã duyệt).
  */
 var ChiTieuGas = (function () {
   // Tham chiếu LƯỜI tới KhoDuLieu (Apps Script nạp file theo thứ tự tên).
@@ -156,28 +157,45 @@ var ChiTieuGas = (function () {
       if (!r || r.tinhTrang === 'Xóa mềm') throw _loi('KHONG_TIM_THAY', 'Không có chỉ tiêu ' + d.maTrongBo);
       var canCu = String(d.canCu || '').trim() || 'Ghép nội hàm theo danh sách đã duyệt', maChiTieu;
       if (d.taoMoi) {
-        var moi = {
-          maChiTieu: String(d.taoMoi.maChiTieu || '').trim(), tenChiTieu: String(d.taoMoi.tenChiTieu || r.tenNguyenVan || '').trim(),
-          linhVucLon: r.linhVucLon, thuocTinhTongHop: r.thuocTinhTongHop, capDuLieu: r.capDuLieu, kyBaoCaoXa: r.kyBaoCaoXa,
-          khaiNiemPhuongPhapTinh: r.khaiNiemPhuongPhapTinh, phanToChuYeu: r.phanToChuYeu, kyCongBo: r.kyCongBo,
-          nguonSoLieuNoiDung: r.nguonSoLieu, coQuanChuTriThuThap: r.coQuanChuTriThuThap, coQuanPhoiHopThuThap: r.coQuanPhoiHopThuThap,
-          loaiGiaTri: r.loaiGiaTri, dinhNghiaTuSo: r.dinhNghiaTuSo, dinhNghiaMauSo: r.dinhNghiaMauSo, heSoNhan: r.heSoNhan,
-          mucLienQuanCapXa: BoChiTieu.mucLienQuanTuCap(r.capDuLieu)
-        };
         var cha = r.chaTrongBo ? KhoDuLieu.timDong(BANG, r.chaTrongBo) : null;
-        if (cha && !_rong(cha.maChiTieu)) moi.chaChiTieu = cha.maChiTieu;
-        Object.keys(moi).forEach(function (k) { if (_rong(moi[k])) delete moi[k]; });
+        var moi = BoChiTieu.taoChuan(r, d.taoMoi.maChiTieu, d.taoMoi.tenChiTieu, cha && !_rong(cha.maChiTieu) ? cha.maChiTieu : '');
         maChiTieu = KhoDuLieu.themDong('DM_ChiTieu', moi, phien, canCu).maChiTieu;
       } else {
         maChiTieu = String(d.maChiTieu || '').trim();
         var c = maChiTieu ? KhoDuLieu.timDong('DM_ChiTieu', maChiTieu) : null;
         if (!c || c.tinhTrang === 'Xóa mềm') throw _loi('KHONG_TIM_THAY', 'Không có chỉ tiêu chuẩn ' + (maChiTieu || '(trống)'));
+        // Ô còn trống của chỉ tiêu chuẩn lấy từ dòng ghép theo (tử/mẫu, cấp xã…), không ghi đè ô đã có.
+        var td = BoChiTieu.boSungChuan(c, r);
+        if (Object.keys(td).length) KhoDuLieu.capNhatDong('DM_ChiTieu', maChiTieu, td, phien, canCu);
       }
       var dongMoi = String(r.maChiTieu || '') === maChiTieu ? r : KhoDuLieu.capNhatDong(BANG, r.maTrongBo, { maChiTieu: maChiTieu }, phien, canCu);
       return { dong: _sach(dongMoi), chuan: _sach(KhoDuLieu.timDong('DM_ChiTieu', maChiTieu)) };
     });
   }
 
-  var HANDLERS = { 'chiTieu.doc': doc, 'chiTieu.chiTiet': chiTiet, 'chiTieu.nhap': nhap, 'chiTieu.ghep': ghep };
+  // chiTieu.ghepBang({dong:[{maChiTieu, tenChiTieu, maTrongBo, vaiTro}], cheDo:'xemTruoc'|'ghi', canCu}) — ghép hàng loạt theo
+  // bảng ghép đã duyệt. Kiểm tra hết rồi mới ghi; có lỗi thì không ghi gì. Ghi chỉ tiêu chuẩn trước, dòng sau: nếu lần ghi
+  // dừng giữa chừng, chạy lại cùng bảng sẽ ghép tiếp (mã đã có → ghép vào, dòng đã đúng mã → giữ nguyên).
+  function ghepBang(d, phien) {
+    d = d || {};
+    if (JSON.stringify(d).length > GIOI_HAN_THAN) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Bảng ghép quá lớn để gửi một lần (tối đa khoảng 900 000 ký tự)');
+    if (!Array.isArray(d.dong) || !d.dong.length) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Bảng ghép không có dòng nào (sheet BangGhep, từ dòng 3)');
+    var bang = d.dong.map(function (r) { r = r || {}; return { maChiTieu: r.maChiTieu, tenChiTieu: r.tenChiTieu, maTrongBo: r.maTrongBo, vaiTro: r.vaiTro }; });
+    return KhoDuLieu.khoa(function () {
+      var dongTheoMa = {}, chuanTheoMa = {};
+      KhoDuLieu.docBang(BANG, { baoGomXoaMem: true }).forEach(function (r) { dongTheoMa[r.maTrongBo] = r; });
+      KhoDuLieu.docBang('DM_ChiTieu', { baoGomXoaMem: true }).forEach(function (c) { chuanTheoMa[c.maChiTieu] = c; });
+      var kh = BoChiTieu.keHoachGhep(bang, dongTheoMa, chuanTheoMa);
+      var tomTat = { soTaoMoi: kh.taoMoi.length, soBoSungChuan: kh.suaChuan.length, soGhep: kh.suaDong.length, giuNguyen: kh.giuNguyen };
+      if (d.cheDo !== 'ghi') return { kiemTra: { hopLe: kh.loi.length === 0, loi: kh.loi }, keHoach: tomTat, nhom: kh.nhom.slice(0, 1000) };
+      if (kh.loi.length) throw _loi('DU_LIEU_KHONG_HOP_LE', kh.loi.length + ' lỗi, chưa ghép dòng nào: ' + kh.loi.slice(0, 5).map(function (l) { return 'dòng ' + l.dong + ': ' + l.thongBao; }).join('; '), kh.loi);
+      var canCu = String(d.canCu || '').trim() || 'Ghép nội hàm theo bảng ghép đã duyệt';
+      if (kh.taoMoi.length || kh.suaChuan.length) KhoDuLieu.ghiLo('DM_ChiTieu', { them: kh.taoMoi, sua: kh.suaChuan }, phien, canCu);
+      if (kh.suaDong.length) KhoDuLieu.ghiLo(BANG, { sua: kh.suaDong }, phien, canCu, { thamChieuThem: { DM_ChiTieu: kh.taoMoi.map(function (c) { return c.maChiTieu; }) } });
+      return tomTat;
+    });
+  }
+
+  var HANDLERS = { 'chiTieu.doc': doc, 'chiTieu.chiTiet': chiTiet, 'chiTieu.nhap': nhap, 'chiTieu.ghep': ghep, 'chiTieu.ghepBang': ghepBang };
   return { HANDLERS: HANDLERS };
 })();

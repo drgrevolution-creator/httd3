@@ -397,3 +397,61 @@ test('soát tử/mẫu 1: hệ số gõ dạng chữ trên máy chủ thật —
   const sai = nhap(ctx, phien, 'TU-699', loMau('TU-699', 1, () => ({ heSoNhan: 'mười' })), 'xemTruoc');
   assert.ok(sai.duLieu.kiemTra.loi.some((l) => l.khoa === 'heSoNhan'), JSON.stringify(sai.duLieu.kiemTra));
 });
+
+// ---------- Ghép theo bảng (29/11/2026) ----------
+const dongMot = (maBo, ma, o) => loMau(maBo, 1, () => Object.assign({ maTrongBo: maBo + ':' + ma, maGoc: ma, tenNguyenVan: 'Tỷ lệ che phủ rừng' }, o));
+const TU_MAU = { capDuLieu: 'Xã', loaiGiaTri: 'TY_LE', dinhNghiaTuSo: 'Diện tích rừng', dinhNghiaMauSo: 'Diện tích tự nhiên', heSoNhan: '100', khaiNiemPhuongPhapTinh: 'KN 699' };
+const ghepBang = (ctx, phien, dong, cheDo, canCu) => goi(ctx, { phien, action: 'chiTieu.ghepBang', duLieu: { dong, cheDo, canCu } });
+const dongBang = (maChiTieu, maTrongBo, vaiTro) => ({ maChiTieu, tenChiTieu: 'Tỷ lệ che phủ rừng', maTrongBo, vaiTro });
+
+test('ghép theo bảng: xem trước không ghi; ghi tạo chuẩn và ghép ba dòng; chạy lại giữ nguyên; bảng lỗi không ghi gì', () => {
+  const { ctx, phien } = quanTri();
+  const luat = loMau('LUAT-TK', 2, (i) => (i === 0 ? { maTrongBo: 'LUAT-TK:2102', maGoc: '2102', tenNguyenVan: 'Tỷ lệ che phủ rừng', khaiNiemPhuongPhapTinh: 'KN LUAT' }
+    : { maTrongBo: 'LUAT-TK:0101', maGoc: '0101', tenNguyenVan: 'Dân số' }));
+  assert.equal(nhap(ctx, phien, 'LUAT-TK', luat, 'ghi', 'x').ok, true);
+  assert.equal(nhap(ctx, phien, 'TT148-TINH', dongMot('TT148-TINH', 'T2003', { capDuLieu: 'Thành phố' }), 'ghi', 'x').ok, true);
+  assert.equal(nhap(ctx, phien, 'TU-699', dongMot('TU-699', '122', TU_MAU), 'ghi', 'x').ok, true);
+  const bang = [dongBang('QG-2102', 'LUAT-TK:2102', 'Gốc'), dongBang('QG-2102', 'TT148-TINH:T2003', 'Ghép theo'), dongBang('QG-2102', 'TU-699:122', 'Ghép theo')];
+
+  const xt = ghepBang(ctx, phien, bang, 'xemTruoc');
+  assert.equal(xt.ok, true, JSON.stringify(xt));
+  assert.equal(xt.duLieu.kiemTra.hopLe, true);
+  assert.deepEqual(xt.duLieu.keHoach, { soTaoMoi: 1, soBoSungChuan: 0, soGhep: 3, giuNguyen: 0 });
+  assert.equal(xt.duLieu.nhom[0].maChiTieu, 'QG-2102');
+  assert.equal(docMoi(ctx, 'DM_ChiTieu').find((c) => c.maChiTieu === 'QG-2102'), undefined, 'xem trước không ghi');
+
+  const g = ghepBang(ctx, phien, bang, 'ghi');
+  assert.equal(g.ok, true, JSON.stringify(g));
+  assert.deepEqual(g.duLieu, { soTaoMoi: 1, soBoSungChuan: 0, soGhep: 3, giuNguyen: 0 });
+  const c = docMoi(ctx, 'DM_ChiTieu').find((x) => x.maChiTieu === 'QG-2102');
+  assert.equal(c.khaiNiemPhuongPhapTinh, 'KN LUAT'); assert.equal(c.loaiGiaTri, 'TY_LE'); assert.equal(c.dinhNghiaTuSo, 'Diện tích rừng');
+  assert.equal(Number(c.heSoNhan), 100); assert.equal(c.capDuLieu, 'Thành phố/Xã'); assert.equal(c.mucLienQuanCapXa, 'A');
+  assert.equal(docMoi(ctx, 'ChiTieu_TrongBo').filter((r) => r.maChiTieu === 'QG-2102').length, 3);
+  assert.ok(docMoi(ctx, 'NhatKy').some((n) => n.ma === 'QG-2102' && n.canCu === 'Ghép nội hàm theo bảng ghép đã duyệt'), 'nhật ký có căn cứ mặc định');
+
+  assert.deepEqual(ghepBang(ctx, phien, bang, 'ghi').duLieu, { soTaoMoi: 0, soBoSungChuan: 0, soGhep: 0, giuNguyen: 3 }, 'chạy lại giữ nguyên');
+
+  const xau = [dongBang('MOI-02', 'LUAT-TK:0101', 'Gốc'), dongBang('MOI-01', 'LUAT-TK:2102', 'Gốc')];
+  const xt2 = ghepBang(ctx, phien, xau, 'xemTruoc').duLieu;
+  assert.equal(xt2.kiemTra.hopLe, false); assert.deepEqual(xt2.kiemTra.loi.map((l) => l.dong), [2]);
+  assert.match(xt2.kiemTra.loi[0].thongBao, /đang ghép với QG-2102/);
+  const g2 = ghepBang(ctx, phien, xau, 'ghi', 'thử');
+  assert.equal(g2.ok, false); assert.equal(g2.loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+  assert.equal(docMoi(ctx, 'DM_ChiTieu').find((x) => x.maChiTieu === 'MOI-02'), undefined, 'bảng lỗi: không tạo chuẩn nào');
+  assert.equal(docMoi(ctx, 'ChiTieu_TrongBo').find((r) => r.maTrongBo === 'LUAT-TK:0101').maChiTieu, '', 'bảng lỗi: không ghép dòng nào');
+  assert.equal(ghepBang(ctx, phien, [], 'xemTruoc').loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+});
+
+test('ghép từng dòng: ghép vào chuẩn có sẵn thì bổ sung ô trống (tử/mẫu, cấp xã, mức liên quan A), không ghi đè', () => {
+  const { ctx, phien } = quanTri();
+  assert.equal(nhap(ctx, phien, 'LUAT-TK', dongMot('LUAT-TK', '2102', { khaiNiemPhuongPhapTinh: 'KN LUAT' }), 'ghi', 'x').ok, true);
+  assert.equal(nhap(ctx, phien, 'TU-699', dongMot('TU-699', '122', TU_MAU), 'ghi', 'x').ok, true);
+  const g1 = goi(ctx, { phien, action: 'chiTieu.ghep', duLieu: { maTrongBo: 'LUAT-TK:2102', taoMoi: { maChiTieu: 'QG-2102', tenChiTieu: 'Tỷ lệ che phủ rừng' } } });
+  assert.equal(g1.ok, true, JSON.stringify(g1)); assert.equal(g1.duLieu.chuan.mucLienQuanCapXa, 'C');
+  const g2 = goi(ctx, { phien, action: 'chiTieu.ghep', duLieu: { maTrongBo: 'TU-699:122', maChiTieu: 'QG-2102' } });
+  assert.equal(g2.ok, true, JSON.stringify(g2));
+  const c = docMoi(ctx, 'DM_ChiTieu').find((x) => x.maChiTieu === 'QG-2102');
+  assert.equal(c.loaiGiaTri, 'TY_LE'); assert.equal(c.dinhNghiaMauSo, 'Diện tích tự nhiên'); assert.equal(c.capDuLieu, 'Xã');
+  assert.equal(c.mucLienQuanCapXa, 'A'); assert.equal(c.khaiNiemPhuongPhapTinh, 'KN LUAT', 'ô đã có không bị ghi đè');
+  assert.equal(g2.duLieu.chuan.loaiGiaTri, 'TY_LE', 'kết quả trả về là chuẩn sau khi bổ sung');
+});
