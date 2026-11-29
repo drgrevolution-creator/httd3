@@ -378,6 +378,26 @@ def _():
     assert _theo_ma(day_du)['TT148-TINH:T0109']['khaiNiemPhuongPhapTinh'].startswith('Người di cư')
 
 
+@ca('TT148: đề xuất ghép theo mã tương ứng của văn bản (X→T, T→LUAT-TK)')
+def _():
+    _, _, xa = _tw('TT148-XA')
+    _, _, tinh = _tw('TT148-TINH')
+    _, _, luat = _tw('LUAT-TK')
+    bang = de_xuat_ghep.lap_bang_theo_van_ban(xa, tinh, luat)
+    cap = {(r['maTrongBo'], r['goiY']) for r in bang}
+    assert ('TT148-XA:X0101', 'TT148-TINH:T0101') in cap
+    assert ('TT148-XA:X0104', 'TT148-TINH:T0111') in cap
+    assert ('TT148-TINH:T0101', 'LUAT-TK:0101') in cap
+    assert ('TT148-TINH:T0104', 'LUAT-TK:0103') in cap
+    so_x_co_t = sum(1 for d in xa if 'Mã cấp tỉnh: ' in d['ghiChu'])
+    assert sum(1 for r in bang if r['maTrongBo'].startswith('TT148-XA:')) == so_x_co_t
+    assert all(r['goiY'] for r in bang)
+    ma_dich = {d['maTrongBo'] for d in tinh + luat}
+    assert all(r['goiY'] in ma_dich for r in bang), [r['goiY'] for r in bang if r['goiY'] not in ma_dich][:5]
+    assert all(r['diem'] == 1 and r['canCu'] == 'TT 148/2026/TT-BTC' and r['dongY'] == '' for r in bang)
+    assert not any(r['maTrongBo'] == 'TT148-XA:X0106' for r in bang)
+
+
 @ca('soát tử/mẫu 2: đọc cột MrNobodySua — có dấu, "bỏ", dấu ; trong nội dung, đổi loại, hệ số kiểu Việt Nam, báo cáo')
 def _():
     goc = {'tenNguyenVan': 'x', 'donViTinh': '%', 'capDuLieu': '', 'ghiChuClaude': ''}

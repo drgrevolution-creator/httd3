@@ -11,6 +11,9 @@ Trước khi làm, hệ thống phải đã được cập nhật lên giai đo�
 | `TU-699.xlsx` | Claude gửi trong phiên chat. Đây là dữ liệu nội bộ nên **không** có trên GitHub | 174 | Nạp đầy đủ |
 | `TT13-BNV.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 76 | Đủ năm mục cho 0101, 0203, 0205 |
 | `TT45-BKHCN.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 137 | Chỉ danh mục |
+| `TT148-XA.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 55 | Hệ thống chỉ tiêu thống kê **cấp xã** theo TT 148/2026/TT-BTC; đủ năm mục cho cả 55 chỉ tiêu |
+| `TT148-TINH.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 185 | Hệ thống chỉ tiêu thống kê cấp tỉnh theo TT 148/2026/TT-BTC; đủ năm mục cho 47 chỉ tiêu có chỉ tiêu xã tương ứng, còn lại chỉ danh mục |
+| `de-xuat-ghep-TT148.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 184 cặp | Đề xuất ghép **theo mã tương ứng ghi trong Thông tư** (xã → tỉnh → quốc gia), để duyệt |
 | `LUAT-TK.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 230 | Chỉ danh mục, ghi chú "Nội dung theo NĐ 94/2022/NĐ-CP" |
 | `de-xuat-ghep.xlsx` | Claude gửi trong phiên chat | 175 dòng | Danh sách đề xuất ghép để Mr. Nobody duyệt |
 
@@ -22,7 +25,7 @@ Các file `*-day-du.xlsx` trên GitHub có đủ năm mục cho mọi chỉ tiê
 
 ## 2. Nhập bốn bộ
 
-Làm lần lượt **TU-699 → TT13-BNV → TT45-BKHCN → LUAT-TK**. Mỗi bộ làm như sau:
+Làm lần lượt **TU-699 → TT13-BNV → TT45-BKHCN → LUAT-TK → TT148-XA → TT148-TINH**. Mỗi bộ làm như sau:
 
 1. Mở trang HTTD 3.0, đăng nhập bằng `quantri`.
 2. Bấm menu **📊 Chỉ tiêu**, rồi bấm nút **📥 Nhập từ file** ở góc phải.
@@ -49,6 +52,17 @@ Khi nhập lại một bộ đã có, bấm **Xem … dòng sẽ sửa** để t
    - để trống: không ghép.
 3. Chỉ có 16/174 chỉ tiêu được gợi ý tự động, vì máy chỉ so được chữ trong tên. Những cặp giống về nghĩa nhưng khác chữ (ví dụ "Dân số trung bình" và "0102 Dân số, mật độ dân số") cần Mr. Nobody điền tay.
 4. Lưu file, gửi lại Claude trong phiên chat.
+
+## 3b. Ghép theo Thông tư 148/2026/TT-BTC (bổ sung 29/11/2026)
+
+Thông tư 148 ghi sẵn mã tương ứng: mỗi chỉ tiêu cấp xã ghi mã chỉ tiêu cấp tỉnh, mỗi chỉ tiêu cấp tỉnh ghi mã chỉ tiêu quốc gia. File `de-xuat-ghep-TT148.xlsx` liệt kê đủ các cặp đó:
+
+- 47 cặp xã → tỉnh;
+- 137 cặp tỉnh → quốc gia (Luật Thống kê).
+
+Mỗi cặp có điểm 1 và căn cứ "TT 148/2026/TT-BTC". Mr. Nobody ghi `C` ở cột **Đồng ý** cho các cặp muốn ghép, để trống nếu không ghép, rồi gửi lại Claude. Mỗi chỉ tiêu cũng ghi sẵn mã tương ứng ở mục **Căn cứ, ghi chú** (ví dụ "Mã cấp tỉnh: T0101").
+
+Ghép theo cùng cách ở mục 4. Nên chọn dòng gốc theo thứ tự: chỉ tiêu quốc gia (`LUAT-TK`), rồi cấp tỉnh (`TT148-TINH`), rồi cấp xã (`TT148-XA`). Như vậy ba bộ dùng chung một mã chuẩn.
 
 ## 4. Claude chuẩn bị, Mr. Nobody ghép trên màn hình
 

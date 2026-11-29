@@ -12,6 +12,13 @@ Thư mục này chứa các file **mẫu nhập chuẩn** (.xlsx) do Claude chuy
 | `TT13-BNV-day-du.xlsx` | như trên | 76 | Đủ năm trường | Dự phòng |
 | `TT45-BKHCN.xlsx` | Hệ thống chỉ tiêu thống kê ngành KH&CN | 137 (9 nhóm) | Mã, tên, nhóm | **Nhập giai đoạn 1b** |
 | `TT45-BKHCN-day-du.xlsx` | như trên | 137 | Đủ năm trường | Dự phòng |
+| `TT148-XA.xlsx` | Hệ thống chỉ tiêu thống kê cấp xã (Phụ lục II TT 148/2026/TT-BTC, hiệu lực 01/12/2026) | 55 (3 nhóm) | Đủ năm trường cho cả 55; Ghi chú "Mã cấp tỉnh: T…" | **Nhập** |
+| `TT148-XA-day-du.xlsx` | như trên | 55 | Như bản nạp | Dự phòng |
+| `TT148-TINH.xlsx` | Hệ thống chỉ tiêu thống kê cấp tỉnh (Phụ lục I TT 148/2026/TT-BTC) | 185 (20 nhóm) | Đủ năm trường cho 47 chỉ tiêu được Phụ lục II tham chiếu; còn lại danh mục, ghi chú "Nội dung theo TT 148/2026/TT-BTC"; Ghi chú "Mã QG: …" | **Nhập** |
+| `TT148-TINH-day-du.xlsx` | như trên | 185 | Đủ năm trường | Dự phòng |
+| `de-xuat-ghep-TT148.xlsx` | Đề xuất ghép theo mã tương ứng của TT 148 (47 cặp xã → tỉnh, 137 cặp tỉnh → quốc gia) | 184 cặp | Cột Đồng ý để trống | Duyệt |
+
+Ghi chú khi đọc Thông tư 148: mã có chữ đầu (T…, X…); danh mục 4 cột (STT, mã, mã tương ứng, tên); một tiêu đề nội dung thiếu chữ "T" (`0813.`) được nhận theo danh mục; 5 chỉ tiêu tỉnh (T0109, T0505, T1506, T1803, T2008) có dòng "Khái niệm, phương pháp tính" không đánh số (số tự động của Word), được nhận là mục 1 khi đứng ngay sau tiêu đề. Văn bản nguồn: `data/nguon/TT148-2026-BTC.docx`.
 
 **Phụ lục 699 của Thành phố không có trong thư mục này.** Đây là văn bản nội bộ: phụ lục kèm công văn của UBND Thành phố, số và ngày công văn còn để trống. Kho mã đang ở chế độ công khai, vì vậy file nguồn và các file chuyển từ đó chỉ nằm ở thư mục `data/rieng/` trên máy chạy script. Thư mục này đã khai báo trong `.gitignore` nên không được đưa lên kho. Gồm:
 

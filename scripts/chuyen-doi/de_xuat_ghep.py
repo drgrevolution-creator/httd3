@@ -72,23 +72,51 @@ def lap_bang(dongs_699, dongs_tw):
     return bang
 
 
+_RE_TUONG_UNG = {'Mã cấp tỉnh': re.compile(r'Mã cấp tỉnh: (T\d{4})'), 'Mã QG': re.compile(r'Mã QG: (\d{4})')}
+
+
+def lap_bang_theo_van_ban(dong_xa, dong_tinh, dong_luat):
+    """Đề xuất ghép theo mã tương ứng ghi trong Thông tư 148/2026/TT-BTC (đọc từ cột Ghi chú):
+    TT148-XA:X… → TT148-TINH:T…  và  TT148-TINH:T… → LUAT-TK:<mã QG>. Chỉ lấy cặp có bộ đích tồn tại."""
+    co_tinh = {d['maTrongBo'] for d in dong_tinh}
+    co_luat = {d['maTrongBo'] for d in dong_luat}
+    ten = {d['maTrongBo']: d['tenNguyenVan'] for d in list(dong_tinh) + list(dong_luat)}
+    bang = []
+    for nguon, nhan, tien_to, co in ((dong_xa, 'Mã cấp tỉnh', 'TT148-TINH:', co_tinh), (dong_tinh, 'Mã QG', 'LUAT-TK:', co_luat)):
+        for d in nguon:
+            m = _RE_TUONG_UNG[nhan].search(d.get('ghiChu', ''))
+            if not m or (tien_to + m.group(1)) not in co:
+                continue
+            dich = tien_to + m.group(1)
+            bang.append({'maTrongBo': d['maTrongBo'], 'ten': d['tenNguyenVan'], 'capDuLieu': d.get('capDuLieu', ''),
+                         'goiY': dich, 'tenGoiY': ten.get(dich, ''), 'diem': 1, 'canCu': 'TT 148/2026/TT-BTC', 'dongY': ''})
+    return bang
+
+
 COT = [('maTrongBo', 'Mã trong bộ TU-699', 16), ('ten', 'Tên chỉ tiêu TU-699', 50), ('capDuLieu', 'Cấp dữ liệu', 14),
        ('goiY', 'Gợi ý ghép với (mã)', 18), ('tenGoiY', 'Tên chỉ tiêu gợi ý', 50), ('diem', 'Điểm giống tên (0–1)', 12),
        ('dongY', 'Đồng ý (ghi C = đồng ý; ghi mã khác nếu muốn ghép với chỉ tiêu khác; để trống = không ghép)', 30)]
 
 
-def ghi(duong_dan, bang):
+# Cột của file đề xuất ghép theo văn bản (TT 148) — mọi điểm = 1 vì cặp do văn bản quy định.
+COT_VAN_BAN = [('maTrongBo', 'Mã trong bộ', 20), ('ten', 'Tên chỉ tiêu', 46), ('capDuLieu', 'Cấp dữ liệu', 12),
+               ('goiY', 'Ghép với (mã)', 20), ('tenGoiY', 'Tên chỉ tiêu ghép với', 46), ('diem', 'Điểm', 8),
+               ('canCu', 'Căn cứ', 20), ('dongY', 'Đồng ý (ghi C = đồng ý; để trống = không ghép)', 26)]
+
+
+def ghi(duong_dan, bang, cot=None):
+    cot = cot or COT
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = 'DeXuatGhep'
-    for j, (k, ten, rong) in enumerate(COT, 1):
+    for j, (k, ten, rong) in enumerate(cot, 1):
         o = ws.cell(1, j, ten)
         o.font = Font(bold=True)
         o.fill = PatternFill('solid', fgColor='DDEBF7')
         o.alignment = Alignment(wrap_text=True, vertical='top')
         ws.column_dimensions[openpyxl.utils.get_column_letter(j)].width = rong
     for i, r in enumerate(bang, 2):
-        for j, (k, _, _) in enumerate(COT, 1):
+        for j, (k, _, _) in enumerate(cot, 1):
             o = ws.cell(i, j, r[k] if r[k] != '' else None)
             if k != 'diem':
                 o.number_format = '@'

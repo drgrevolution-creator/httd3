@@ -44,6 +44,11 @@ def main():
     for ma in ('LUAT-TK', 'TT13-BNV', 'TT45-BKHCN', 'TT148-TINH', 'TT148-XA'):
         van_ban_tw.main(['', ma, NGUON, DICH])
         tw.extend(mau_chuan.doc_mau(os.path.join(DICH, ma + '.xlsx'))[1])
+    # Đề xuất ghép theo mã tương ứng của Thông tư 148/2026/TT-BTC (chỉ dữ liệu công khai)
+    bo_vb = {ma: mau_chuan.doc_mau(os.path.join(DICH, ma + '.xlsx'))[1] for ma in ('TT148-XA', 'TT148-TINH', 'LUAT-TK')}
+    bang148 = de_xuat_ghep.lap_bang_theo_van_ban(bo_vb['TT148-XA'], bo_vb['TT148-TINH'], bo_vb['LUAT-TK'])
+    de_xuat_ghep.ghi(os.path.join(DICH, 'de-xuat-ghep-TT148.xlsx'), bang148, de_xuat_ghep.COT_VAN_BAN)
+    print('Đã ghi de-xuat-ghep-TT148.xlsx: %d cặp theo văn bản' % len(bang148))
     nguon_699 = os.path.join(RIENG, 'TU-699-nguon.xlsx')
     if not os.path.exists(nguon_699):
         print('Bỏ qua TU-699: không có ' + nguon_699)
