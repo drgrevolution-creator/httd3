@@ -32,7 +32,9 @@ CAU_HINH = {
     'LUAT-TK': {
         'danh_muc': 'LUAT-TK-VBHN37.docx', 'ds_tu': r'^DANH MỤC CHỈ TIÊU THỐNG KÊ QUỐC GIA$', 'ds_den': None,
         'noi_dung': ['ND94-2022-phan%d.docx' % i for i in (1, 2, 3, 4)], 'nd_tu': None, 'nd_den': r'^Phụ lục II$',
-        'nap_noi_dung': set(), 'ghi_chu_nap': 'Nội dung theo NĐ 94/2022/NĐ-CP',
+        # Năm mục nạp cho các chỉ tiêu quốc gia mà TT 148 cấp tỉnh ghi là tương ứng ("Mã QG"): đó là dòng gốc
+        # khi ghép theo bảng (quyết định 29/11/2026), chỉ tiêu chuẩn sao năm mục từ dòng gốc.
+        'nap_noi_dung': set(), 'nap_theo_bo': 'TT148-TINH', 'ghi_chu_nap': 'Nội dung theo NĐ 94/2022/NĐ-CP',
         'ghi_chu_day_du': 'Nội dung trích Phụ lục NĐ 94/2022/NĐ-CP',
     },
     # Thông tư 148/2026/TT-BTC: hai hệ thống (cấp tỉnh — Phụ lục I, cấp xã — Phụ lục II), mã có chữ đầu T…/X…,
@@ -330,7 +332,7 @@ def chuyen(ma_bo, thu_muc_nguon):
         if not co_noi_dung:
             for k in NAM_TRUONG:
                 rut[k] = ''
-        rut['ghiChu'] = '\n'.join(x for x in (tuong_ung, '' if co_noi_dung else ch['ghi_chu_nap']) if x)
+        rut['ghiChu'] = '\n'.join(x for x in (tuong_ung, ch.get('ghi_chu_day_du', '') if co_noi_dung else ch['ghi_chu_nap']) if x)
         nap.append(rut)
     bo = mau_chuan.bo_gieo(ma_bo)
     bo['soChiTieu'] = len(ds)

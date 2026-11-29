@@ -6,7 +6,7 @@ Thư mục này chứa các file **mẫu nhập chuẩn** (.xlsx) do Claude chuy
 
 | File | Bộ | Số chỉ tiêu | Nội dung | Dùng để |
 |---|---|---|---|---|
-| `LUAT-TK.xlsx` | Hệ thống chỉ tiêu thống kê quốc gia | 230 (21 nhóm) | Mã, tên, nhóm; năm trường để trống, ghi chú "Nội dung theo NĐ 94/2022/NĐ-CP" | **Nhập giai đoạn 1b** |
+| `LUAT-TK.xlsx` | Hệ thống chỉ tiêu thống kê quốc gia | 230 (21 nhóm) | Mã, tên, nhóm; đủ năm trường (ghi chú "Nội dung trích Phụ lục NĐ 94/2022/NĐ-CP") cho 137 chỉ tiêu mà TT 148 cấp tỉnh ghi là tương ứng — dòng gốc khi ghép theo bảng (bổ sung 29/11/2026); các dòng khác năm trường để trống, ghi chú "Nội dung theo NĐ 94/2022/NĐ-CP" | **Nhập** (nhập lại một lần: Sửa 137) |
 | `LUAT-TK-day-du.xlsx` | như trên | 230 | Đủ năm trường trích từ Phụ lục NĐ 94/2022/NĐ-CP | Dự phòng, nhập khi cần |
 | `TT13-BNV.xlsx` | Hệ thống chỉ tiêu thống kê ngành Nội vụ | 76 (8 nhóm) | Mã, tên, nhóm; đủ năm trường cho 0101, 0203, 0205 (có phân tổ đến cấp xã) | **Nhập giai đoạn 1b** |
 | `TT13-BNV-day-du.xlsx` | như trên | 76 | Đủ năm trường | Dự phòng |

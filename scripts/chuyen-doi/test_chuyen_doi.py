@@ -191,11 +191,25 @@ def _():
     assert _theo_ma(day_du)['TT45-BKHCN:0101']['kyCongBo'] == 'Năm.'
 
 
-@ca('LUAT-TK: 230 dòng, 21 nhóm, năm trường rỗng, ghi chú NĐ 94; bản đầy đủ 0103 tách chủ trì/phối hợp')
+@ca('LUAT-TK: 230 dòng, 21 nhóm, năm mục nạp cho 137 mã TT148 tham chiếu, ghi chú NĐ 94; bản đầy đủ 0103 tách chủ trì/phối hợp')
 def _():
     bo, day_du, nap = _tw('LUAT-TK')
     assert len(nap) == 230 and len({d['nhomMa'] for d in nap}) == 21
-    assert not any(d.get(k) for d in nap for k in NAM_TRUONG)
+    # Năm mục nạp đúng cho các mã QG mà TT148 cấp tỉnh tham chiếu (dòng gốc khi ghép theo bảng)
+    qg = set()
+    for d in _tw('TT148-TINH')[2]:
+        m = re.search(r'Mã QG: (\d{4}(?:, \d{4})*)', d['ghiChu'])
+        if m:
+            qg |= set(m.group(1).split(', '))
+    assert len(qg) == 137, len(qg)
+    co_nd = {d['maGoc'] for d in nap if any(d.get(k) for k in NAM_TRUONG)}
+    assert co_nd == qg, sorted(co_nd ^ qg)[:10]
+    assert all(d['khaiNiemPhuongPhapTinh'] and d['coQuanChuTriThuThap'] for d in nap if d['maGoc'] in qg)
+    r = _theo_ma(nap)['LUAT-TK:2102']
+    assert r['khaiNiemPhuongPhapTinh'] and r['ghiChu'] == 'Nội dung trích Phụ lục NĐ 94/2022/NĐ-CP', r['ghiChu']
+    khong = min(d['maGoc'] for d in nap if d['maGoc'] not in qg)
+    r = _theo_ma(nap)['LUAT-TK:' + khong]
+    assert not any(r[k] for k in NAM_TRUONG) and r['ghiChu'] == 'Nội dung theo NĐ 94/2022/NĐ-CP', (khong, r['ghiChu'])
     assert all('NĐ 94/2022/NĐ-CP' in d['ghiChu'] for d in nap)
     assert nap[-1]['maGoc'] == '2111' and nap[0]['maGoc'] == '0101'
     thieu = [d['maGoc'] for d in day_du if not (d['khaiNiemPhuongPhapTinh'] and d['coQuanChuTriThuThap'])]

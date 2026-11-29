@@ -72,7 +72,7 @@ test('bộ chỉ tiêu: số chỉ tiêu từng bộ; TU-699 lọc cấp xã đ�
   } finally { await dong(); }
 });
 
-test('chi tiết: TT13-BNV:0101 đủ năm mục, Chủ trì đúng nguyên văn; LUAT-TK:0101 "Chưa có nội dung"; QUANTRI có nút Ghép nội hàm', async () => {
+test('chi tiết: TT13-BNV:0101 đủ năm mục, Chủ trì đúng nguyên văn; LUAT-TK:0110 "Chưa có nội dung" (0101 đã có năm mục vì TT148 tham chiếu); QUANTRI có nút Ghép nội hàm', async () => {
   const { page, dong } = await moVaNap({ width: 1280, height: 800 });
   try {
     await chonBo(page, 'TT13-BNV');
@@ -87,7 +87,7 @@ test('chi tiết: TT13-BNV:0101 đủ năm mục, Chủ trì đúng nguyên văn
     assert.ok(await page.locator('[data-test="nut-ghep"]').count() === 1);
     await page.click('[data-test="tam-truot"] button[aria-label="Đóng"]');
     await chonBo(page, 'LUAT-TK');
-    await page.click('[data-test="cay-chi-tieu"] tr[data-ma="LUAT-TK:0101"]');
+    await page.click('[data-test="cay-chi-tieu"] tr[data-ma="LUAT-TK:0110"]');
     await page.waitForSelector('[data-test="chua-co-noi-dung"]');
     assert.match(await page.textContent('[data-test="chua-co-noi-dung"]'), /Chưa có nội dung — theo NĐ 94\/2022\/NĐ-CP/);
   } finally { await dong(); }
