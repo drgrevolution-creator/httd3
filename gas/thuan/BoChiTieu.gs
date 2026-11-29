@@ -176,5 +176,106 @@ var BoChiTieu = (function () {
   // Mức liên quan cấp xã gợi ý từ cấp dữ liệu.
   function mucLienQuanTuCap(capDuLieu) { return /Xã/.test(String(capDuLieu || '')) ? 'A' : 'C'; }
 
-  return { TU_DUNG: TU_DUNG, khoa: khoa, chuanHoaDong: chuanHoaDong, kiemTraLo: kiemTraLo, dungCay: dungCay, chuanHoaTen: chuanHoaTen, goiYGhep: goiYGhep, keHoachNhap: keHoachNhap, mucLienQuanTuCap: mucLienQuanTuCap };
+  // ---------- Ghép nội hàm: tạo chỉ tiêu chuẩn, bổ sung ô còn trống, ghép theo bảng (29/11/2026) ----------
+  // Trường sao từ dòng trong bộ (ChiTieu_TrongBo) sang chỉ tiêu chuẩn (DM_ChiTieu): [khóa dòng, khóa chuẩn].
+  var TRUONG_CHUAN = [['linhVucLon', 'linhVucLon'], ['thuocTinhTongHop', 'thuocTinhTongHop'], ['capDuLieu', 'capDuLieu'], ['kyBaoCaoXa', 'kyBaoCaoXa'],
+    ['khaiNiemPhuongPhapTinh', 'khaiNiemPhuongPhapTinh'], ['phanToChuYeu', 'phanToChuYeu'], ['kyCongBo', 'kyCongBo'], ['nguonSoLieu', 'nguonSoLieuNoiDung'],
+    ['coQuanChuTriThuThap', 'coQuanChuTriThuThap'], ['coQuanPhoiHopThuThap', 'coQuanPhoiHopThuThap'],
+    ['loaiGiaTri', 'loaiGiaTri'], ['dinhNghiaTuSo', 'dinhNghiaTuSo'], ['dinhNghiaMauSo', 'dinhNghiaMauSo'], ['heSoNhan', 'heSoNhan']];
+  function _trong(v) { return v === undefined || v === null || String(v).trim() === ''; }
+
+  // Bản ghi chỉ tiêu chuẩn mới từ dòng gốc (bỏ ô trống).
+  function taoChuan(dong, maChiTieu, tenChiTieu, chaChiTieu) {
+    var o = { maChiTieu: String(maChiTieu || '').trim(), tenChiTieu: String(_trong(tenChiTieu) ? (dong.tenNguyenVan || '') : tenChiTieu).trim() };
+    TRUONG_CHUAN.forEach(function (p) { if (!_trong(dong[p[0]])) o[p[1]] = dong[p[0]]; });
+    o.mucLienQuanCapXa = mucLienQuanTuCap(dong.capDuLieu);
+    if (!_trong(chaChiTieu)) o.chaChiTieu = String(chaChiTieu).trim();
+    return o;
+  }
+
+  // Gộp cấp dữ liệu của hai dòng cùng nội hàm (danh sách chọn: Trung ương, Thành phố, Xã, Thành phố/Xã).
+  function gopCapDuLieu(a, b) {
+    var s = String(a || '') + ' ' + String(b || ''), xa = /Xã/.test(s), tp = /Thành phố/.test(s), tw = /Trung ương/.test(s);
+    if (xa && (tp || tw)) return 'Thành phố/Xã';
+    if (xa) return 'Xã';
+    if (tp) return 'Thành phố';
+    return tw ? 'Trung ương' : '';
+  }
+
+  // Ô còn trống của chỉ tiêu chuẩn lấy từ dòng ghép theo; không ghi đè ô đã có. Cấp dữ liệu được mở rộng; mức liên quan
+  // "C" (chỉ cấp Thành phố) mâu thuẫn với dòng có cấp xã nên nâng lên "A"; "B" giữ nguyên. Trả thayDoi theo khóa chuẩn.
+  function boSungChuan(chuan, dong) {
+    var td = {};
+    TRUONG_CHUAN.forEach(function (p) { if (p[1] !== 'capDuLieu' && _trong(chuan[p[1]]) && !_trong(dong[p[0]])) td[p[1]] = dong[p[0]]; });
+    var cap = gopCapDuLieu(chuan.capDuLieu, dong.capDuLieu), ml = String(chuan.mucLienQuanCapXa || '');
+    if (cap !== String(chuan.capDuLieu || '')) td.capDuLieu = cap;
+    if (/Xã/.test(cap) && (ml === '' || ml === 'C')) td.mucLienQuanCapXa = 'A';
+    else if (ml === '' && cap) td.mucLienQuanCapXa = mucLienQuanTuCap(cap);
+    return td;
+  }
+
+  function _vaiTro(v) {
+    var s = String(v === undefined || v === null ? '' : v).normalize('NFC').trim().toLowerCase();
+    return s === 'gốc' ? 'Gốc' : (s === 'ghép theo' ? 'Ghép theo' : null);
+  }
+
+  // Kế hoạch ghép theo bảng. bang: [{maChiTieu, tenChiTieu, maTrongBo, vaiTro}]; dongTheoMa: {maTrongBo: dòng} (cả dòng hết
+  // hiệu lực, xóa mềm); chuanTheoMa: {maChiTieu: chuẩn} (cả xóa mềm). loi[].dong là thứ tự 1 trong bang.
+  // Trong một nhóm: dòng Gốc trước, rồi các dòng Ghép theo theo thứ tự bảng. Chạy lại cùng bảng không tạo trùng.
+  function keHoachGhep(bang, dongTheoMa, chuanTheoMa) {
+    var loi = [], coLoi = {}, nhomTheoMa = {}, thuTu = [], daCo = {};
+    function baoLoi(i, ma, maTrongBo, thongBao) { loi.push({ dong: i + 1, ma: maTrongBo || ma, thongBao: thongBao }); if (ma) coLoi[ma] = true; }
+    (bang || []).forEach(function (r0, i) {
+      var ma = String(r0.maChiTieu || '').trim(), mtb = String(r0.maTrongBo || '').trim(), vt = _vaiTro(r0.vaiTro);
+      if (!ma) return baoLoi(i, '', mtb, 'Thiếu mã chỉ tiêu chuẩn');
+      if (!mtb) return baoLoi(i, ma, '', 'Thiếu mã trong bộ');
+      if (!MaSo.hopLe('DM_ChiTieu', ma)) return baoLoi(i, ma, mtb, 'Mã chỉ tiêu chuẩn "' + ma + '" không hợp lệ (2–30 ký tự: chữ, số, dấu . _ -)');
+      if (!vt) return baoLoi(i, ma, mtb, 'Vai trò "' + String(r0.vaiTro || '') + '" không hợp lệ: ghi "Gốc" hoặc "Ghép theo"');
+      if (daCo[mtb]) return baoLoi(i, ma, mtb, mtb + ' đã có ở dòng ' + daCo[mtb] + ' của bảng');
+      daCo[mtb] = i + 1;
+      var d = dongTheoMa[mtb];
+      if (!d) return baoLoi(i, ma, mtb, 'Không có chỉ tiêu ' + mtb);
+      if (d.tinhTrang === 'Xóa mềm') return baoLoi(i, ma, mtb, mtb + ' đã bị xóa');
+      if (d.tinhTrangHieuLuc === 'Hết hiệu lực') return baoLoi(i, ma, mtb, mtb + ' đã hết hiệu lực');
+      if (!_trong(d.maChiTieu) && String(d.maChiTieu) !== ma) return baoLoi(i, ma, mtb, mtb + ' đang ghép với ' + d.maChiTieu + ', không tự chuyển sang ' + ma);
+      var c = chuanTheoMa[ma];
+      if (c && c.tinhTrang === 'Xóa mềm') return baoLoi(i, ma, mtb, 'Chỉ tiêu chuẩn ' + ma + ' đã bị xóa');
+      var g = nhomTheoMa[ma];
+      if (!g) { g = nhomTheoMa[ma] = { ma: ma, ten: String(r0.tenChiTieu || '').trim(), goc: null, theo: [], dauTien: i }; thuTu.push(g); }
+      if (vt === 'Gốc') {
+        if (g.goc) return baoLoi(i, ma, mtb, ma + ' có hai dòng Gốc (dòng ' + (g.goc.i + 1) + ' và dòng ' + (i + 1) + ')');
+        g.goc = { i: i, d: d };
+      } else g.theo.push({ i: i, d: d });
+    });
+    var maDuKien = {};
+    thuTu.forEach(function (g) { if (g.goc) [g.goc].concat(g.theo).forEach(function (x) { maDuKien[x.d.maTrongBo] = g.ma; }); });
+    var taoMoi = [], suaChuan = [], suaDong = [], giuNguyen = 0, nhom = [];
+    thuTu.forEach(function (g) {
+      if (!g.goc) { if (!coLoi[g.ma]) baoLoi(g.dauTien, g.ma, '', g.ma + ' không có dòng "Gốc"'); return; }
+      var c = chuanTheoMa[g.ma], cacDong = [g.goc].concat(g.theo), ten;
+      if (!c) {
+        var r = g.goc.d, dc = r.chaTrongBo ? dongTheoMa[r.chaTrongBo] : null;
+        var cha = r.chaTrongBo ? (maDuKien[r.chaTrongBo] || (dc && !_trong(dc.maChiTieu) ? String(dc.maChiTieu) : '')) : '';
+        var moi = taoChuan(r, g.ma, g.ten, cha);
+        g.theo.forEach(function (x) { Object.assign(moi, boSungChuan(moi, x.d)); });
+        taoMoi.push(moi); ten = moi.tenChiTieu;
+      } else {
+        var hien = Object.assign({}, c), td = {};
+        cacDong.forEach(function (x) { var t = boSungChuan(hien, x.d); Object.assign(hien, t); Object.assign(td, t); });
+        if (Object.keys(td).length) suaChuan.push({ ma: g.ma, thayDoi: td });
+        ten = c.tenChiTieu || g.ten;
+      }
+      var soGhepMoi = 0;
+      cacDong.forEach(function (x) {
+        if (String(x.d.maChiTieu || '') === g.ma) giuNguyen++;
+        else { suaDong.push({ ma: x.d.maTrongBo, thayDoi: { maChiTieu: g.ma } }); soGhepMoi++; }
+      });
+      nhom.push({ maChiTieu: g.ma, tenChiTieu: ten, moi: !c, soDong: cacDong.length, soGhepMoi: soGhepMoi });
+    });
+    loi.sort(function (x, y) { return x.dong - y.dong; });
+    return { taoMoi: taoMoi, suaChuan: suaChuan, suaDong: suaDong, giuNguyen: giuNguyen, loi: loi, nhom: nhom };
+  }
+
+  return { TU_DUNG: TU_DUNG, khoa: khoa, chuanHoaDong: chuanHoaDong, kiemTraLo: kiemTraLo, dungCay: dungCay, chuanHoaTen: chuanHoaTen, goiYGhep: goiYGhep, keHoachNhap: keHoachNhap, mucLienQuanTuCap: mucLienQuanTuCap,
+    TRUONG_CHUAN: TRUONG_CHUAN, taoChuan: taoChuan, gopCapDuLieu: gopCapDuLieu, boSungChuan: boSungChuan, keHoachGhep: keHoachGhep };
 })();
