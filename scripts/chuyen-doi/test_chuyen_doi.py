@@ -330,6 +330,54 @@ def _():
     assert m['TU-699:1']['loaiGiaTri'] == ''
 
 
+# ---------- Thông tư 148/2026/TT-BTC ----------
+def _x_tham_chieu_t():
+    """Tập mã tỉnh được Phụ lục II tham chiếu — đếm thẳng từ văn bản."""
+    import docx_doc
+    import re as _re
+    dong = docx_doc.doc_dong(os.path.join(NGUON, 'TT148-2026-BTC.docx'))
+    ra = set()
+    for s in dong:
+        m = _re.match(r'^\s*\d+\s*¦\s*X\d{4}\s*¦\s*(T\d{4})\s*¦', s)
+        if m:
+            ra.add(m.group(1))
+    return ra
+
+
+@ca('TT148-XA: 55 dòng, 3 nhóm, đủ năm mục; X0101 chủ trì/phối hợp; ghi chú mã cấp tỉnh')
+def _():
+    bo, day_du, nap = _tw('TT148-XA')
+    assert bo['maBo'] == 'TT148-XA' and bo['loaiHeThong'] == 'Địa phương'
+    assert len(nap) == 55 and len({d['nhomMa'] for d in nap}) == 3
+    thieu = [d['maGoc'] for d in nap if not (d['khaiNiemPhuongPhapTinh'] and d['coQuanChuTriThuThap'])]
+    assert not thieu, thieu
+    d = _theo_ma(nap)['TT148-XA:X0101']
+    assert d['coQuanChuTriThuThap'] == 'Văn phòng Đăng ký đất đai;', repr(d['coQuanChuTriThuThap'])
+    assert d['coQuanPhoiHopThuThap'] == 'Ủy ban nhân dân cấp xã.', repr(d['coQuanPhoiHopThuThap'])
+    assert 'Mã cấp tỉnh: T0101' in d['ghiChu'], d['ghiChu']
+    assert 'Mã cấp tỉnh' not in _theo_ma(nap)['TT148-XA:X0106']['ghiChu']
+    assert d['maGoc'] == 'X0101' and d['sttTrongBo'] == '1'
+
+
+@ca('TT148-TINH: 185 dòng, 20 nhóm; T0813 có nội dung; bản nạp chỉ đủ năm mục cho chỉ tiêu được Phụ lục II tham chiếu')
+def _():
+    bo, day_du, nap = _tw('TT148-TINH')
+    assert len(nap) == 185 and len({d['nhomMa'] for d in nap}) == 20, (len(nap), len({d['nhomMa'] for d in nap}))
+    assert _theo_ma(day_du)['TT148-TINH:T0813']['khaiNiemPhuongPhapTinh'].startswith('Diện tích mặt nước nuôi trồng')
+    tham_chieu = _x_tham_chieu_t()
+    assert len(tham_chieu) > 30
+    co = {d['maGoc'] for d in nap if any(d.get(k) for k in NAM_TRUONG)}
+    assert co == tham_chieu, sorted(co ^ tham_chieu)
+    for d in nap:
+        if d['maGoc'] not in tham_chieu:
+            assert 'Nội dung theo TT 148/2026/TT-BTC' in d['ghiChu'], d
+    assert 'Mã QG: 0101' in _theo_ma(nap)['TT148-TINH:T0101']['ghiChu']
+    assert 'Mã QG' not in _theo_ma(nap)['TT148-TINH:T0103']['ghiChu']
+    thieu = [d['maGoc'] for d in day_du if not d['khaiNiemPhuongPhapTinh']]
+    assert not thieu, thieu  # T0109, T0505, T1506, T1803, T2008: mục 1 không có số trong văn bản
+    assert _theo_ma(day_du)['TT148-TINH:T0109']['khaiNiemPhuongPhapTinh'].startswith('Người di cư')
+
+
 @ca('soát tử/mẫu 2: đọc cột MrNobodySua — có dấu, "bỏ", dấu ; trong nội dung, đổi loại, hệ số kiểu Việt Nam, báo cáo')
 def _():
     goc = {'tenNguyenVan': 'x', 'donViTinh': '%', 'capDuLieu': '', 'ghiChuClaude': ''}

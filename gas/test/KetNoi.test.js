@@ -111,7 +111,7 @@ test('1b: thiết lập lại xóa sheet ChiTieu_NguonQuyDinh trống, tạo Chi
   assert.ok(ss.getSheetByName('ChiTieu_TrongBo'));
   assert.equal(dv.getRange(1, 1, 1, 1).getValues()[0][0], 'maDonViSuaTay', 'không được ghi đè tiêu đề sheet có dữ liệu');
   assert.ok(bc.some((s) => /DM_DonVi/.test(s) && /tiêu đề/.test(s)), 'phải có cảnh báo tiêu đề lệch');
-  assert.equal(ctx.KhoDuLieu.docBang('DM_BoChiTieu').length, 5);
+  assert.equal(ctx.KhoDuLieu.docBang('DM_BoChiTieu').length, 7);
 });
 
 // ---------- Giai đoạn 1b: ghi lô và API bộ chỉ tiêu ----------
@@ -231,7 +231,7 @@ test('1b: chiTieu.chiTiet giữ xuống dòng; chiTieu.ghep tạo chuẩn mới,
   const doc = goi(ctx, { phien, action: 'chiTieu.doc', duLieu: {} }).duLieu;
   const b = doc.bo.find((x) => x.maBo === 'TT13-BNV');
   assert.equal(b.soChiTieu, 1); assert.equal(b.soCapXa, 1);
-  assert.equal(doc.bo.length, 5);
+  assert.equal(doc.bo.length, 7);
   const mot = goi(ctx, { phien, action: 'chiTieu.doc', duLieu: { maBo: 'TT13-BNV' } }).duLieu;
   assert.equal(mot.bo.maBo, 'TT13-BNV'); assert.equal(mot.dong.length, 1);
   assert.equal(mot.dong[0].khaiNiemPhuongPhapTinh, undefined, 'danh sách không kèm năm trường');

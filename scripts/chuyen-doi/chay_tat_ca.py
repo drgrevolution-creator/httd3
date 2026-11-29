@@ -41,7 +41,7 @@ def ghi_tu699(nguon_699, dich, da_duyet):
 def main():
     os.makedirs(DICH, exist_ok=True)
     tw = []
-    for ma in ('LUAT-TK', 'TT13-BNV', 'TT45-BKHCN'):
+    for ma in ('LUAT-TK', 'TT13-BNV', 'TT45-BKHCN', 'TT148-TINH', 'TT148-XA'):
         van_ban_tw.main(['', ma, NGUON, DICH])
         tw.extend(mau_chuan.doc_mau(os.path.join(DICH, ma + '.xlsx'))[1])
     nguon_699 = os.path.join(RIENG, 'TU-699-nguon.xlsx')

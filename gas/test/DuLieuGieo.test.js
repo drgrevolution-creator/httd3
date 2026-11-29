@@ -48,9 +48,9 @@ test('DM_CauTruc sinh đủ cột của mọi danh mục', () => {
   assert.ok(ct.every((r) => r.maCauTruc && r.bang && r.khoa && r.kieu));
 });
 
-test('1b: gieo năm bộ chỉ tiêu', () => {
+test('1b: gieo bảy bộ chỉ tiêu (thêm hai bộ TT 148)', () => {
   const { DuLieuGieo } = taiThuan();
-  assert.deepEqual(DuLieuGieo.BANG.DM_BoChiTieu.map((b) => b.maBo), ['LUAT-TK', 'TT13-BNV', 'TT45-BKHCN', 'TU-699', 'CDS-HN']);
+  assert.deepEqual(DuLieuGieo.BANG.DM_BoChiTieu.map((b) => b.maBo), ['LUAT-TK', 'TT13-BNV', 'TT45-BKHCN', 'TT148-TINH', 'TT148-XA', 'TU-699', 'CDS-HN']);
   assert.equal(DuLieuGieo.BANG.DM_BoChiTieu.find((b) => b.maBo === 'LUAT-TK').loaiHeThong, 'Quốc gia');
   assert.equal(DuLieuGieo.BANG.DM_BoChiTieu.find((b) => b.maBo === 'TU-699').loaiHeThong, 'Theo dõi, đánh giá');
 });
@@ -65,4 +65,15 @@ test('tử/mẫu: gieo đúng 4 loại giá trị', () => {
   for (const r of ds.slice(1)) { assert.equal(r.coTuSoMauSo, false); assert.ok(r.heSoNhanMacDinh === undefined || r.heSoNhanMacDinh === ''); }
   const thu = Object.keys(DuLieuGieo.BANG);
   assert.ok(thu.indexOf('DM_LoaiGiaTri') >= 0);
+});
+
+test('TT148: gieo hai bộ cấp tỉnh, cấp xã', () => {
+  const { DuLieuGieo } = taiThuan();
+  const ds = DuLieuGieo.BANG.DM_BoChiTieu;
+  for (const [ma, cap] of [['TT148-XA', 'Xã'], ['TT148-TINH', 'Thành phố']]) {
+    const b = ds.find((x) => x.maBo === ma);
+    assert.ok(b, 'thiếu ' + ma);
+    assert.equal(b.loaiHeThong, 'Địa phương'); assert.equal(b.soKyHieuVanBan, '148/2026/TT-BTC');
+    assert.equal(b.coQuanBanHanh, 'Bộ Tài chính'); assert.equal(b.hieuLucTu, '2026-12-01'); assert.equal(b.capApDung, cap);
+  }
 });

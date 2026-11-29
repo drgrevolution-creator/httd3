@@ -99,6 +99,8 @@ var DuLieuGieo = (function () {
     bo('LUAT-TK', 'Hệ thống chỉ tiêu thống kê quốc gia', 'Quốc gia', 'Phụ lục Luật Thống kê (VBHN 37/VBHN-VPQH)', 'Quốc hội', 'Trung ương', '', '2026-01-01', 'Nội dung chỉ tiêu theo NĐ 94/2022/NĐ-CP'),
     bo('TT13-BNV', 'Hệ thống chỉ tiêu thống kê ngành Nội vụ', 'Bộ, ngành', '13/2025/TT-BNV', 'Bộ Nội vụ', 'Trung ương', '', '2025-07-04'),
     bo('TT45-BKHCN', 'Hệ thống chỉ tiêu thống kê ngành Khoa học và Công nghệ', 'Bộ, ngành', '45/2025/TT-BKHCN', 'Bộ Khoa học và Công nghệ', 'Trung ương', '', '2025-12-15'),
+    bo('TT148-TINH', 'Hệ thống chỉ tiêu thống kê cấp tỉnh', 'Địa phương', '148/2026/TT-BTC', 'Bộ Tài chính', 'Thành phố', '', '2026-12-01', 'Phụ lục I Thông tư 148/2026/TT-BTC ngày 07/10/2026'),
+    bo('TT148-XA', 'Hệ thống chỉ tiêu thống kê cấp xã', 'Địa phương', '148/2026/TT-BTC', 'Bộ Tài chính', 'Xã', '', '2026-12-01', 'Phụ lục II Thông tư 148/2026/TT-BTC ngày 07/10/2026'),
     bo('TU-699', 'Danh mục chỉ tiêu, chỉ số theo dõi, lãnh đạo, chỉ đạo của Thành ủy', 'Theo dõi, đánh giá', 'Phụ lục kèm CV 699-CV/TU', 'Thành ủy Thành phố Hồ Chí Minh', 'Thành phố', '2026-2030', ''),
     bo('CDS-HN', 'Bộ chỉ tiêu hợp nhất về chuyển đổi số - kinh tế số - xã hội số', 'Theo dõi, đánh giá', 'QĐ 1266/QĐ-TTg; QĐ 2629/QĐ-TTg', 'UBND xã Phước Hải (hợp nhất)', 'Xã', '2026-2030', '', 'Chuyển từ HTTD 2.0 ở giai đoạn 5')
   ];
