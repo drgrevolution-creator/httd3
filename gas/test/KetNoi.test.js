@@ -455,3 +455,15 @@ test('ghép từng dòng: ghép vào chuẩn có sẵn thì bổ sung ô trống
   assert.equal(c.mucLienQuanCapXa, 'A'); assert.equal(c.khaiNiemPhuongPhapTinh, 'KN LUAT', 'ô đã có không bị ghi đè');
   assert.equal(g2.duLieu.chuan.loaiGiaTri, 'TY_LE', 'kết quả trả về là chuẩn sau khi bổ sung');
 });
+
+test('mã nhật ký: hậu tố 8 ký tự; không trùng giữa các lần cấp trong cùng một lần chạy (ghép theo bảng ghi hai lô liền nhau)', () => {
+  const { ctx } = quanTri();
+  assert.match(ctx.KhoDuLieu.maThoiGian('NhatKy'), /^NK-\d{14}-[0-9a-f]{8}$/);
+  const goc = ctx.Utilities.getUuid, ds = ['abcd1234-0000-4000-8000-000000000000', 'abcd1234-0000-4000-8000-000000000000', 'ffff0000-0000-4000-8000-000000000000'];
+  let i = 0;
+  ctx.Utilities.getUuid = () => ds[Math.min(i++, ds.length - 1)];
+  try {
+    const a = ctx.KhoDuLieu.maThoiGian('NhatKy'), b = ctx.KhoDuLieu.maThoiGian('NhatKy');
+    assert.notEqual(a, b, 'cùng giây, cùng chuỗi ngẫu nhiên → phải cấp lại mã khác');
+  } finally { ctx.Utilities.getUuid = goc; }
+});

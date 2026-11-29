@@ -102,9 +102,14 @@ var KhoDuLieu = (function () {
   }
 
   // Mã theo thời gian cho bảng nhật ký: <tienTo>-<yyyyMMddHHmmss>-<4 ký tự>.
+  // Mã theo thời gian (nhật ký, phiên…): <tiền tố>-<yyyyMMddHHmmss>-<8 ký tự ngẫu nhiên>. Nhớ các mã đã cấp trong lần chạy
+  // này để hai lô ghi liền nhau trong cùng một giây (ví dụ ghép theo bảng: lô chỉ tiêu chuẩn rồi lô dòng) không bao giờ trùng.
+  var _maDaCap = {};
   function maThoiGian(tenBang) {
-    var t = bayGioIso().replace(/[-:T]/g, '').slice(0, 14);
-    return SoDo.BANG[tenBang].tienToMa + '-' + t + '-' + Utilities.getUuid().slice(0, 4);
+    var t = bayGioIso().replace(/[-:T]/g, '').slice(0, 14), ma;
+    do { ma = SoDo.BANG[tenBang].tienToMa + '-' + t + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8).toLowerCase(); } while (_maDaCap[ma]);
+    _maDaCap[ma] = true;
+    return ma;
   }
 
   // Thêm dòng không kiểm tra sơ đồ (nhật ký, phiên, lịch sử), nhưng vẫn dưới khóa để hai lần ghi đồng thời không đè nhau.
