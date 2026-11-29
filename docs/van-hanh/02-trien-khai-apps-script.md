@@ -86,6 +86,8 @@ Mỗi giai đoạn mới có thể thêm bảng (sheet) hoặc cột mới. Vì 
 
 Sau đó làm tiếp tài liệu 05 (nhập bộ chỉ tiêu) và 06 (nghiệm thu giai đoạn 1b).
 
+**Cập nhật "Ghép theo bảng" (29/11/2026):** lần này không thêm bảng hay cột, nên **không cần** chạy lại thiết lập (bước 3, 4). Chỉ làm bước 1, 2 (`clasp push`; các file thay đổi: `thuan/BoChiTieu.gs`, `thuan/PhanQuyen.gs`, `ketnoi/ChiTieuGas.gs`), rồi bước 5 (triển khai phiên bản mới) và bước 6 (tải lại trang web). Sau đó làm tài liệu 05 mục 2 (nhập lại `LUAT-TK.xlsx`) và mục 4, rồi nghiệm thu theo tài liệu 08.
+
 ## Sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |

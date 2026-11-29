@@ -14,8 +14,9 @@ Trước khi làm, hệ thống phải đã được cập nhật lên giai đo�
 | `TT148-XA.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 55 | Hệ thống chỉ tiêu thống kê **cấp xã** theo TT 148/2026/TT-BTC; đủ năm mục cho cả 55 chỉ tiêu |
 | `TT148-TINH.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 185 | Hệ thống chỉ tiêu thống kê cấp tỉnh theo TT 148/2026/TT-BTC; đủ năm mục cho 47 chỉ tiêu có chỉ tiêu xã tương ứng, còn lại chỉ danh mục |
 | `de-xuat-ghep-TT148.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 186 cặp | Đề xuất ghép **theo mã tương ứng ghi trong Thông tư** (xã → tỉnh → quốc gia), để duyệt |
-| `LUAT-TK.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 230 | Chỉ danh mục, ghi chú "Nội dung theo NĐ 94/2022/NĐ-CP" |
-| `de-xuat-ghep.xlsx` | Claude gửi trong phiên chat | 175 dòng | Danh sách đề xuất ghép để Mr. Nobody duyệt |
+| `LUAT-TK.xlsx` | GitHub: thư mục `data/bo-chi-tieu/` | 230 | Đủ năm mục cho 137 chỉ tiêu mà TT 148 cấp tỉnh ghi là tương ứng (dòng gốc khi ghép); các chỉ tiêu khác chỉ danh mục, ghi chú "Nội dung theo NĐ 94/2022/NĐ-CP" |
+| `de-xuat-ghep.xlsx` | Claude gửi trong phiên chat | 192 dòng | Danh sách đề xuất ghép TU-699 với các bộ Trung ương (kể cả hai bộ TT148), để Mr. Nobody duyệt |
+| `bang-ghep.xlsx` | Claude gửi trong phiên chat (nội bộ) | 152 chỉ tiêu chuẩn, 339 dòng | Bảng ghép đã duyệt, nạp ở màn **🔗 Ghép theo bảng** (mục 4) |
 
 Các file `*-day-du.xlsx` trên GitHub có đủ năm mục cho mọi chỉ tiêu. Giai đoạn này **chưa nhập** các file đó (theo quy tắc ưu tiên đã chốt ngày 19/11/2026). Khi cần, chỉ việc nhập file đầy đủ của bộ đó: hệ thống tự cập nhật, không tạo trùng.
 
@@ -23,7 +24,7 @@ Các file `*-day-du.xlsx` trên GitHub có đủ năm mục cho mọi chỉ tiê
 
 **Không mở rồi lưu lại các file này bằng Excel trước khi nhập.** Excel có thể đổi `0101` thành `101`. Nếu bắt buộc phải sửa, mở file, sửa, lưu đúng định dạng `.xlsx`, rồi kiểm tra cột "Mã gốc" trong bảng xem trước của màn Nhập.
 
-## 2. Nhập bốn bộ
+## 2. Nhập các bộ chỉ tiêu
 
 Làm lần lượt **TU-699 → TT13-BNV → TT45-BKHCN → LUAT-TK → TT148-XA → TT148-TINH**. Mỗi bộ làm như sau:
 
@@ -34,6 +35,8 @@ Làm lần lượt **TU-699 → TT13-BNV → TT45-BKHCN → LUAT-TK → TT148-XA
 5. Ô **Căn cứ** đã điền sẵn "Nhập file …". Có thể sửa thành số, ký hiệu văn bản, ví dụ `Thông tư 13/2025/TT-BNV`.
 6. Bấm **Ghi vào hệ thống**. Thông báo xanh hiện "Đã nhập N chỉ tiêu vào bộ …".
 7. Quay lại màn **Chỉ tiêu**. Số bên cạnh tên bộ phải đúng bằng N.
+
+**LUAT-TK đã nhập trước ngày 29/11/2026:** nhập lại file `LUAT-TK.xlsx` mới trên GitHub một lần. Tóm tắt phải là **Sửa 137**, Thêm 0, Hết hiệu lực 0. Đây là năm mục nội dung (trích NĐ 94/2022/NĐ-CP) của 137 chỉ tiêu quốc gia sẽ làm dòng gốc khi ghép.
 
 Khi nhập lại một bộ đã có, bấm **Xem … dòng sẽ sửa** để thấy từng mã và cột thay đổi trước khi ghi. Nếu hiện khung đỏ **"… chỉ tiêu đã ghép nội hàm nhưng đổi tên"**: các dòng đó sẽ được **bỏ ghép**, để số liệu sau này không gắn nhầm chỉ tiêu. Trường hợp này hay gặp khi văn bản mới chèn thêm dòng không số làm mã các dòng sau dịch đi. Sau khi nhập, kiểm tra lại các dòng đó và ghép lại nếu vẫn cùng nội hàm.
 
@@ -50,8 +53,10 @@ Khi nhập lại một bộ đã có, bấm **Xem … dòng sẽ sửa** để t
    - `C`: đồng ý ghép với gợi ý trên dòng đó;
    - một mã khác, ví dụ `LUAT-TK:0102`: muốn ghép với chỉ tiêu khác, không phải gợi ý. Nên điền cho cả những dòng không có gợi ý nếu Mr. Nobody biết chỉ tiêu tương ứng;
    - để trống: không ghép.
-3. Chỉ có 16/174 chỉ tiêu được gợi ý tự động, vì máy chỉ so được chữ trong tên. Những cặp giống về nghĩa nhưng khác chữ (ví dụ "Dân số trung bình" và "0102 Dân số, mật độ dân số") cần Mr. Nobody điền tay.
+3. Chỉ có 25/174 chỉ tiêu được gợi ý tự động (tính cả hai bộ TT148), vì máy chỉ so được chữ trong tên. Những cặp giống về nghĩa nhưng khác chữ (ví dụ "Dân số trung bình" và "0102 Dân số, mật độ dân số") cần Mr. Nobody điền tay.
 4. Lưu file, gửi lại Claude trong phiên chat.
+
+**Đã duyệt 29/11/2026:** Mr. Nobody đồng ý các cặp có điểm giống tên từ 0,88 đến 1, trừ cặp "tốc độ tăng tổng giá trị sản phẩm" với "tổng giá trị sản phẩm" và cặp tỷ lệ tham gia BHYT với số người tham gia BHYT. Các cặp đã duyệt nằm trong `bang-ghep.xlsx`.
 
 ## 3b. Ghép theo Thông tư 148/2026/TT-BTC (bổ sung 29/11/2026)
 
@@ -62,24 +67,47 @@ Thông tư 148 ghi sẵn mã tương ứng: mỗi chỉ tiêu cấp xã ghi mã 
 
 Mỗi cặp có điểm 1 và căn cứ "TT 148/2026/TT-BTC". Mr. Nobody ghi `C` ở cột **Đồng ý** cho các cặp muốn ghép, để trống nếu không ghép, rồi gửi lại Claude. Mỗi chỉ tiêu cũng ghi sẵn mã tương ứng ở mục **Căn cứ, ghi chú** (ví dụ "Mã cấp tỉnh: T0101").
 
-Ghép theo cùng cách ở mục 4. Nên chọn dòng gốc theo thứ tự: chỉ tiêu quốc gia (`LUAT-TK`), rồi cấp tỉnh (`TT148-TINH`), rồi cấp xã (`TT148-XA`). Như vậy ba bộ dùng chung một mã chuẩn.
+**Đã duyệt 29/11/2026:** đồng ý mọi cặp điểm 1, trừ tám trường hợp gộp số liệu khác bản chất (một chỉ tiêu chuẩn chỉ chứa một dãy số liệu):
 
-## 4. Claude chuẩn bị, Mr. Nobody ghép trên màn hình
+- chỉ tiêu ghép hai nội dung: kết hôn (LUAT 0111 ↔ T0111, T0112), ly hôn (LUAT 0112 ↔ T0113, T0114), bác sĩ và giường bệnh (T1501 ↔ LUAT 1601, 1602). Đây cũng là các trường hợp hai chỉ tiêu tỉnh trỏ về một mã quốc gia;
+- số người tham gia với tỷ lệ tham gia: BHXH (T0704 ↔ 0713), BHYT (T0705 ↔ 0714, X0316), BHTN (T0706 ↔ 0715);
+- thu nhập bình quân theo năm (X0318) với theo tháng (T1704, LUAT 1804).
 
-Sau khi nhận file đã duyệt, Claude sẽ:
+Các điều chỉnh đã áp trong `bang-ghep.xlsx`. Dòng gốc lấy theo thứ tự: chỉ tiêu quốc gia (`LUAT-TK`), rồi cấp tỉnh (`TT148-TINH`), rồi cấp xã (`TT148-XA`), rồi `TU-699`.
 
-- lập **bảng ghép** gồm, cho mỗi cặp: dòng gốc (bộ có hiệu lực pháp lý cao nhất trong cặp: Luật Thống kê, rồi Thông tư, rồi TU-699), mã chỉ tiêu chuẩn đề xuất (ví dụ `DS-01`) và các dòng cần ghép theo;
-- nếu dòng gốc thuộc `LUAT-TK`, gửi file `LUAT-TK.xlsx` bản bổ sung năm mục (trích NĐ 94/2022/NĐ-CP) **chỉ cho các dòng đã ghép**. Mr. Nobody nhập lại file này theo mục 2; tóm tắt phải là "Sửa N", "Hết hiệu lực 0".
+## 4. Ghép theo bảng (cập nhật 29/11/2026)
 
-Ghép từng cặp trên màn **Chỉ tiêu**:
+Trước khi ghép, các bộ trong bảng phải đã có trong hệ thống: `TU-699` (bản có tử số, mẫu số), `LUAT-TK` (bản mới, mục 2), `TT148-TINH`, `TT148-XA`.
 
-1. Chọn bộ của dòng gốc, tìm chỉ tiêu (gõ tên hoặc mã vào ô tìm), bấm vào dòng đó.
-2. Trong tấm chi tiết, bấm **🔗 Ghép nội hàm**, điền **Mã mới** theo bảng ghép (tên đã điền sẵn), rồi bấm **Ghép**. Hệ thống tạo chỉ tiêu chuẩn mới, sao năm mục từ dòng gốc, và tự gợi ý mức liên quan cấp xã (A nếu có cấp xã, C nếu chỉ cấp Thành phố).
-3. Mở dòng cần ghép theo (ví dụ dòng TU-699), bấm **Ghép nội hàm**, chọn mã vừa tạo ở ô **Ghép với chỉ tiêu chuẩn có sẵn**, rồi bấm **Ghép**.
-4. Mở lại một trong hai dòng: mục **Cùng nội hàm ở các bộ khác** phải hiện dòng còn lại.
-5. Bấm thẻ **Chỉ tiêu chuẩn** ở đầu màn: mã vừa tạo hiện với **Số bộ** = số bộ đã ghép. Bấm vào mã để xem năm mục chuẩn và các dòng đang ghép.
+1. Màn **📊 Chỉ tiêu** → nút **🔗 Ghép theo bảng** ở góc phải.
+2. Bấm **Chọn tệp**, chọn `bang-ghep.xlsx`. Hệ thống đọc file ngay trên máy và so với dữ liệu đang có. **Chưa ghép gì** ở bước này.
+3. Xem tóm tắt. Nếu chưa ghép tay cặp nào trước đó, phải thấy **Tạo mới 152 · Bổ sung chuẩn 0 · Ghép 339 dòng · Giữ nguyên 0** và không có lỗi. Bảng bên dưới liệt kê từng mã chỉ tiêu chuẩn, số dòng và trạng thái "Tạo mới" hay "Đã có".
+4. Ô **Căn cứ** đã điền sẵn "Ghép nội hàm theo bảng ghép đã duyệt". Giữ nguyên hoặc sửa nếu cần.
+5. Bấm **Ghép**. Thông báo xanh: "Đã ghép 339 dòng vào 152 chỉ tiêu chuẩn mới."
+6. Kiểm tra: thẻ **Chỉ tiêu chuẩn** ở màn Chỉ tiêu hiện các mã mới, ví dụ `QG-2102` "Tỷ lệ che phủ rừng" với 3 bộ. Bấm vào mã để xem năm mục, mục **Cách tính** và các dòng đang ghép.
 
-Việc ghép được ghi vào nhật ký, kèm căn cứ là "Theo danh sách đề xuất ghép đã duyệt". Nhập lại file của bộ **không** xóa các liên kết đã ghép.
+**Mã chỉ tiêu chuẩn** đặt theo mã của dòng gốc: `QG-` + mã quốc gia khi dòng gốc thuộc Luật Thống kê (ví dụ `QG-2102`); mã gốc khi dòng gốc thuộc TT148 (ví dụ `T0111`, `X0318`).
+
+**Chỉ tiêu chuẩn lấy thông tin thế nào:**
+
+- Lấy từ dòng **Gốc** trước: năm mục nội dung, tên.
+- Ô nào còn trống thì lấy từ các dòng **Ghép theo**, theo thứ tự trong bảng; **không ghi đè** ô đã có. Ví dụ tử số, mẫu số, hệ số của TU-699 sang chỉ tiêu chuẩn có gốc là Luật Thống kê.
+- Cấp dữ liệu được mở rộng: nhóm có dòng Thành phố và dòng Xã → "Thành phố/Xã".
+- Mức liên quan cấp xã là **A** nếu nhóm có dòng cấp xã.
+
+**An toàn:** có lỗi thì nút Ghép bị khóa và không dòng nào được ghép. Chọn lại cùng file sau khi đã ghép sẽ hiện "Giữ nguyên 339" và nút Ghép bị khóa, vì không có gì để ghép, không tạo trùng. Mọi thay đổi được ghi nhật ký kèm căn cứ. Không có nút hoàn tác. Nếu ghép nhầm, báo Claude: dữ liệu khôi phục được từ nhật ký và bản sao lưu hằng đêm.
+
+### 4a. Ghép từng dòng (trường hợp lẻ)
+
+Dùng khi cần ghép thêm một vài dòng ngoài bảng.
+
+1. Mở chỉ tiêu trên màn **Chỉ tiêu**, bấm **🔗 Ghép nội hàm**.
+2. Có hai cách:
+   - Điền **Mã mới** để tạo chỉ tiêu chuẩn từ dòng này.
+   - Chọn mã ở ô **Ghép với chỉ tiêu chuẩn có sẵn**.
+3. Bấm **Ghép**.
+
+Khi ghép vào mã có sẵn, ô còn trống của chỉ tiêu chuẩn cũng được bổ sung từ dòng vừa ghép, theo đúng quy tắc trên. Nhập lại file của bộ **không** xóa các liên kết đã ghép.
 
 ## 4b. Duyệt tử số, mẫu số cho TU-699 (bổ sung 27/11/2026)
 
@@ -113,3 +141,6 @@ Chỉ tiêu được giao theo kế hoạch mà chưa có quy định phương p
 | Cột Mã gốc hiện `101` thay vì `0101` | File đã bị Excel lưu lại; tải lại file gốc từ GitHub hoặc nhờ Claude gửi lại |
 | "Hệ thống đang bận" | Có thao tác ghi khác đang chạy; đợi vài giây rồi bấm Ghi lại |
 | "Không có chỉ tiêu chuẩn …" khi ghép | Mã gõ ở ô chọn chưa tồn tại; tạo mới bằng ô **Mã mới** trước |
+| "File không phải bảng ghép: cần sheet BangGhep" | Chọn nhầm file ở màn Ghép theo bảng; chọn `bang-ghep.xlsx` |
+| Ghép theo bảng báo "… đang ghép với …, không tự chuyển" | Dòng đó đã được ghép tay với mã khác. Chụp màn hình gửi Claude; Claude sửa bảng ghép |
+| Ghép theo bảng báo "Không có chỉ tiêu …" | Bộ của dòng đó chưa được nhập; nhập bộ đó (mục 2) rồi chọn lại file |
