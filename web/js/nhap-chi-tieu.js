@@ -171,5 +171,5 @@ HTTD3.nhapChiTieu = (function () {
     });
   }
 
-  return { ve: ve, docFile: docFile, taiSheetJS: taiSheetJS };
+  return { ve: ve, docFile: docFile, taiSheetJS: taiSheetJS, docSheet: docSheet };
 })();

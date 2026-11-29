@@ -146,11 +146,27 @@ export function khoiDong({ cong = 0 } = {}) {
       const r = kho.ChiTieu_TrongBo.find((x) => x.maTrongBo === d.maTrongBo); if (!r) loi('KHONG_TIM_THAY', 'Không có chỉ tiêu ' + d.maTrongBo);
       let ma = d.maChiTieu;
       if (d.taoMoi) {
-        const moi = { maChiTieu: d.taoMoi.maChiTieu, tenChiTieu: d.taoMoi.tenChiTieu || r.tenNguyenVan, mucLienQuanCapXa: T.BoChiTieu.mucLienQuanTuCap(r.capDuLieu), nguonSoLieuNoiDung: r.nguonSoLieu };
-        for (const k of ['khaiNiemPhuongPhapTinh', 'phanToChuYeu', 'kyCongBo', 'coQuanChuTriThuThap', 'coQuanPhoiHopThuThap', 'linhVucLon', 'thuocTinhTongHop', 'capDuLieu', 'kyBaoCaoXa', 'loaiGiaTri', 'dinhNghiaTuSo', 'dinhNghiaMauSo', 'heSoNhan']) if (r[k] !== undefined && r[k] !== '') moi[k] = r[k];
-        ma = them('DM_ChiTieu', moi, p, d.canCu || 'Ghép nội hàm').maChiTieu;
-      } else if (!kho.DM_ChiTieu.some((c) => c.maChiTieu === ma)) loi('KHONG_TIM_THAY', 'Không có chỉ tiêu chuẩn ' + ma);
+        const cha = r.chaTrongBo ? kho.ChiTieu_TrongBo.find((x) => x.maTrongBo === r.chaTrongBo) : null;
+        ma = them('DM_ChiTieu', { ...T.BoChiTieu.taoChuan(r, d.taoMoi.maChiTieu, d.taoMoi.tenChiTieu, cha?.maChiTieu || '') }, p, d.canCu || 'Ghép nội hàm').maChiTieu;
+      } else {
+        const c = kho.DM_ChiTieu.find((x) => x.maChiTieu === ma); if (!c) loi('KHONG_TIM_THAY', 'Không có chỉ tiêu chuẩn ' + ma);
+        const td = { ...T.BoChiTieu.boSungChuan(c, r) }; if (Object.keys(td).length) sua('DM_ChiTieu', ma, td, p, d.canCu || 'Ghép nội hàm');
+      }
       return { dong: sua('ChiTieu_TrongBo', r.maTrongBo, { maChiTieu: ma }, p, d.canCu || 'Ghép nội hàm'), chuan: kho.DM_ChiTieu.find((c) => c.maChiTieu === ma) };
+    },
+    // Giống ChiTieuGas.ghepBang: kế hoạch do lớp thuần thật (BoChiTieu.keHoachGhep) lập.
+    'chiTieu.ghepBang': (d, p) => {
+      if (!Array.isArray(d.dong) || !d.dong.length) loi('DU_LIEU_KHONG_HOP_LE', 'Bảng ghép không có dòng nào (sheet BangGhep, từ dòng 3)');
+      const bang = d.dong.map((r) => ({ maChiTieu: r.maChiTieu, tenChiTieu: r.tenChiTieu, maTrongBo: r.maTrongBo, vaiTro: r.vaiTro }));
+      const kh = T.BoChiTieu.keHoachGhep(bang, Object.fromEntries(kho.ChiTieu_TrongBo.map((r) => [r.maTrongBo, r])), Object.fromEntries(kho.DM_ChiTieu.map((c) => [c.maChiTieu, c])));
+      const tomTat = { soTaoMoi: kh.taoMoi.length, soBoSungChuan: kh.suaChuan.length, soGhep: kh.suaDong.length, giuNguyen: kh.giuNguyen };
+      if (d.cheDo !== 'ghi') return { kiemTra: { hopLe: kh.loi.length === 0, loi: kh.loi }, keHoach: tomTat, nhom: kh.nhom };
+      if (kh.loi.length) { const e = new Error(kh.loi.length + ' lỗi, chưa ghép dòng nào'); e.ma = 'DU_LIEU_KHONG_HOP_LE'; e.thongBao = e.message; e.chiTiet = kh.loi; throw e; }
+      const canCu = d.canCu || 'Ghép nội hàm theo bảng ghép đã duyệt';
+      for (const c of kh.taoMoi) them('DM_ChiTieu', { ...c }, p, canCu);
+      for (const s of kh.suaChuan) sua('DM_ChiTieu', s.ma, { ...s.thayDoi }, p, canCu);
+      for (const s of kh.suaDong) sua('ChiTieu_TrongBo', s.ma, { ...s.thayDoi }, p, canCu);
+      return tomTat;
     }
   };
   const NAM_TRUONG = ['khaiNiemPhuongPhapTinh', 'phanToChuYeu', 'kyCongBo', 'nguonSoLieu', 'coQuanChuTriThuThap', 'coQuanPhoiHopThuThap'];

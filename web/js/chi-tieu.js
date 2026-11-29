@@ -51,7 +51,10 @@ HTTD3.chiTieu = (function () {
       el('h1', { text: 'Bộ chỉ tiêu' }),
       el('span', { class: 'phu', text: 'Hệ thống → bộ → nhóm → chỉ tiêu · năm mục nội dung theo văn bản' })
     ]);
-    if (laQT(trangThai)) dau.appendChild(el('a', { class: 'nut nut-phu', href: '#/chi-tieu/nhap', 'data-test': 'nut-nhap-file', text: '📥 Nhập từ file' }));
+    if (laQT(trangThai)) {
+      dau.appendChild(el('a', { class: 'nut nut-phu', href: '#/chi-tieu/nhap', 'data-test': 'nut-nhap-file', text: '📥 Nhập từ file' }));
+      dau.appendChild(el('a', { class: 'nut nut-phu', href: '#/chi-tieu/ghep-bang', 'data-test': 'nut-ghep-bang', text: '🔗 Ghép theo bảng' }));
+    }
     goc.appendChild(dau);
     var vung = el('div');
     function chonCheDo(cd) { _cheDo = cd; nutBo.setAttribute('aria-pressed', cd === 'bo' ? 'true' : 'false'); nutChuan.setAttribute('aria-pressed', cd === 'chuan' ? 'true' : 'false'); veCheDo(vung, trangThai); }
