@@ -234,3 +234,16 @@ test('ghép theo bảng: chuẩn mới nhận chaChiTieu từ mã sẽ ghép c�
   const kh2 = j(BoChiTieu.keHoachGhep([bang[1]], theoMa([Object.assign({}, cha, { maChiTieu: 'CHA-01' }), con]), {}));
   assert.equal(kh2.taoMoi[0].chaChiTieu, 'CHA-01');
 });
+
+test('soát ghép 1: dòng gốc chưa có năm mục mà dòng ghép theo có (quên nhập lại LUAT-TK) → lỗi chặn, không tạo chuẩn', () => {
+  const { BoChiTieu } = taiThuan();
+  const rong = Object.assign({}, LUAT, { khaiNiemPhuongPhapTinh: '', phanToChuYeu: '', kyCongBo: '', nguonSoLieu: '', coQuanChuTriThuThap: '', coQuanPhoiHopThuThap: '' });
+  const kh = j(BoChiTieu.keHoachGhep(bangCP(), theoMa([rong, TINH, X699]), {}));
+  assert.deepEqual(kh.loi.map((l) => l.dong), [1], JSON.stringify(kh.loi));
+  assert.match(kh.loi[0].thongBao, /LUAT-TK:2102 chưa có năm mục nội dung/);
+  assert.match(kh.loi[0].thongBao, /LUAT-TK\.xlsx/);
+  assert.deepEqual(kh.taoMoi, []);
+  // Cả nhóm đều chưa có nội dung thì không có gì bị lấy nhầm: không báo lỗi.
+  const ca = [rong, Object.assign({}, TINH, { khaiNiemPhuongPhapTinh: '', coQuanPhoiHopThuThap: '' }), X699];
+  assert.deepEqual(j(BoChiTieu.keHoachGhep(bangCP(), theoMa(ca), {})).loi, []);
+});

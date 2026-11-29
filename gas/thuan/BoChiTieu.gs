@@ -183,6 +183,7 @@ var BoChiTieu = (function () {
     ['coQuanChuTriThuThap', 'coQuanChuTriThuThap'], ['coQuanPhoiHopThuThap', 'coQuanPhoiHopThuThap'],
     ['loaiGiaTri', 'loaiGiaTri'], ['dinhNghiaTuSo', 'dinhNghiaTuSo'], ['dinhNghiaMauSo', 'dinhNghiaMauSo'], ['heSoNhan', 'heSoNhan']];
   function _trong(v) { return v === undefined || v === null || String(v).trim() === ''; }
+  var NOI_DUNG = ['khaiNiemPhuongPhapTinh', 'phanToChuYeu', 'kyCongBo', 'nguonSoLieu', 'coQuanChuTriThuThap', 'coQuanPhoiHopThuThap'];
 
   // Bản ghi chỉ tiêu chuẩn mới từ dòng gốc (bỏ ô trống).
   function taoChuan(dong, maChiTieu, tenChiTieu, chaChiTieu) {
@@ -255,6 +256,14 @@ var BoChiTieu = (function () {
       var c = chuanTheoMa[g.ma], cacDong = [g.goc].concat(g.theo), ten;
       if (!c) {
         var r = g.goc.d, dc = r.chaTrongBo ? dongTheoMa[r.chaTrongBo] : null;
+        // Chuẩn mới lấy năm mục từ dòng gốc (văn bản cao nhất). Dòng gốc chưa có nội dung mà dòng ghép theo có thì chuẩn sẽ
+        // mang vĩnh viễn nội dung của văn bản thấp hơn (ô đã có không bị ghi đè) — thường do chưa nhập lại LUAT-TK.xlsx mới.
+        var coNd = function (x) { return NOI_DUNG.some(function (k) { return !_trong(x[k]); }); };
+        if (!coNd(r) && g.theo.some(function (x) { return coNd(x.d); })) {
+          baoLoi(g.goc.i, g.ma, r.maTrongBo, 'Dòng gốc ' + r.maTrongBo + ' chưa có năm mục nội dung trong hệ thống, trong khi dòng ghép theo có. Nhập bản có nội dung của bộ ' +
+            r.maBo + ' trước (với Luật Thống kê: nhập lại LUAT-TK.xlsx mới), rồi chọn lại file bảng ghép');
+          return;
+        }
         var cha = r.chaTrongBo ? (maDuKien[r.chaTrongBo] || (dc && !_trong(dc.maChiTieu) ? String(dc.maChiTieu) : '')) : '';
         var moi = taoChuan(r, g.ma, g.ten, cha);
         g.theo.forEach(function (x) { Object.assign(moi, boSungChuan(moi, x.d)); });

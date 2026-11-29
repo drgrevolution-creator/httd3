@@ -144,3 +144,4 @@ Chỉ tiêu được giao theo kế hoạch mà chưa có quy định phương p
 | "File không phải bảng ghép: cần sheet BangGhep" | Chọn nhầm file ở màn Ghép theo bảng; chọn `bang-ghep.xlsx` |
 | Ghép theo bảng báo "… đang ghép với …, không tự chuyển" | Dòng đó đã được ghép tay với mã khác. Chụp màn hình gửi Claude; Claude sửa bảng ghép |
 | Ghép theo bảng báo "Không có chỉ tiêu …" | Bộ của dòng đó chưa được nhập; nhập bộ đó (mục 2) rồi chọn lại file |
+| Ghép theo bảng báo "Dòng gốc … chưa có năm mục nội dung trong hệ thống, trong khi dòng ghép theo có" | Chưa nhập lại `LUAT-TK.xlsx` mới. Nhập lại theo mục 2 (Sửa 137), rồi chọn lại file bảng ghép. Hệ thống chặn để chỉ tiêu chuẩn không mang nhầm nội dung của văn bản cấp thấp hơn |
