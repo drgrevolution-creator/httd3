@@ -13,6 +13,7 @@
    - Phụ lục 699 (bộ `TU-699`) và mọi kết quả suy ra từ nó chỉ nằm trong `data/rieng/` (đã git-ignore). Không đưa lên kho công khai.
    - Ảnh chụp màn hình chỉ dùng dữ liệu công khai.
    - Gửi file nội bộ cho Mr. Nobody qua phiên chat.
+   - Bản lưu `data/rieng/` nằm ở kho GitHub **riêng tư** `drgrevolution-creator/httd3-rieng` (luôn giữ Private). Phiên mới lấy lại bằng `git clone https://github.com/drgrevolution-creator/httd3-rieng.git data/rieng`. Trước khi đẩy vào kho đó, kiểm tra kho vẫn Private (`gh api repos/drgrevolution-creator/httd3-rieng --jq .private` phải ra `true`).
 4. **Git:**
    - Commit bằng danh tính `Claude <noreply@anthropic.com>`, cuối thông điệp có dòng `Co-Authored-By` và `Claude-Session` theo hướng dẫn của hệ thống trong phiên.
    - Không ghi tên mô hình vào kho.

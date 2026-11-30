@@ -185,7 +185,13 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 - **Công khai:**
   - `data/nguon/`: văn bản gốc .docx đã đăng Công báo;
   - `data/bo-chi-tieu/`: file mẫu chuẩn các bộ, `de-xuat-ghep-TT148.xlsx`, `README.md`.
-- **Nội bộ** `data/rieng/` (git-ignore; **chỉ có trên máy phiên hiện tại**, máy phiên mới sẽ không có):
+- **Nội bộ** `data/rieng/` (git-ignore trong kho công khai). **Bản lưu ở kho GitHub riêng tư `drgrevolution-creator/httd3-rieng`** (tạo 30/11/2026, phải giữ Private). Ở phiên mới, lấy lại bằng lệnh sau, chạy tại thư mục gốc `httd3`:
+
+  ```bash
+  git clone https://github.com/drgrevolution-creator/httd3-rieng.git data/rieng
+  ```
+
+  Khi các file này thay đổi, chép vào kho `httd3-rieng`, commit và đẩy (cần Mr. Nobody đồng ý). Danh sách file:
 
 | File | Mr. Nobody đã có bản? | Ghi chú |
 |---|---|---|
@@ -198,7 +204,7 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 | `dinh-nghia-tu-mau-TU-699.json` | Không | Bản nháp định nghĩa của Claude; nội dung đã có trong file đề xuất và file đã duyệt |
 | `bo-cap-ghep.json` | Không | Nội dung ghi ở mục 4 |
 
-  Ở phiên mới, muốn sinh lại phần TU-699: Mr. Nobody tải lên `TU-699-nguon.xlsx` và `tu-mau-TU-699-da-duyet.xlsx` vào `data/rieng/`; Claude tạo lại `bo-cap-ghep.json` theo mục 4.
+  Cả 8 file trên đều có trong kho `httd3-rieng`. Nếu không lấy được kho đó, Mr. Nobody tải lên `TU-699-nguon.xlsx` và `tu-mau-TU-699-da-duyet.xlsx` vào `data/rieng/`; Claude tạo lại `bo-cap-ghep.json` theo mục 4.
 
 ## 7. Lỗi và vấn đề chưa xử lý (lỗi nhỏ để lại, Mr. Nobody chưa yêu cầu sửa)
 
