@@ -103,3 +103,19 @@ test('màn Nhiệm vụ: chuyên viên chỉ phụ trách CĐS không thấy nú
     assert.equal(await page.locator('[data-test="nut-sua"]').count(), 1);
   } finally { await dong(); }
 });
+
+test('soát I6: lọc Kế hoạch theo chương trình công tác (gom các văn bản cùng chương trình); văn bản không có chương trình lọc theo văn bản', async () => {
+  const { page, dong, mc, url } = await moMan({ width: 1280, height: 800 });
+  try {
+    const VB2 = { soKyHieu: '15/KH-UBND', ngayBanHanh: '01/03/2026', trichYeu: 'Kế hoạch bổ sung CCHC', maChuongTrinh: 'KH09' };
+    const VB3 = { soKyHieu: '20/KH-UBND', ngayBanHanh: '01/04/2026', trichYeu: 'Kế hoạch không thuộc chương trình' };
+    assert.equal(mc.goiThang('nhiemVu.nhap', { vanBan: VB2, dong: [DONG[0]], cheDo: 'ghi' }).soThem, 1);
+    const g3 = mc.goiThang('nhiemVu.nhap', { vanBan: VB3, dong: [DONG[0]], cheDo: 'ghi' });
+    await page.goto(url + '/#/hom-nay'); await page.goto(url + '/#/nhiem-vu'); await page.waitForSelector('[data-test="ds-nhiem-vu"] [data-ma]');
+    assert.equal(await soDong(page), 5);
+    await page.selectOption('[data-test="loc-ke-hoach"]', 'CT:KH09');
+    assert.equal(await soDong(page), 4, 'ba nhiệm vụ của 09/KH và một của 15/KH cùng chương trình KH09');
+    await page.selectOption('[data-test="loc-ke-hoach"]', 'VB:' + g3.maVanBan);
+    assert.equal(await soDong(page), 1);
+  } finally { await dong(); }
+});

@@ -202,3 +202,73 @@ test('nhiệm vụ: bản chép cho trình duyệt (web/js/thuan/NhiemVuThuan.js
   const b = fs.existsSync(path.join(goc, 'web', 'js', 'thuan', 'NhiemVuThuan.js')) ? fs.readFileSync(path.join(goc, 'web', 'js', 'thuan', 'NhiemVuThuan.js'), 'utf8') : '';
   assert.ok(a === b, 'bản chép khác bản gốc');
 });
+
+// ---------- Soát cuối (01/12/2026): các lỗi người soát độc lập tìm ra ----------
+test('soát C1: CHUYENVIEN nhập lại không sửa được nhiệm vụ đang thuộc lĩnh vực khác (khớp theo STT hoặc theo mã) → L12', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const nc = nguCanh(T, { dsVanBan: [vbCo], dsNhiemVu: [nvCo(1), nvCo(2, { linhVucThucHien: 'CDS' })], gioiHanLinhVuc: ['CDS'] });
+  const theoStt = j(N.keHoachNhap(VB, [dongF('1', { linhVucThucHien: 'CDS', tenNhiemVu: 'Đổi tên' })], nc));
+  assert.ok(theoStt.loi.some((l) => l.ma === 'L12' && l.dong === 1 && /NV-2026-0001/.test(l.thongBao)), JSON.stringify(theoStt.loi));
+  const theoMa = j(N.keHoachNhap(VB, [dongF('9', { maNhiemVu: 'NV-2026-0001', linhVucThucHien: 'CDS' })], nc));
+  assert.ok(theoMa.loi.some((l) => l.ma === 'L12' && l.dong === 1), JSON.stringify(theoMa.loi));
+  // Nhiệm vụ đúng lĩnh vực của mình thì vẫn sửa được.
+  const dung = j(N.keHoachNhap(VB, [dongF('2', { linhVucThucHien: 'CDS', tenNhiemVu: 'Đổi tên' })], nc));
+  assert.deepEqual(dung.loi.filter((l) => l.ma === 'L12'), []);
+});
+
+test('soát I1: đổi người phụ trách thì email phụ trách theo người mới (biểu mẫu và nhập lại)', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const kt = j(N.kiemTra(nvKH({ chuyenVien: 'ND-0002', emailPhuTrach: 'nguoi-cu@test.local' }), nguCanh(T)));
+  assert.equal(kt.banGhi.emailPhuTrach, 'cv@test.local');
+  const kh = j(N.keHoachNhap(VB, [dongF('1', { chuyenVien: 'ND-0002' })], nguCanh(T, { dsVanBan: [vbCo], dsNhiemVu: [nvCo(1)] })));
+  assert.deepEqual(kh.sua, [{ ma: 'NV-2026-0001', dong: 1, thayDoi: { chuyenVien: 'ND-0002', emailPhuTrach: 'cv@test.local' } }]);
+});
+
+test('soát I4: nhiệm vụ đã có nhưng chưa có người phụ trách, ô trống trong file → nhập lại gán người như xem trước báo', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const kh = j(N.keHoachNhap(VB, [dongF('1')], nguCanh(T, { dsVanBan: [vbCo], dsNhiemVu: [nvCo(1, { chuyenVien: '', emailPhuTrach: '' })] })));
+  assert.deepEqual(kh.ganNguoi, [{ dong: 1, maNguoiDung: 'ND-0001' }]);
+  assert.deepEqual(kh.sua, [{ ma: 'NV-2026-0001', dong: 1, thayDoi: { chuyenVien: 'ND-0001', emailPhuTrach: 'qt@test.local' } }]);
+});
+
+test('soát I5: khớp nhiệm vụ có kiểm tra — hai dòng cùng khớp, mã thuộc văn bản khác, STT trùng nhiệm vụ khác của văn bản', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const co = [nvCo(1), nvCo(2), nvCo(5, { vanBanGiaoNhiemVu: 'VB-0002', sttTrongVanBan: '1' })];
+  const nc = nguCanh(T, { dsVanBan: [vbCo], dsNhiemVu: co });
+  const hai = j(N.keHoachNhap(VB, [dongF('1'), dongF('9', { maNhiemVu: 'NV-2026-0001' })], nc));
+  assert.ok(hai.loi.some((l) => l.ma === 'L11' && l.dong === 2 && /dòng 1/.test(l.thongBao)), JSON.stringify(hai.loi));
+  const khacVb = j(N.keHoachNhap(VB, [dongF('7', { maNhiemVu: 'NV-2026-0005' })], nc));
+  assert.ok(khacVb.loi.some((l) => l.ma === 'L11' && l.dong === 1 && /văn bản khác/.test(l.thongBao)), JSON.stringify(khacVb.loi));
+  const vbMoi = j(N.keHoachNhap(Object.assign({}, VB, { soKyHieu: '99/KH-UBND' }), [dongF('1', { maNhiemVu: 'NV-2026-0001' })], nc));
+  assert.ok(vbMoi.loi.some((l) => l.ma === 'L11' && l.dong === 1), JSON.stringify(vbMoi.loi));
+  const trungStt = j(N.keHoachNhap(VB, [dongF('2', { maNhiemVu: 'NV-2026-0001' })], nc));
+  assert.ok(trungStt.loi.some((l) => l.ma === 'L8' && l.dong === 1 && /NV-2026-0002/.test(l.thongBao)), JSON.stringify(trungStt.loi));
+  // Đổi chỗ số thứ tự của hai nhiệm vụ trong cùng file là hợp lệ.
+  const doiCho = j(N.keHoachNhap(VB, [dongF('2', { maNhiemVu: 'NV-2026-0001' }), dongF('1', { maNhiemVu: 'NV-2026-0002' })], nc));
+  assert.deepEqual(doiCho.loi, []);
+  // Biểu mẫu: số thứ tự đã dùng cho nhiệm vụ khác của cùng văn bản → L8.
+  const kt = j(N.kiemTra(nvKH({ sttTrongVanBan: '2' }), nguCanh(T, { sttCungVanBan: ['1', ' 2 '] })));
+  assert.ok(kt.loi.some((l) => l.ma === 'L8'), JSON.stringify(kt.loi));
+  assert.deepEqual(j(N.kiemTra(nvKH({ sttTrongVanBan: '3' }), nguCanh(T, { sttCungVanBan: ['1', '2'] }))).loi, []);
+});
+
+test('soát I2: giá trị chọn ngoài danh sách báo lỗi ngay ở xem trước (đúng dòng), chữ hoa thường được chuẩn hóa', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const tuyChon = { mucDoUuTien: ['Cao', 'Thường', 'Thấp'], capBanHanh: ['Trung ương', 'Thành phố', 'Sở ngành', 'Xã', 'Khác'], loaiVanBan: ['Quyết định', 'Kế hoạch', 'Khác'] };
+  const nc = nguCanh(T, { dsVanBan: [], dsNhiemVu: [], tuyChon });
+  const kh = j(N.keHoachNhap(Object.assign({}, VB, { capBanHanh: 'xã', loaiVanBan: 'kế hoạch' }), [dongF('1', { mucDoUuTien: 'cao' }), dongF('2', { mucDoUuTien: 'Rất cao' })], nc));
+  assert.equal(kh.vanBan.banGhi.capBanHanh, 'Xã'); assert.equal(kh.vanBan.banGhi.loaiVanBan, 'Kế hoạch');
+  assert.equal(kh.them[0].mucDoUuTien, 'Cao');
+  assert.deepEqual(kh.loi.map((l) => [l.dong, l.ma, l.khoa]), [[2, 'L7', 'mucDoUuTien']]);
+  const vbSai = j(N.keHoachNhap(Object.assign({}, VB, { capBanHanh: 'UBND xã' }), [dongF('1')], nc));
+  assert.ok(vbSai.loi.some((l) => l.dong === 0 && l.ma === 'L9' && l.khoa === 'capBanHanh'), JSON.stringify(vbSai.loi));
+});
+
+test('soát M2: cột không có trong file thì giữ nguyên giá trị đang có (không xóa, nhiệm vụ định kỳ không thành một lần)', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const co = [nvCo(1, { chuKyHan: 'Quý', thoiHanThucHien: '2030-12-31', thoiHanGoc: 'Hằng quý', noiDung: 'Nội dung cũ' })];
+  const dong = { sttTrongVanBan: '1', tenNhiemVu: 'Nhiệm vụ 1 (sửa tên)', linhVucThucHien: 'CCHC', coQuanChuTri: 'PVHXH', coQuanPhoiHop: 'VP', sanPhamDauRa: 'Báo cáo', thoiHanThucHien: '2030-12-31' };
+  const kh = j(N.keHoachNhap(VB, [dong], nguCanh(T, { dsVanBan: [vbCo], dsNhiemVu: co })));
+  assert.deepEqual(kh.loi, []);
+  assert.deepEqual(kh.sua, [{ ma: 'NV-2026-0001', dong: 1, thayDoi: { tenNhiemVu: 'Nhiệm vụ 1 (sửa tên)' } }]);
+});

@@ -39,8 +39,14 @@ var NhiemVuGas = (function () {
       })
     };
   }
+  // Danh sách giá trị chọn lấy từ sơ đồ, để bộ kiểm tra thuần báo lỗi ngay ở xem trước (không đợi lúc ghi).
+  function _tuyChon() {
+    var lay = function (bang, khoa) { var c = SoDo.BANG[bang].cot.filter(function (x) { return x.khoa === khoa; })[0]; return c && c.tuyChon ? c.tuyChon.slice() : null; };
+    return { mucDoUuTien: lay(BANG, 'mucDoUuTien'), capBanHanh: lay('DM_VanBan', 'capBanHanh'), loaiVanBan: lay('DM_VanBan', 'loaiVanBan') };
+  }
   function _nguCanh(dm, phien, them) {
-    var nc = { donVi: dm.donVi, linhVuc: dm.linhVuc, nguoiDung: dm.nguoiPhuTrach, chuongTrinh: dm.chuongTrinh, homNay: _homNay(), gioiHanLinhVuc: _gioiHan(phien) };
+    var nc = { donVi: dm.donVi, linhVuc: dm.linhVuc, nguoiDung: dm.nguoiPhuTrach, chuongTrinh: dm.chuongTrinh, homNay: _homNay(), gioiHanLinhVuc: _gioiHan(phien),
+      tuyChon: _tuyChon() };
     Object.keys(them || {}).forEach(function (k) { nc[k] = them[k]; });
     return nc;
   }
@@ -73,9 +79,9 @@ var NhiemVuGas = (function () {
       var nv = cu ? _sach(cu) : { nguon: 'KE_HOACH' };
       KHOA_LUU.forEach(function (k) { if (bg[k] !== undefined) nv[k] = bg[k]; });
       _kiemQuyen(gh, String(nv.linhVucThucHien || '').trim().toUpperCase());
-      var tenCung = _rong(nv.vanBanGiaoNhiemVu) ? [] : KhoDuLieu.docBang(BANG).filter(function (n) { return n.vanBanGiaoNhiemVu === nv.vanBanGiaoNhiemVu && n.maNhiemVu !== ma; })
-        .map(function (n) { return n.tenNhiemVu; });
-      var kt = NhiemVuThuan.kiemTra(nv, _nguCanh(_danhMuc(), phien, { laMoi: !cu, tenCungVanBan: tenCung }));
+      var cung = _rong(nv.vanBanGiaoNhiemVu) ? [] : KhoDuLieu.docBang(BANG).filter(function (n) { return n.vanBanGiaoNhiemVu === nv.vanBanGiaoNhiemVu && n.maNhiemVu !== ma; });
+      var kt = NhiemVuThuan.kiemTra(nv, _nguCanh(_danhMuc(), phien, { laMoi: !cu, tenCungVanBan: cung.map(function (n) { return n.tenNhiemVu; }),
+        sttCungVanBan: cung.map(function (n) { return n.sttTrongVanBan; }).filter(function (x) { return !_rong(x); }) }));
       if (kt.loi.length) throw _loi('DU_LIEU_KHONG_HOP_LE', kt.loi.map(function (l) { return l.thongBao; }).join('; '), kt.loi);
       var b = kt.banGhi, canCu = String(d.canCu || '').trim();
       if (cu) {
@@ -109,6 +115,7 @@ var NhiemVuGas = (function () {
       }
       if (kh.loi.length) throw _loi('DU_LIEU_KHONG_HOP_LE', kh.loi.length + ' lỗi, chưa ghi dòng nào: ' + kh.loi.slice(0, 5).map(function (l) {
         return (l.dong ? 'dòng ' + l.dong + ': ' : '') + l.thongBao; }).join('; '), kh.loi);
+      _kiemSoDoTruocKhiGhi(kh);
       var canCu = String(d.canCu || '').trim() || ('Nhập kế hoạch ' + kh.vanBan.banGhi.soKyHieu), maVb = kh.vanBan.maVanBan;
       if (!maVb) {
         var vb = {}; Object.keys(kh.vanBan.banGhi).forEach(function (k) { if (!_rong(kh.vanBan.banGhi[k])) vb[k] = kh.vanBan.banGhi[k]; });
@@ -123,6 +130,25 @@ var NhiemVuGas = (function () {
       var kq = (them.length || sua.length) ? KhoDuLieu.ghiLo(BANG, { them: them, sua: sua }, phien, canCu, { capMa: true, thamChieuThem: { DM_VanBan: [maVb] } }) : { soThem: 0 };
       return { maVanBan: maVb, soThem: kq.soThem, soSua: sua.length, giuNguyen: kh.giuNguyen };
     });
+  }
+
+  // Lưới an toàn: kiểm văn bản và từng nhiệm vụ (thêm mới, và bản sau khi sửa) theo sơ đồ TRƯỚC khi ghi bất cứ gì,
+  // để không bao giờ ghi văn bản rồi mới lỗi ở nhiệm vụ. Mã chưa cấp dùng mã tạm; tham chiếu đã kiểm ở bộ kiểm tra thuần.
+  function _kiemSoDoTruocKhiGhi(kh) {
+    var loi = [], maVb = kh.vanBan.maVanBan || 'VB-0000', theoMa = {};
+    var vb = {}; Object.keys(kh.vanBan.banGhi).forEach(function (k) { vb[k] = kh.vanBan.banGhi[k]; }); vb.maVanBan = maVb;
+    Bang.kiemTra('DM_VanBan', vb, {}).loi.forEach(function (l) { loi.push('văn bản: ' + l.thongBao); });
+    kh.them.forEach(function (r) {
+      var o = {}; Object.keys(r).forEach(function (k) { if (k !== '__dong') o[k] = r[k]; });
+      o.maNhiemVu = 'NV-0000-0000'; o.vanBanGiaoNhiemVu = maVb;
+      Bang.kiemTra(BANG, o, {}).loi.forEach(function (l) { loi.push('dòng ' + r.__dong + ': ' + l.thongBao); });
+    });
+    if (kh.sua.length) KhoDuLieu.docBang(BANG).forEach(function (n) { theoMa[n.maNhiemVu] = n; });
+    kh.sua.forEach(function (s) {
+      var o = _sach(theoMa[s.ma]) || {}; Object.keys(s.thayDoi).forEach(function (k) { o[k] = s.thayDoi[k]; });
+      Bang.kiemTra(BANG, o, {}).loi.forEach(function (l) { loi.push('dòng ' + s.dong + ': ' + l.thongBao); });
+    });
+    if (loi.length) throw _loi('DU_LIEU_KHONG_HOP_LE', loi.length + ' lỗi, chưa ghi dòng nào: ' + loi.slice(0, 5).join('; '));
   }
 
   // nhiemVu.capNhatTienDo({maNhiemVu, trangThai, phanTram, ketQua, vuongMac, canCu}).

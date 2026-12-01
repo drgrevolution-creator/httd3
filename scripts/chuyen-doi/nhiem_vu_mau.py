@@ -34,8 +34,10 @@ _JS_COT = (
 _JS_KIEM = (
     "const T=require('./gas/test/_moiTruong.js').taiThuan();let s='';process.stdin.on('data',c=>s+=c);"
     "process.stdin.on('end',()=>{const d=JSON.parse(s),B=T.DuLieuGieo.BANG;"
+    "const tc=(b,k)=>{const c=T.SoDo.BANG[b].cot.find(x=>x.khoa===k);return c&&c.tuyChon?c.tuyChon:null;};"
     "const kh=T.NhiemVuThuan.keHoachNhap(d.vanBan,d.dong,{donVi:B.DM_DonVi,linhVuc:B.DM_LinhVuc,nguoiDung:[],"
-    "chuongTrinh:B.DM_ChuongTrinh,homNay:d.homNay,dsVanBan:[],dsNhiemVu:[]});"
+    "chuongTrinh:B.DM_ChuongTrinh,homNay:d.homNay,dsVanBan:[],dsNhiemVu:[],"
+    "tuyChon:{mucDoUuTien:tc('NhiemVu','mucDoUuTien'),capBanHanh:tc('DM_VanBan','capBanHanh'),loaiVanBan:tc('DM_VanBan','loaiVanBan')}});"
     "process.stdout.write(JSON.stringify({loi:kh.loi,nhac:kh.nhac,soThem:kh.them.length}));});"
 )
 
@@ -95,20 +97,25 @@ def quy_doi_thoi_han(nguyen_van, ngay_ket_thuc=''):
     m = re.search(r'giai\s+đoạn\s+(\d{4})\s*[-–—]\s*(\d{4})', t) or re.search(r'^(\d{4})\s*[-–—]\s*(\d{4})$', t)
     if m:
         return _iso(m.group(2), 12, 31), ''
-    m = re.search(r'(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{4})', t)
-    if m:
-        return _iso(m.group(3), m.group(2), m.group(1)), ''
-    m = re.search(r'tháng\s+(\d{1,2})\s*/\s*(\d{4})', t)
+    # Ngày đủ: "15/3/2026" hoặc "ngày 15 tháng 3 năm 2026". Có từ hai ngày trở lên thì không đoán (để Claude ghi chú).
+    ngay = re.findall(r'(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{4})', t) + re.findall(r'ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})', t)
+    if len(ngay) > 1:
+        return '', ''
+    if ngay:
+        d, mo, y = ngay[0]
+        return _iso(y, mo, d), ''
+    m = re.search(r'tháng\s+(\d{1,2})\s*(?:/|\s+năm\s+)\s*(\d{4})', t)
     if m and 1 <= int(m.group(1)) <= 12:
         return _cuoi_thang(m.group(2), m.group(1)), ''
-    m = re.search(r'quý\s+(iv|iii|ii|i|[1-4])\s*/\s*(?:năm\s+)?(\d{4})', t) or re.search(r'quý\s+(iv|iii|ii|i|[1-4])\s+năm\s+(\d{4})', t)
+    m = re.search(r'quý\s+(iv|iii|ii|i|[1-4])\s*(?:/|\s+năm\s+)\s*(\d{4})', t)
     if m:
         q = LA_MA.get(m.group(1).upper()) or int(m.group(1))
         return _cuoi_thang(m.group(2), q * 3), ''
     m = re.search(r'6\s+tháng\s+(đầu|cuối)\s+năm\s+(\d{4})', t)
     if m:
         return (_iso(m.group(2), 6, 30) if m.group(1) == 'đầu' else _iso(m.group(2), 12, 31)), ''
-    m = re.search(r'năm\s+(\d{4})', t) or re.search(r'^(\d{4})$', t)
+    # Cả năm: chỉ khi cả cụm là "năm Y" (có thể kèm "trong", "cả", "cuối", "hết", "đến hết"), tránh bắt nhầm "năm" giữa câu.
+    m = re.fullmatch(r'(?:(?:trong|cả|cuối|hết|đến\s+hết)\s+)?năm\s+(\d{4})', t) or re.fullmatch(r'(\d{4})', t)
     if m:
         return _iso(m.group(1), 12, 31), ''
     return '', ''

@@ -720,6 +720,30 @@ def _():
         assert [r['sttTrongVanBan'] for r in d3] == ['5' + c for c in 'abcdefghijk'] and nv.kiem_tra(vb3, d3)['loi'] == []
 
 
+
+@ca('soát I3: quy đổi thời hạn viết kiểu văn bản hành chính, không đoán bừa khi có nhiều ngày hoặc chữ "năm" lẫn trong câu')
+def _():
+    import nhiem_vu_mau as nv
+    q = nv.quy_doi_thoi_han
+    for vao, ra in (('Trước ngày 30 tháng 6 năm 2026', '2026-06-30'), ('ngày 15 tháng 3 năm 2026', '2026-03-15'),
+                    ('Tháng 6 năm 2026', '2026-06-30'), ('Hoàn thành trong tháng 6 năm 2026', '2026-06-30'),
+                    ('Trong năm 2026', '2026-12-31'), ('Cuối năm 2026', '2026-12-31'), ('Đến hết năm 2026', '2026-12-31'),
+                    ('Năm 2026', '2026-12-31'), ('Quý II năm 2026', '2026-06-30')):
+        assert q(vao) == (ra, ''), (vao, q(vao))
+    for vao in ('30/6/2026 và 31/12/2026', 'Năm học 2026-2027', 'Theo tiến độ dự án năm 2026 của tỉnh', 'Ngày 31 tháng 2 năm 2026'):
+        assert q(vao) == ('', ''), (vao, q(vao))
+
+
+@ca('soát I2: tự kiểm tra của script báo giá trị chọn sai (mức độ ưu tiên, cấp ban hành) như hệ thống')
+def _():
+    import nhiem_vu_mau as nv
+    vb = {'soKyHieu': '92/KH-UBND', 'ngayBanHanh': '15/03/2026', 'trichYeu': 'Kế hoạch', 'capBanHanh': 'UBND xã'}
+    d = [{'sttTrongVanBan': '1', 'tenNhiemVu': 'A', 'linhVucThucHien': 'CDS', 'coQuanChuTri': 'VP', 'coQuanPhoiHop': 'PKT',
+          'sanPhamDauRa': 'BC', 'thoiHanThucHien': '2026-12-31', 'mucDoUuTien': 'Rất cao'}]
+    kq = nv.kiem_tra(vb, d)
+    assert sorted((l['dong'], l['ma'], l['khoa']) for l in kq['loi']) == [(0, 'L9', 'capBanHanh'), (1, 'L7', 'mucDoUuTien')], kq['loi']
+
+
 if __name__ == '__main__':
     for f in DS_CA:
         f()

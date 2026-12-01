@@ -47,7 +47,8 @@ Không sửa, không xóa dòng 1 và dòng 2. Muốn có file trống để t�
 
 **Nhập lại cùng văn bản** (văn bản được nhận theo số ký hiệu + năm ban hành):
 - dòng có ô **Mã nhiệm vụ** thì khớp theo mã; không có mã thì khớp theo **số thứ tự trong văn bản**;
-- chỉ sửa các cột có trong file. Trạng thái, phần trăm, kết quả, vướng mắc đã cập nhật **giữ nguyên**;
+- chỉ sửa các cột có trong file; cột bị xóa khỏi file thì giá trị đang có **giữ nguyên**. Trạng thái, phần trăm, kết quả, vướng mắc đã cập nhật cũng **giữ nguyên**;
+- nhiệm vụ đang chưa có người phụ trách thì được tự gán (như khi thêm mới); đổi người phụ trách thì email phụ trách đổi theo;
 - ô **Người phụ trách** và **Mức độ ưu tiên** để trống không xóa giá trị đang có;
 - nhiệm vụ không còn trong file **không bị xóa**, chỉ hiện ở lời nhắc N7.
 
@@ -63,12 +64,12 @@ Không sửa, không xóa dòng 1 và dòng 2. Muốn có file trống để t�
 | L4 | Một đơn vị phối hợp không có trong danh mục | Sửa tên đơn vị đó (lời báo nêu đúng tên sai). Nhiều đơn vị cách nhau bằng dấu phẩy |
 | L5 | Đơn vị chủ trì cũng nằm trong danh sách phối hợp | Bỏ đơn vị chủ trì khỏi ô phối hợp |
 | L6 | Không có thời hạn | Nhiệm vụ một lần: ghi ngày hạn. Nhiệm vụ định kỳ: ghi chu kỳ (mục 6) |
-| L7 | Ngày sai định dạng, ngày không có thật (31/02), hoặc chu kỳ lạ | Ghi ngày dạng `dd/mm/yyyy` hoặc `yyyy-mm-dd`. Chu kỳ chỉ nhận: Tháng, Quý, 6 tháng, Năm |
-| L8 | Thiếu số thứ tự, hoặc trùng số thứ tự trong cùng file | Mỗi dòng một số thứ tự riêng (`1`, `2`, `5a`, `II.3`…) |
-| L9 | Sheet `VanBan` thiếu số ký hiệu, ngày ban hành hoặc trích yếu; mã chương trình không có trong danh mục; nhiệm vụ kế hoạch chưa gắn văn bản | Điền đủ dòng 3 sheet `VanBan`. Mã chương trình để trống hoặc ghi đúng mã trong Danh mục → Chương trình công tác, kế hoạch |
+| L7 | Ngày sai định dạng, ngày không có thật (31/02); chu kỳ lạ; mức độ ưu tiên lạ | Ghi ngày dạng `dd/mm/yyyy` hoặc `yyyy-mm-dd` (ô Excel để dạng Text). Chu kỳ chỉ nhận: Tháng, Quý, 6 tháng, Năm. Mức độ ưu tiên: Cao, Thường, Thấp |
+| L8 | Thiếu số thứ tự; trùng số thứ tự trong cùng file; hoặc số thứ tự đang là của nhiệm vụ khác của văn bản (không có trong file) | Mỗi dòng một số thứ tự riêng (`1`, `2`, `5a`, `II.3`…). Đổi chỗ số thứ tự giữa hai nhiệm vụ thì đưa cả hai vào file |
+| L9 | Sheet `VanBan` thiếu số ký hiệu, ngày ban hành hoặc trích yếu; cấp ban hành hoặc loại văn bản không thuộc danh sách; mã chương trình không có trong danh mục; nhiệm vụ kế hoạch chưa gắn văn bản | Điền đủ dòng 3 sheet `VanBan`. Cấp ban hành: Trung ương, Thành phố, Sở ngành, Xã, Khác. Mã chương trình để trống hoặc ghi đúng mã trong Danh mục → Chương trình công tác, kế hoạch |
 | L10 | Ô người phụ trách ghi mã người dùng không có | Để trống (hệ thống tự gán theo lĩnh vực) hoặc ghi đúng mã `ND-…` |
-| L11 | Ô mã nhiệm vụ ghi mã không có trong hệ thống | Để trống ô mã khi thêm mới |
-| L12 | Chuyên viên nhập nhiệm vụ thuộc lĩnh vực mình không phụ trách | Bỏ dòng đó khỏi file, hoặc nhờ quản trị nhập |
+| L11 | Ô mã nhiệm vụ ghi mã không có trong hệ thống; mã thuộc văn bản khác; hoặc hai dòng cùng khớp một nhiệm vụ | Để trống ô mã khi thêm mới. Mỗi nhiệm vụ chỉ một dòng. Nhiệm vụ của văn bản khác thì sửa bằng file của văn bản đó |
+| L12 | Chuyên viên nhập (hoặc sửa qua file) nhiệm vụ thuộc lĩnh vực mình không phụ trách — tính cả lĩnh vực đang lưu của nhiệm vụ đã có | Bỏ dòng đó khỏi file, hoặc nhờ quản trị nhập |
 
 **Nhắc** không chặn ghi, nên xem lại:
 
@@ -92,7 +93,7 @@ Không sửa, không xóa dòng 1 và dòng 2. Muốn có file trống để t�
 
 **➕ Việc phát sinh** chỉ bắt buộc ba ô: **tên**, **lĩnh vực**, **hạn**. Bấm "Thông tin thêm (không bắt buộc)" để ghi chủ trì, phối hợp, sản phẩm, nhiệm vụ kế hoạch mà việc này phục vụ, loại nguồn (văn bản, chỉ đạo, họp, tự phát sinh).
 
-Bấm **Lưu**: hệ thống kiểm tra ngay trên trình duyệt bằng cùng bảng lỗi ở mục 3. Lỗi hiện ở đầu biểu mẫu và dưới ô sai, chưa gửi gì lên máy chủ. Hết lỗi thì máy chủ kiểm tra lại rồi lưu; thông báo "Đã lưu nhiệm vụ NV-…".
+Bấm **Lưu**: hệ thống kiểm tra ngay trên trình duyệt bằng cùng bảng lỗi ở mục 3 (kể cả L8 khi số thứ tự đã dùng cho nhiệm vụ khác của cùng văn bản). Lỗi hiện ở đầu biểu mẫu và dưới ô sai, chưa gửi gì lên máy chủ. Hết lỗi thì máy chủ kiểm tra lại rồi lưu; thông báo "Đã lưu nhiệm vụ NV-…".
 
 **Sửa** một nhiệm vụ: bấm vào dòng trong danh sách → **✏️ Sửa**. Ô **Căn cứ sửa** ghi vào nhật ký cùng giá trị trước và sau.
 
@@ -149,7 +150,7 @@ Trước khi đề xuất đơn vị chủ trì, Claude tra bảng phân công �
 
 ## 8. Màn Nhiệm vụ và màn Việc của tôi
 
-**📋 Nhiệm vụ**: danh sách mọi nhiệm vụ, sắp theo hạn hiện hành. Lọc theo kế hoạch (văn bản giao, hoặc "Việc phát sinh"), lĩnh vực, đơn vị (chủ trì hoặc phối hợp), người phụ trách, thời hạn (Quá hạn, Đến hạn trong 7 ngày); ô tìm theo tên hoặc mã. Tài khoản đơn vị (DONVI) chỉ thấy nhiệm vụ đơn vị mình chủ trì hoặc phối hợp.
+**📋 Nhiệm vụ**: danh sách mọi nhiệm vụ, sắp theo hạn hiện hành. Lọc theo kế hoạch (chương trình công tác như KH09 — gom mọi văn bản cùng chương trình; văn bản giao nếu nhiệm vụ không thuộc chương trình nào; hoặc "Việc phát sinh"), lĩnh vực, đơn vị (chủ trì hoặc phối hợp), người phụ trách, thời hạn (Quá hạn, Đến hạn trong 7 ngày); ô tìm theo tên hoặc mã. Tài khoản đơn vị (DONVI) chỉ thấy nhiệm vụ đơn vị mình chủ trì hoặc phối hợp.
 
 **✅ Việc của tôi**: nhiệm vụ mình phụ trách, chưa kết thúc, chưa ngừng theo dõi, sắp theo hạn.
 - Ô **Quá hạn**: nhiệm vụ một lần có hạn trước hôm nay.

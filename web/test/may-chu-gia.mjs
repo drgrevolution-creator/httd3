@@ -186,7 +186,7 @@ export function khoiDong({ cong = 0 } = {}) {
       return { soThem: maThem.length, soSua: (lo.sua || []).length, maThem };
     }
   };
-  const nvCtx = vm.createContext({ KhoDuLieu: khoGia, NhiemVuThuan: T.NhiemVuThuan, SoDo });
+  const nvCtx = vm.createContext({ KhoDuLieu: khoGia, NhiemVuThuan: T.NhiemVuThuan, SoDo, Bang });
   vm.runInContext(fs.readFileSync(path.join(WEB, '..', 'gas', 'ketnoi', 'NhiemVuGas.gs'), 'utf8'), nvCtx, { filename: 'NhiemVuGas.gs' });
   Object.assign(handlers, nvCtx.NhiemVuGas.HANDLERS);
   const NAM_TRUONG = ['khaiNiemPhuongPhapTinh', 'phanToChuYeu', 'kyCongBo', 'nguonSoLieu', 'coQuanChuTriThuThap', 'coQuanPhoiHopThuThap'];

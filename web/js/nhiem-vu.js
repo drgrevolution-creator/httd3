@@ -65,9 +65,21 @@ HTTD3.nhiemVu = (function () {
   }
 
   // ----- Lọc, sắp xếp -----
+  // Nhóm "Kế hoạch" (thiết kế 5.4): theo chương trình công tác nếu có (gom các văn bản cùng chương trình, cả dữ liệu chuyển
+  // từ HTTD 2.0), không có thì theo văn bản giao; việc phát sinh là một nhóm riêng.
+  function khoaKeHoach(n) {
+    if (n.nguon === 'THUONG_XUYEN') return '__PS';
+    if (!rong(n.chuongTrinhLienQuan)) return 'CT:' + n.chuongTrinhLienQuan;
+    return rong(n.vanBanGiaoNhiemVu) ? '' : 'VB:' + n.vanBanGiaoNhiemVu;
+  }
+  function tenKeHoach(k) {
+    if (k === '__PS') return 'Việc phát sinh';
+    var ma = k.slice(3);
+    if (k.indexOf('CT:') === 0) { var ct = timTrong(dm().chuongTrinh, 'maChuongTrinh', ma); return cat(ma + (ct && ct.tenChuongTrinh ? ' — ' + ct.tenChuongTrinh : ''), 48); }
+    var vb = vanBan(ma); return vb ? cat(vb.soKyHieu + (vb.trichYeu ? ' — ' + vb.trichYeu : ''), 48) : ma;
+  }
   function khop(n) {
-    if (_loc.keHoach === '__PS') { if (n.nguon !== 'THUONG_XUYEN') return false; }
-    else if (_loc.keHoach && n.vanBanGiaoNhiemVu !== _loc.keHoach) return false;
+    if (_loc.keHoach && khoaKeHoach(n) !== _loc.keHoach) return false;
     if (_loc.linhVuc && n.linhVucThucHien !== _loc.linhVuc) return false;
     if (_loc.donVi && n.coQuanChuTri !== _loc.donVi && mang(n.coQuanPhoiHop).indexOf(_loc.donVi) < 0) return false;
     if (_loc.nguoi === '__CHUA') { if (!rong(n.chuyenVien)) return false; }
@@ -132,16 +144,16 @@ HTTD3.nhiemVu = (function () {
   }
 
   function veThanhLoc() {
-    var ds = _d.nhiemVu || [], dungVb = {}, dungDv = {}, dungNguoi = {}, coPhatSinh = false, coChuaGan = false;
+    var ds = _d.nhiemVu || [], dungKh = {}, dungDv = {}, dungNguoi = {}, coChuaGan = false;
     ds.forEach(function (n) {
-      if (n.vanBanGiaoNhiemVu) dungVb[n.vanBanGiaoNhiemVu] = 1;
-      if (n.nguon === 'THUONG_XUYEN') coPhatSinh = true;
+      var k = khoaKeHoach(n); if (k) dungKh[k] = 1;
       if (n.coQuanChuTri) dungDv[n.coQuanChuTri] = 1;
       mang(n.coQuanPhoiHop).forEach(function (m) { dungDv[m] = 1; });
       if (n.chuyenVien) dungNguoi[n.chuyenVien] = 1; else coChuaGan = true;
     });
-    var tuyVb = Object.keys(dungVb).map(function (m) { var vb = vanBan(m); return [m, vb ? cat(vb.soKyHieu + (vb.trichYeu ? ' — ' + vb.trichYeu : ''), 48) : m]; });
-    if (coPhatSinh) tuyVb.push(['__PS', 'Việc phát sinh']);
+    // Chương trình trước, rồi văn bản, cuối cùng là việc phát sinh.
+    var tuyVb = Object.keys(dungKh).sort(function (a, b) { var t = function (k) { return k === '__PS' ? 2 : k.indexOf('CT:') === 0 ? 0 : 1; }; return t(a) - t(b) || a.localeCompare(b); })
+      .map(function (k) { return [k, tenKeHoach(k)]; });
     var tuyNguoi = Object.keys(dungNguoi).map(function (m) { return [m, tenNguoi(m)]; });
     if (coChuaGan) tuyNguoi.push(['__CHUA', 'Chưa gán người']);
     var tim = el('input', { type: 'search', class: 'o-nhap o-loc o-tim', 'data-test': 'o-tim', placeholder: 'Tìm theo tên hoặc mã…', 'aria-label': 'Tìm nhiệm vụ', value: _loc.tim,
@@ -401,8 +413,9 @@ HTTD3.nhiemVu = (function () {
     }
     function gui() {
       var r = layBanGhi();
-      var tenCung = rong(r.vanBanGiaoNhiemVu) ? [] : (_d.nhiemVu || []).filter(function (x) { return x.vanBanGiaoNhiemVu === r.vanBanGiaoNhiemVu && x.maNhiemVu !== bg.maNhiemVu; }).map(function (x) { return x.tenNhiemVu; });
-      var kt = NV().kiemTra(r, { donVi: dm().donVi, linhVuc: dm().linhVuc, nguoiDung: dm().nguoiPhuTrach, chuongTrinh: dm().chuongTrinh, homNay: homNay(), laMoi: !n, gioiHanLinhVuc: gh, tenCungVanBan: tenCung });
+      var cung = rong(r.vanBanGiaoNhiemVu) ? [] : (_d.nhiemVu || []).filter(function (x) { return x.vanBanGiaoNhiemVu === r.vanBanGiaoNhiemVu && x.maNhiemVu !== bg.maNhiemVu; });
+      var kt = NV().kiemTra(r, { donVi: dm().donVi, linhVuc: dm().linhVuc, nguoiDung: dm().nguoiPhuTrach, chuongTrinh: dm().chuongTrinh, homNay: homNay(), laMoi: !n, gioiHanLinhVuc: gh,
+        tenCungVanBan: cung.map(function (x) { return x.tenNhiemVu; }), sttCungVanBan: cung.map(function (x) { return x.sttTrongVanBan; }).filter(function (x) { return !rong(x); }) });
       if (kt.loi.length) { hienLoi(kt.loi, kt.nhac); return; }
       hienLoi([], []);
       var duLieu = { banGhi: r, canCu: canCu ? gt('f-can-cu') : '' };

@@ -37,8 +37,8 @@ Tài liệu này để phiên làm việc sau (Claude hoặc người khác) n�
 | Gỡ email cá nhân khỏi lịch sử commit đã công khai | Đã viết lại lịch sử và đẩy (có sự đồng ý) | Còn bước phía GitHub, xem mục 3 |
 
 Kiểm thử hiện tại trên nhánh `gd2a-giao-nhiem-vu` (máy phiên):
-- `npm run test:all`: Apps Script 117/117, giao diện 29/29.
-- `python3 -I scripts/chuyen-doi/test_chuyen_doi.py`: 30/30.
+- `npm run test:all`: Apps Script 126/126, giao diện 30/30.
+- `python3 -I scripts/chuyen-doi/test_chuyen_doi.py`: 32/32.
 
 ## 3. Việc đang dở và bước tiếp theo
 
@@ -248,6 +248,19 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 - TT148: mục Phối hợp của T0117 dính đuôi "Lao động, việc làm và bình đẳng giới" (tiêu đề nhóm do Word tự đánh số).
 - Test "không mất dòng" khi đọc văn bản mới áp dụng cho TT148, chưa áp cho LUAT-TK, TT13, TT45.
 - Giới hạn kích thước gửi đếm ký tự, không đếm byte, và chỉ kiểm ở máy chủ.
+
+**Giai đoạn 2a (soát cuối 01/12/2026, lỗi nhỏ để lại):**
+- Ô ngày kiểu Date của Excel được đọc thành "6/30/26" → báo L7 khó hiểu. File Claude lập dùng ô chữ nên không gặp; nếu tự sửa file, để ô dạng Text.
+- Nhập lại đặt loại văn bản mặc định "Kế hoạch" trước khi so, nên văn bản đang là "Quyết định" có thể bị đổi âm thầm; xem trước chưa hiện thay đổi của văn bản.
+- Nhắc N4 khi nhập file chỉ so tên trong file; biểu mẫu so với nhiệm vụ đã có của văn bản.
+- `nhiemVu.capNhatTienDo` phía máy chủ vẫn nhận nhiệm vụ đã kết thúc (chỉ giao diện ẩn nút); Mở lại giữ `hoanThanhLuc` và 100%.
+- Việc của tôi ghi "Không hạn" cho nhiệm vụ đã hết kỳ theo dõi, màn Nhiệm vụ ghi "Hết kỳ theo dõi".
+- Chưa phân trang khi trên 500 nhiệm vụ; ô tìm vẽ lại cả danh sách mỗi lần gõ.
+- `BoDem` lưu sau cùng (có từ trước): lỗi giữa chừng có thể cấp lại mã; `themDong` không kiểm mã tự sinh đã có.
+- Xem trước `nhiemVu.nhap` giữ khóa ghi chung tới 30 giây dù chỉ đọc.
+- `linkFile` nhận mọi kiểu URL (nên giới hạn http/https).
+- Thiếu test nhập lại nhiệm vụ đã Kết thúc (đúng theo cấu trúc mã).
+- Đường dẫn cũ `#/hom-nay` (đánh dấu trang) giữ người dùng ở Hôm nay, không vào màn mặc định mới.
 
 **Giao diện, tài liệu, vận hành:**
 - Màn Ghép theo bảng:

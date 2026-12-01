@@ -91,8 +91,11 @@ var NhiemVuThuan = (function () {
   }
 
   function _them(ds, ma, khoa, thongBao) { ds.push({ ma: ma, khoa: khoa, thongBao: thongBao }); }
+  // Giá trị chọn: khớp danh sách không phân biệt hoa thường, trả đúng cách viết trong danh sách; không có thì null.
+  function _chonTrong(v, ds) { var k = _chuan(v); for (var i = 0; i < ds.length; i++) if (_chuan(ds[i]) === k) return ds[i]; return null; }
 
-  // Kiểm tra một nhiệm vụ. nc = {donVi, linhVuc, nguoiDung, chuongTrinh, homNay, laMoi, gioiHanLinhVuc, tenCungVanBan}.
+  // Kiểm tra một nhiệm vụ. nc = {donVi, linhVuc, nguoiDung, chuongTrinh, homNay, laMoi, gioiHanLinhVuc, tenCungVanBan,
+  //   sttCungVanBan (số thứ tự của các nhiệm vụ KHÁC cùng văn bản), tuyChon ({mucDoUuTien: [...]} lấy từ sơ đồ)}.
   // Trả {loi, nhac, banGhi}; banGhi đã chuẩn hóa (mã đơn vị, coQuanPhoiHop là mảng mã, ngày ISO, người phụ trách).
   function kiemTra(nv, nc) {
     nc = nc || {};
@@ -138,12 +141,22 @@ var NhiemVuThuan = (function () {
     b.chuKyHan = ck;
 
     if (keHoach && _rong(b.vanBanGiaoNhiemVu)) _them(loi, 'L9', 'vanBanGiaoNhiemVu', 'Nhiệm vụ kế hoạch chưa gắn văn bản giao');
+    var kst = _khoaStt(b.sttTrongVanBan);
+    if (kst && (nc.sttCungVanBan || []).some(function (x) { return _khoaStt(x) === kst; })) {
+      _them(loi, 'L8', 'sttTrongVanBan', 'Số thứ tự "' + String(b.sttTrongVanBan).trim() + '" đã dùng cho nhiệm vụ khác của cùng văn bản');
+    }
+    var tc = nc.tuyChon || {};
+    if (!_rong(b.mucDoUuTien) && Array.isArray(tc.mucDoUuTien)) {
+      var md = _chonTrong(b.mucDoUuTien, tc.mucDoUuTien);
+      if (md === null) _them(loi, 'L7', 'mucDoUuTien', 'Mức độ ưu tiên "' + b.mucDoUuTien + '" không hợp lệ (' + tc.mucDoUuTien.join(', ') + ')');
+      else b.mucDoUuTien = md;
+    }
 
     var nd = nc.nguoiDung || [], cv = String(b.chuyenVien || '').trim();
     if (cv) {
       var u = nd.filter(function (x) { return x.maNguoiDung === cv; })[0];
       if (!u) _them(loi, 'L10', 'chuyenVien', 'Không có người dùng mã ' + cv);
-      else if (_rong(b.emailPhuTrach)) b.emailPhuTrach = u.email || '';
+      else b.emailPhuTrach = u.email || '';   // email luôn theo người phụ trách hiện tại
     } else if (lv) {
       var g = ganNguoiPhuTrach(lv, nd);
       if (g) { b.chuyenVien = g.maNguoiDung; b.emailPhuTrach = g.email; }
@@ -201,6 +214,13 @@ var NhiemVuThuan = (function () {
     else vb.ngayBanHanh = ngayVb;
     if (!vb.trichYeu) loi.push({ dong: 0, ma: 'L9', khoa: 'trichYeu', thongBao: 'Sheet VanBan: thiếu trích yếu' });
     if (!vb.loaiVanBan) vb.loaiVanBan = 'Kế hoạch';
+    var tc = nc.tuyChon || {};
+    ['capBanHanh', 'loaiVanBan'].forEach(function (k) {
+      if (!vb[k] || !Array.isArray(tc[k])) return;
+      var v = _chonTrong(vb[k], tc[k]);
+      if (v === null) loi.push({ dong: 0, ma: 'L9', khoa: k, thongBao: 'Sheet VanBan: ' + TEN_COT[k] + ' "' + vb[k] + '" không thuộc danh sách (' + tc[k].join(', ') + ')' });
+      else vb[k] = v;
+    });
     var maCtr = _rong(vanBan && vanBan.maChuongTrinh) ? '' : String(vanBan.maChuongTrinh).trim();
     if (maCtr && !(nc.chuongTrinh || []).some(function (c) { return c.maChuongTrinh === maCtr; })) {
       loi.push({ dong: 0, ma: 'L9', khoa: 'maChuongTrinh', thongBao: 'Sheet VanBan: không có chương trình công tác "' + maCtr + '"' });
@@ -214,17 +234,33 @@ var NhiemVuThuan = (function () {
     var theoStt = {}; cuaVb.forEach(function (n) { theoStt[_khoaStt(n.sttTrongVanBan)] = n; });
     var theoMa = {}; (nc.dsNhiemVu || []).forEach(function (n) { theoMa[n.maNhiemVu] = n; });
 
-    var them = [], sua = [], giuNguyen = 0, ganNguoi = [], daKhop = {}, daStt = {};
+    var them = [], sua = [], giuNguyen = 0, ganNguoi = [], daKhop = {}, daStt = {}, dsDong = [];
     (dong || []).forEach(function (d0, i) {
+      d0 = d0 || {};
       var so = i + 1, r = { nguon: 'KE_HOACH' }, cu = null;
-      COT_SUA.forEach(function (k) { r[k] = (d0 && d0[k] !== undefined && d0[k] !== null) ? d0[k] : ''; });
-      var ma = _rong(d0 && d0.maNhiemVu) ? '' : String(d0.maNhiemVu).trim(), ks = _khoaStt(r.sttTrongVanBan);
+      // Cột có trong file (kể cả ô trống) khác với cột không có trong file: cột vắng giữ nguyên giá trị đang có.
+      var coCot = function (k) { return Object.prototype.hasOwnProperty.call(d0, k) && d0[k] !== undefined && d0[k] !== null; };
+      var ma = _rong(d0.maNhiemVu) ? '' : String(d0.maNhiemVu).trim(), ks = _khoaStt(d0.sttTrongVanBan);
       if (!ks) loi.push({ dong: so, ma: 'L8', khoa: 'sttTrongVanBan', thongBao: 'Thiếu số thứ tự trong phụ lục' });
-      else if (daStt[ks]) loi.push({ dong: so, ma: 'L8', khoa: 'sttTrongVanBan', thongBao: 'Số thứ tự "' + r.sttTrongVanBan + '" trùng với dòng ' + daStt[ks] });
+      else if (daStt[ks]) loi.push({ dong: so, ma: 'L8', khoa: 'sttTrongVanBan', thongBao: 'Số thứ tự "' + String(d0.sttTrongVanBan).trim() + '" trùng với dòng ' + daStt[ks] });
       else daStt[ks] = so;
-      if (ma) { cu = theoMa[ma] || null; if (!cu) loi.push({ dong: so, ma: 'L11', khoa: 'maNhiemVu', thongBao: 'Không có nhiệm vụ mã ' + ma }); }
-      else if (ks && theoStt[ks]) cu = theoStt[ks];
-      if (cu) daKhop[cu.maNhiemVu] = true;
+      if (ma) {
+        cu = theoMa[ma] || null;
+        if (!cu) loi.push({ dong: so, ma: 'L11', khoa: 'maNhiemVu', thongBao: 'Không có nhiệm vụ mã ' + ma });
+        else if (!maVb || cu.vanBanGiaoNhiemVu !== maVb) {
+          loi.push({ dong: so, ma: 'L11', khoa: 'maNhiemVu', thongBao: 'Nhiệm vụ ' + ma + ' thuộc văn bản khác (' + (cu.vanBanGiaoNhiemVu || 'không có văn bản giao') + '); bỏ mã hoặc nhập bằng file của văn bản đó' });
+          cu = null;
+        }
+      } else if (ks && theoStt[ks]) cu = theoStt[ks];
+      if (cu) {
+        if (daKhop[cu.maNhiemVu]) loi.push({ dong: so, ma: 'L11', khoa: 'maNhiemVu', thongBao: 'Dòng này và dòng ' + daKhop[cu.maNhiemVu] + ' cùng khớp nhiệm vụ ' + cu.maNhiemVu + '; mỗi nhiệm vụ chỉ một dòng' });
+        else daKhop[cu.maNhiemVu] = so;
+        if (Array.isArray(nc.gioiHanLinhVuc) && nc.gioiHanLinhVuc.indexOf(cu.linhVucThucHien) < 0) {
+          loi.push({ dong: so, ma: 'L12', khoa: 'linhVucThucHien', thongBao: 'Nhiệm vụ ' + cu.maNhiemVu + ' đang thuộc lĩnh vực ' + (cu.linhVucThucHien || '(trống)') + ', ngoài lĩnh vực bạn phụ trách' });
+        }
+      }
+      COT_SUA.forEach(function (k) { r[k] = coCot(k) ? d0[k] : (cu && cu[k] !== undefined && cu[k] !== null ? cu[k] : ''); });
+      dsDong.push({ so: so, ks: ks, ma: cu ? cu.maNhiemVu : '' });
       var tuDongNguoi = _rong(r.chuyenVien);
       if (cu && tuDongNguoi && !_rong(cu.chuyenVien)) { r.chuyenVien = cu.chuyenVien; r.emailPhuTrach = cu.emailPhuTrach || ''; tuDongNguoi = false; }
       r.vanBanGiaoNhiemVu = maVb || '(mới)';
@@ -239,10 +275,13 @@ var NhiemVuThuan = (function () {
       if (tuDongNguoi && !_rong(b.chuyenVien)) ganNguoi.push({ dong: so, maNguoiDung: b.chuyenVien });
       if (cu) {
         var td = {};
-        COT_SUA.concat(maCtr ? ['chuongTrinhLienQuan'] : []).forEach(function (k) {
-          if (GIU_KHI_TRONG[k] && _rong(d0 && d0[k])) return;
+        COT_SUA.forEach(function (k) {
+          if (!coCot(k) && !(k === 'chuyenVien' && _rong(cu.chuyenVien))) return;   // cột vắng: giữ nguyên (trừ gán người còn trống)
+          if (GIU_KHI_TRONG[k] && _rong(d0[k]) && !_rong(cu[k])) return;            // ô trống: giữ người phụ trách / mức độ đang có
           if (_gtSoSanh(b[k]) !== _gtSoSanh(cu[k])) td[k] = b[k];
         });
+        if (maCtr && _gtSoSanh(b.chuongTrinhLienQuan) !== _gtSoSanh(cu.chuongTrinhLienQuan)) td.chuongTrinhLienQuan = b.chuongTrinhLienQuan;
+        if (td.chuyenVien !== undefined) td.emailPhuTrach = b.emailPhuTrach || '';   // đổi người thì đổi email theo
         if (Object.keys(td).length) sua.push({ ma: cu.maNhiemVu, dong: so, thayDoi: td }); else giuNguyen++;
       } else {
         var moi = {};
@@ -254,6 +293,14 @@ var NhiemVuThuan = (function () {
         if (maCtr) moi.chuongTrinhLienQuan = maCtr;
         moi.__dong = so;
         them.push(moi);
+      }
+    });
+    // Số thứ tự của dòng khớp theo mã không được trùng nhiệm vụ khác của văn bản mà file không nhắc tới (đổi chỗ trong file thì được).
+    var sttConLai = {};
+    cuaVb.forEach(function (n) { if (!daKhop[n.maNhiemVu]) sttConLai[_khoaStt(n.sttTrongVanBan)] = n.maNhiemVu; });
+    dsDong.forEach(function (x) {
+      if (x.ks && sttConLai[x.ks] && sttConLai[x.ks] !== x.ma) {
+        loi.push({ dong: x.so, ma: 'L8', khoa: 'sttTrongVanBan', thongBao: 'Số thứ tự đang là của nhiệm vụ ' + sttConLai[x.ks] + ' (không có trong file); đổi số khác hoặc đưa nhiệm vụ đó vào file' });
       }
     });
     var vangMat = cuaVb.filter(function (n) { return !daKhop[n.maNhiemVu]; }).map(function (n) { return n.maNhiemVu; });

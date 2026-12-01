@@ -573,6 +573,41 @@ test('2a: chuyên viên giới hạn theo lĩnh vực; DONVI chỉ thấy nhiệ
   assert.equal(goi(ctx, { phien: pDV, action: 'nhiemVu.luu', duLieu: { banGhi: {} } }).loi.ma, 'KHONG_CO_QUYEN');
 });
 
+test('soát C1, I2: chuyên viên CDS nhập lại nhiệm vụ CCHC → L12; giá trị chọn sai báo ở xem trước và khi ghi không ghi dở văn bản', () => {
+  const { ctx, phien } = quanTri();
+  assert.equal(nhapNV(ctx, phien, [dongNV('1'), dongNV('2', { linhVucThucHien: 'CDS' })], 'ghi').ok, true);
+  const pCV = taiKhoan(ctx, phien, 'cvcds2', { vaiTro: ['CHUYENVIEN'], linhVucPhuTrach: ['CDS'] });
+  const xt = nhapNV(ctx, pCV, [dongNV('1', { linhVucThucHien: 'CDS', tenNhiemVu: 'Chiếm' }), dongNV('2', { linhVucThucHien: 'CDS' })], 'xemTruoc');
+  assert.equal(xt.ok, true, JSON.stringify(xt));
+  assert.ok(xt.duLieu.kiemTra.loi.some((l) => l.ma === 'L12' && l.dong === 1), JSON.stringify(xt.duLieu.kiemTra.loi));
+  assert.equal(nhapNV(ctx, pCV, [dongNV('1', { linhVucThucHien: 'CDS', tenNhiemVu: 'Chiếm' })], 'ghi').ok, false);
+  assert.equal(docMoi(ctx, 'NhiemVu').find((r) => r.sttTrongVanBan === '1').tenNhiemVu, 'Nhiệm vụ 1');
+
+  const vb2 = { soKyHieu: '92/KH-UBND', ngayBanHanh: '15/03/2026', trichYeu: 'Kế hoạch CĐS', capBanHanh: 'UBND xã' };
+  const x2 = nhapNV(ctx, phien, [dongNV('1', { mucDoUuTien: 'Rất cao' })], 'xemTruoc', '', vb2);
+  const ma2 = x2.duLieu.kiemTra.loi.map((l) => [l.dong, l.ma, l.khoa]);
+  assert.deepEqual(ma2, [[0, 'L9', 'capBanHanh'], [1, 'L7', 'mucDoUuTien']], JSON.stringify(x2.duLieu.kiemTra.loi));
+  const soVb = docMoi(ctx, 'DM_VanBan').length;
+  assert.equal(nhapNV(ctx, phien, [dongNV('1', { mucDoUuTien: 'Rất cao' })], 'ghi', '', vb2).ok, false);
+  assert.equal(docMoi(ctx, 'DM_VanBan').length, soVb, 'có lỗi thì không ghi cả văn bản');
+  const g = nhapNV(ctx, phien, [dongNV('1', { mucDoUuTien: 'cao' })], 'ghi', '', Object.assign({}, vb2, { capBanHanh: 'xã' }));
+  assert.equal(g.ok, true, JSON.stringify(g));
+  assert.equal(docMoi(ctx, 'NhiemVu').find((r) => r.vanBanGiaoNhiemVu === g.duLieu.maVanBan).mucDoUuTien, 'Cao');
+});
+
+test('soát I5: biểu mẫu không cho số thứ tự trùng nhiệm vụ khác của cùng văn bản', () => {
+  const { ctx, phien } = quanTri();
+  const g = nhapNV(ctx, phien, [dongNV('1'), dongNV('2')], 'ghi');
+  assert.equal(g.ok, true);
+  const bg = { nguon: 'KE_HOACH', tenNhiemVu: 'Thêm tay', linhVucThucHien: 'CCHC', coQuanChuTri: 'VP', thoiHanThucHien: '2026-12-31', vanBanGiaoNhiemVu: g.duLieu.maVanBan, sttTrongVanBan: '2' };
+  const r = goi(ctx, { phien, action: 'nhiemVu.luu', duLieu: { banGhi: bg } });
+  assert.equal(r.ok, false); assert.ok((r.loi.chiTiet || []).some((l) => l.ma === 'L8'), JSON.stringify(r.loi));
+  assert.equal(goi(ctx, { phien, action: 'nhiemVu.luu', duLieu: { banGhi: Object.assign({}, bg, { sttTrongVanBan: '3' }) } }).ok, true);
+  // Sửa chính nhiệm vụ STT 2 (giữ số của nó) vẫn được.
+  const ma2 = docMoi(ctx, 'NhiemVu').find((x) => x.sttTrongVanBan === '2').maNhiemVu;
+  assert.equal(goi(ctx, { phien, action: 'nhiemVu.luu', duLieu: { maNhiemVu: ma2, banGhi: { tenNhiemVu: 'Đổi tên' } } }).ok, true);
+});
+
 test('2a: bảng NhiemVu kiểu cũ đã có dòng → thiết lập lại chèn 3 cột mới, dữ liệu giữ nguyên', () => {
   const { ctx } = quanTri();
   const sh = ctx.KhoDuLieu._sheet('NhiemVu'), cot = ctx.SoDo.BANG.NhiemVu.cot;
@@ -586,4 +621,17 @@ test('2a: bảng NhiemVu kiểu cũ đã có dòng → thiết lập lại chèn
   ctx.KhoDuLieu._xoaCache('NhiemVu');
   const r = ctx.KhoDuLieu.timDong('NhiemVu', 'NV-2026-0001');
   assert.equal(r.tenNhiemVu, 'Nhiệm vụ cũ'); assert.equal(r.taoLuc, gio); assert.equal(r.chuKyHan, '');
+});
+
+test('soát I2 (lưới an toàn): nếu kế hoạch nhập sót lỗi theo sơ đồ thì nhap báo lỗi trước khi ghi, không ghi dở văn bản', () => {
+  const { ctx, phien } = quanTri();
+  const goc = ctx.NhiemVuThuan.keHoachNhap;
+  ctx.NhiemVuThuan.keHoachNhap = function () { const kh = goc.apply(this, arguments); kh.them.forEach((r) => { r.mucDoUuTien = 'Ngoài danh sách'; }); return kh; };
+  try {
+    const r = nhapNV(ctx, phien, [dongNV('1'), dongNV('2')], 'ghi');
+    assert.equal(r.ok, false, JSON.stringify(r));
+    assert.match(r.loi.thongBao, /dòng 1/i);
+    assert.equal(docMoi(ctx, 'DM_VanBan').length, 0);
+    assert.equal(docMoi(ctx, 'NhiemVu').length, 0);
+  } finally { ctx.NhiemVuThuan.keHoachNhap = goc; }
 });
