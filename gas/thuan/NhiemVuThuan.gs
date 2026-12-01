@@ -161,6 +161,130 @@ var NhiemVuThuan = (function () {
     return { loi: loi, nhac: nhac, banGhi: b };
   }
 
+  // ---------- File nhập (sheet VanBan, NhiemVu) ----------
+  var COT_VAN_BAN = ['soKyHieu', 'ngayBanHanh', 'capBanHanh', 'coQuanBanHanh', 'trichYeu', 'loaiVanBan', 'phamViGiaiDoan', 'linkFile', 'maChuongTrinh'];
+  var COT_NHIEM_VU = ['sttTrongVanBan', 'tenNhiemVu', 'linhVucThucHien', 'coQuanChuTri', 'coQuanPhoiHop', 'sanPhamDauRa', 'thoiHanGoc', 'thoiHanThucHien',
+    'chuKyHan', 'mucDoUuTien', 'noiDung', 'chuyenVien', 'maNhiemVu', 'ghiChuClaude'];
+  var TEN_COT = {
+    soKyHieu: 'Số ký hiệu', ngayBanHanh: 'Ngày ban hành (dd/mm/yyyy)', capBanHanh: 'Cấp ban hành', coQuanBanHanh: 'Cơ quan ban hành', trichYeu: 'Trích yếu',
+    loaiVanBan: 'Loại văn bản', phamViGiaiDoan: 'Phạm vi / giai đoạn', linkFile: 'Link file', maChuongTrinh: 'Mã chương trình công tác (KH09, KH92…)',
+    sttTrongVanBan: 'STT trong phụ lục', tenNhiemVu: 'Tên nhiệm vụ', linhVucThucHien: 'Lĩnh vực (mã)', coQuanChuTri: 'Đơn vị chủ trì (một đơn vị)',
+    coQuanPhoiHop: 'Đơn vị phối hợp (ngăn bằng dấu phẩy)', sanPhamDauRa: 'Sản phẩm đầu ra', thoiHanGoc: 'Thời hạn ghi trong văn bản',
+    thoiHanThucHien: 'Thời hạn (ngày) / ngày kết thúc theo dõi', chuKyHan: 'Chu kỳ hạn (Tháng, Quý, 6 tháng, Năm)', mucDoUuTien: 'Mức độ ưu tiên',
+    noiDung: 'Nội dung', chuyenVien: 'Người phụ trách (mã)', maNhiemVu: 'Mã nhiệm vụ (để trống khi thêm mới)', ghiChuClaude: 'Ghi chú của Claude (chỉ để đọc)'
+  };
+  // Cột file dùng để sửa nhiệm vụ đã có; ô trống của các cột dưới đây giữ giá trị đang có.
+  var COT_SUA = COT_NHIEM_VU.filter(function (k) { return k !== 'maNhiemVu' && k !== 'ghiChuClaude'; });
+  var GIU_KHI_TRONG = { chuyenVien: 1, mucDoUuTien: 1 };
+
+  function _khoaSo(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+  function _khoaStt(s) { return String(s === undefined || s === null ? '' : s).trim().toLowerCase(); }
+
+  // Văn bản đã có: cùng số ký hiệu (bỏ khoảng trắng, chữ thường) và cùng năm ban hành.
+  function timVanBan(vb, dsVanBan) {
+    var ngay = chuanHoaNgay(vb && vb.ngayBanHanh), k = _khoaSo(vb && vb.soKyHieu);
+    if (!ngay || !k) return null;
+    var hop = (dsVanBan || []).filter(function (x) { return _khoaSo(x.soKyHieu) === k && String(chuanHoaNgay(x.ngayBanHanh) || '').slice(0, 4) === ngay.slice(0, 4); });
+    return hop.length ? hop[0].maVanBan : null;
+  }
+
+  function _gtSoSanh(v) { return Array.isArray(v) ? v.join(',') : (v === undefined || v === null ? '' : String(v).trim()); }
+
+  // Kế hoạch nhập một file. nc = như kiemTra + {dsVanBan, dsNhiemVu}. Lỗi/nhắc mang dong (1 = dòng dữ liệu đầu; 0 = sheet VanBan).
+  function keHoachNhap(vanBan, dong, nc) {
+    nc = nc || {};
+    var loi = [], nhac = [], vb = {};
+    COT_VAN_BAN.forEach(function (k) { if (k !== 'maChuongTrinh') vb[k] = _rong(vanBan && vanBan[k]) ? '' : String(vanBan[k]).trim(); });
+    var ngayVb = chuanHoaNgay(vb.ngayBanHanh);
+    if (!vb.soKyHieu) loi.push({ dong: 0, ma: 'L9', khoa: 'soKyHieu', thongBao: 'Sheet VanBan: thiếu số ký hiệu' });
+    if (!ngayVb) loi.push({ dong: 0, ma: 'L9', khoa: 'ngayBanHanh', thongBao: 'Sheet VanBan: thiếu hoặc sai ngày ban hành' });
+    else vb.ngayBanHanh = ngayVb;
+    if (!vb.trichYeu) loi.push({ dong: 0, ma: 'L9', khoa: 'trichYeu', thongBao: 'Sheet VanBan: thiếu trích yếu' });
+    if (!vb.loaiVanBan) vb.loaiVanBan = 'Kế hoạch';
+    var maCtr = _rong(vanBan && vanBan.maChuongTrinh) ? '' : String(vanBan.maChuongTrinh).trim();
+    if (maCtr && !(nc.chuongTrinh || []).some(function (c) { return c.maChuongTrinh === maCtr; })) {
+      loi.push({ dong: 0, ma: 'L9', khoa: 'maChuongTrinh', thongBao: 'Sheet VanBan: không có chương trình công tác "' + maCtr + '"' });
+    }
+    var maVb = timVanBan(vb, nc.dsVanBan), vbCu = null, thayDoiVb = {};
+    if (maVb) {
+      vbCu = (nc.dsVanBan || []).filter(function (x) { return x.maVanBan === maVb; })[0];
+      Object.keys(vb).forEach(function (k) { if (vb[k] !== '' && _gtSoSanh(vb[k]) !== _gtSoSanh(vbCu[k])) thayDoiVb[k] = vb[k]; });
+    }
+    var cuaVb = maVb ? (nc.dsNhiemVu || []).filter(function (n) { return n.vanBanGiaoNhiemVu === maVb; }) : [];
+    var theoStt = {}; cuaVb.forEach(function (n) { theoStt[_khoaStt(n.sttTrongVanBan)] = n; });
+    var theoMa = {}; (nc.dsNhiemVu || []).forEach(function (n) { theoMa[n.maNhiemVu] = n; });
+
+    var them = [], sua = [], giuNguyen = 0, ganNguoi = [], daKhop = {}, daStt = {};
+    (dong || []).forEach(function (d0, i) {
+      var so = i + 1, r = { nguon: 'KE_HOACH' }, cu = null;
+      COT_SUA.forEach(function (k) { r[k] = (d0 && d0[k] !== undefined && d0[k] !== null) ? d0[k] : ''; });
+      var ma = _rong(d0 && d0.maNhiemVu) ? '' : String(d0.maNhiemVu).trim(), ks = _khoaStt(r.sttTrongVanBan);
+      if (!ks) loi.push({ dong: so, ma: 'L8', khoa: 'sttTrongVanBan', thongBao: 'Thiếu số thứ tự trong phụ lục' });
+      else if (daStt[ks]) loi.push({ dong: so, ma: 'L8', khoa: 'sttTrongVanBan', thongBao: 'Số thứ tự "' + r.sttTrongVanBan + '" trùng với dòng ' + daStt[ks] });
+      else daStt[ks] = so;
+      if (ma) { cu = theoMa[ma] || null; if (!cu) loi.push({ dong: so, ma: 'L11', khoa: 'maNhiemVu', thongBao: 'Không có nhiệm vụ mã ' + ma }); }
+      else if (ks && theoStt[ks]) cu = theoStt[ks];
+      if (cu) daKhop[cu.maNhiemVu] = true;
+      var tuDongNguoi = _rong(r.chuyenVien);
+      if (cu && tuDongNguoi && !_rong(cu.chuyenVien)) { r.chuyenVien = cu.chuyenVien; r.emailPhuTrach = cu.emailPhuTrach || ''; tuDongNguoi = false; }
+      r.vanBanGiaoNhiemVu = maVb || '(mới)';
+      var khac = (dong || []).filter(function (x, j) { return j !== i; }).map(function (x) { return x && x.tenNhiemVu; });
+      var nc1 = {}; Object.keys(nc).forEach(function (k) { nc1[k] = nc[k]; });
+      nc1.laMoi = !cu; nc1.tenCungVanBan = i > 0 ? khac.slice(0, i) : [];
+      var kt = kiemTra(r, nc1);
+      kt.loi.forEach(function (l) { loi.push({ dong: so, ma: l.ma, khoa: l.khoa, thongBao: l.thongBao }); });
+      kt.nhac.forEach(function (l) { nhac.push({ dong: so, ma: l.ma, khoa: l.khoa, thongBao: l.thongBao }); });
+      var b = kt.banGhi;
+      if (maCtr) b.chuongTrinhLienQuan = maCtr;
+      if (tuDongNguoi && !_rong(b.chuyenVien)) ganNguoi.push({ dong: so, maNguoiDung: b.chuyenVien });
+      if (cu) {
+        var td = {};
+        COT_SUA.concat(maCtr ? ['chuongTrinhLienQuan'] : []).forEach(function (k) {
+          if (GIU_KHI_TRONG[k] && _rong(d0 && d0[k])) return;
+          if (_gtSoSanh(b[k]) !== _gtSoSanh(cu[k])) td[k] = b[k];
+        });
+        if (Object.keys(td).length) sua.push({ ma: cu.maNhiemVu, dong: so, thayDoi: td }); else giuNguyen++;
+      } else {
+        var moi = {};
+        COT_SUA.forEach(function (k) { moi[k] = b[k]; });
+        moi.emailPhuTrach = b.emailPhuTrach || '';
+        if (_rong(moi.mucDoUuTien)) moi.mucDoUuTien = 'Thường';
+        moi.nguon = 'KE_HOACH'; moi.nhapTu = 'excel'; moi.trangThai = 'CHUA_TRIEN_KHAI'; moi.trangThaiXacNhan = 'da_xac_nhan';
+        moi.vanBanGiaoNhiemVu = maVb || '';
+        if (maCtr) moi.chuongTrinhLienQuan = maCtr;
+        moi.__dong = so;
+        them.push(moi);
+      }
+    });
+    var vangMat = cuaVb.filter(function (n) { return !daKhop[n.maNhiemVu]; }).map(function (n) { return n.maNhiemVu; });
+    if (vangMat.length) nhac.push({ dong: 0, ma: 'N7', khoa: 'maNhiemVu', thongBao: vangMat.length + ' nhiệm vụ của văn bản này có trong hệ thống nhưng không có trong file (không xóa, không đổi): ' + vangMat.join(', ') });
+    return { vanBan: { moi: !maVb, maVanBan: maVb, banGhi: vb, thayDoi: thayDoiVb }, them: them, sua: sua, giuNguyen: giuNguyen, loi: loi, nhac: nhac, vangMat: vangMat, ganNguoi: ganNguoi };
+  }
+
+  function _congNgay(iso, n) { var t = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) + n * 864e5); return t.getUTCFullYear() + '-' + _dem(t.getUTCMonth() + 1) + '-' + _dem(t.getUTCDate()); }
+
+  // Việc của tôi: nhiệm vụ mình phụ trách (mã người dùng hoặc email), chưa kết thúc, không ngừng theo dõi; sắp theo hạn hiện hành.
+  function viecCuaToi(dsNhiemVu, toi, homNay, dsTrangThai) {
+    var ketThuc = {};
+    (dsTrangThai && dsTrangThai.length ? dsTrangThai : [{ maTrangThai: 'HOAN_THANH', yNghiaQuanLy: 'Kết thúc' }, { maTrangThai: 'HUY', yNghiaQuanLy: 'Kết thúc' }])
+      .forEach(function (t) { if (t.yNghiaQuanLy === 'Kết thúc') ketThuc[t.maTrangThai] = 1; });
+    var email = _chuan(toi && toi.email), het3 = _congNgay(homNay, 3);
+    var ds = (dsNhiemVu || []).filter(function (n) {
+      var cuaToi = (toi && toi.maNguoiDung && n.chuyenVien === toi.maNguoiDung) || (email && _chuan(n.emailPhuTrach) === email);
+      return cuaToi && !ketThuc[n.trangThai] && !(n.ngungTheoDoi === true || String(n.ngungTheoDoi).toUpperCase() === 'TRUE');
+    }).map(function (n) {
+      var h = hanHienHanh(n, homNay), o = {};
+      Object.keys(n).forEach(function (k) { o[k] = n[k]; });
+      o._han = h.han; o._nhanKy = h.nhanKy; o._dinhKy = h.dinhKy;
+      o._quaHan = !h.dinhKy && !!h.han && h.han < homNay;
+      o._denHan = !!h.han && h.han >= homNay && h.han <= het3;
+      return o;
+    });
+    ds.sort(function (a, b) { return (a._han || '9999') < (b._han || '9999') ? -1 : (a._han || '9999') > (b._han || '9999') ? 1 : 0; });
+    return { ds: ds, quaHan: ds.filter(function (x) { return x._quaHan; }).length, denHan3: ds.filter(function (x) { return x._denHan; }).length };
+  }
+
   return { CHU_KY: CHU_KY, chuanHoaNgay: chuanHoaNgay, hanHienHanh: hanHienHanh, tachDanhSach: tachDanhSach, nhanDonVi: nhanDonVi,
-    ganNguoiPhuTrach: ganNguoiPhuTrach, kiemTra: kiemTra };
+    ganNguoiPhuTrach: ganNguoiPhuTrach, kiemTra: kiemTra, COT_VAN_BAN: COT_VAN_BAN, COT_NHIEM_VU: COT_NHIEM_VU, TEN_COT: TEN_COT,
+    timVanBan: timVanBan, keHoachNhap: keHoachNhap, viecCuaToi: viecCuaToi };
 })();

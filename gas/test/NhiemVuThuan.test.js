@@ -118,3 +118,80 @@ test('nhiệm vụ: kiemTra — việc phát sinh chỉ cần tên, lĩnh vực,
   assert.ok(maLoi(N.kiemTra(Object.assign({}, ps, { coQuanChuTri: 'XYZ' }), nc)).includes('L3'));
   assert.ok(maLoi(N.kiemTra(Object.assign({}, ps, { thoiHanThucHien: '' }), nc)).includes('L6'));
 });
+
+// ---------- Task 2: kế hoạch nhập file, Việc của tôi ----------
+const VB = { soKyHieu: '09/KH-UBND', ngayBanHanh: '10/01/2026', trichYeu: 'Kế hoạch CCHC năm 2026', coQuanBanHanh: 'UBND xã Phước Hải', maChuongTrinh: 'KH09' };
+const dongF = (stt, o) => Object.assign({ sttTrongVanBan: stt, tenNhiemVu: 'Nhiệm vụ ' + stt, linhVucThucHien: 'CCHC', coQuanChuTri: 'PVHXH', coQuanPhoiHop: 'VP', sanPhamDauRa: 'Báo cáo', thoiHanThucHien: '2026-12-31' }, o || {});
+const vbCo = { maVanBan: 'VB-0001', soKyHieu: '09/KH-UBND', ngayBanHanh: '2026-01-10', trichYeu: 'Kế hoạch CCHC năm 2026', coQuanBanHanh: 'UBND xã Phước Hải', loaiVanBan: 'Kế hoạch' };
+const nvCo = (stt, o) => Object.assign({ maNhiemVu: 'NV-2026-000' + stt, vanBanGiaoNhiemVu: 'VB-0001', nguon: 'KE_HOACH', sttTrongVanBan: String(stt), tenNhiemVu: 'Nhiệm vụ ' + stt,
+  linhVucThucHien: 'CCHC', coQuanChuTri: 'DV03', coQuanPhoiHop: ['DV01'], sanPhamDauRa: 'Báo cáo', thoiHanThucHien: '2026-12-31', chuKyHan: '', thoiHanGoc: '', mucDoUuTien: 'Thường', noiDung: '',
+  chuyenVien: 'ND-0001', emailPhuTrach: 'qt@test.local', chuongTrinhLienQuan: 'KH09', trangThai: 'CHUA_TRIEN_KHAI', phanTram: 0 }, o || {});
+
+test('nhiệm vụ: COT_* và TEN_COT có đủ khóa; timVanBan khớp số ký hiệu (bỏ khoảng trắng, hoa thường) và năm ban hành', () => {
+  const { NhiemVuThuan: N } = taiThuan();
+  assert.deepEqual(j(N.COT_VAN_BAN), ['soKyHieu', 'ngayBanHanh', 'capBanHanh', 'coQuanBanHanh', 'trichYeu', 'loaiVanBan', 'phamViGiaiDoan', 'linkFile', 'maChuongTrinh']);
+  assert.deepEqual(j(N.COT_NHIEM_VU), ['sttTrongVanBan', 'tenNhiemVu', 'linhVucThucHien', 'coQuanChuTri', 'coQuanPhoiHop', 'sanPhamDauRa', 'thoiHanGoc', 'thoiHanThucHien', 'chuKyHan', 'mucDoUuTien', 'noiDung', 'chuyenVien', 'maNhiemVu', 'ghiChuClaude']);
+  for (const k of N.COT_VAN_BAN.concat(N.COT_NHIEM_VU)) assert.ok(N.TEN_COT[k], k);
+  assert.equal(N.timVanBan({ soKyHieu: '09 / kh-ubnd', ngayBanHanh: '2026-02-01' }, [vbCo]), 'VB-0001');
+  assert.equal(N.timVanBan({ soKyHieu: '09/KH-UBND', ngayBanHanh: '05/01/2027' }, [vbCo]), null);
+  assert.equal(N.timVanBan({ soKyHieu: '09/KH-UBND', ngayBanHanh: '' }, [vbCo]), null);
+});
+
+test('nhiệm vụ: keHoachNhap — văn bản mới, 3 dòng thêm mới đủ trường mặc định, chương trình liên quan, gán người', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const kh = j(N.keHoachNhap(VB, [dongF('1'), dongF('2'), dongF('3', { linhVucThucHien: 'CDS' })], nguCanh(T, { dsVanBan: [], dsNhiemVu: [] })));
+  assert.deepEqual(kh.loi, []);
+  assert.equal(kh.vanBan.moi, true); assert.equal(kh.vanBan.maVanBan, null);
+  assert.equal(kh.vanBan.banGhi.ngayBanHanh, '2026-01-10'); assert.equal(kh.vanBan.banGhi.loaiVanBan, 'Kế hoạch');
+  assert.equal(kh.them.length, 3); assert.deepEqual([kh.sua.length, kh.giuNguyen], [0, 0]);
+  const t = kh.them[0];
+  assert.deepEqual([t.nguon, t.nhapTu, t.trangThai, t.trangThaiXacNhan, t.chuongTrinhLienQuan, t.coQuanChuTri, t.mucDoUuTien],
+    ['KE_HOACH', 'excel', 'CHUA_TRIEN_KHAI', 'da_xac_nhan', 'KH09', 'DV03', 'Thường']);
+  assert.deepEqual(t.coQuanPhoiHop, ['DV01']); assert.equal('maNhiemVu' in t, false); assert.equal('ghiChuClaude' in t, false);
+  assert.deepEqual(kh.ganNguoi, [{ dong: 1, maNguoiDung: 'ND-0001' }, { dong: 2, maNguoiDung: 'ND-0001' }, { dong: 3, maNguoiDung: 'ND-0002' }]);
+});
+
+test('nhiệm vụ: keHoachNhap — nhập lại: sửa đúng cột, giữ nguyên, ô người phụ trách trống không xóa, cột theo dõi không đụng, vắng mặt N7', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const co = [nvCo(1), nvCo(2, { chuyenVien: 'ND-0002', trangThai: 'DANG_THUC_HIEN', phanTram: 40 }), nvCo(3), nvCo(4)];
+  const file = [dongF('1', { thoiHanThucHien: '2026-11-30' }), dongF('2', { chuyenVien: '' }), dongF('3')];
+  const kh = j(N.keHoachNhap(VB, file, nguCanh(T, { dsVanBan: [vbCo], dsNhiemVu: co, laMoi: undefined })));
+  assert.deepEqual(kh.loi, []);
+  assert.equal(kh.vanBan.moi, false); assert.equal(kh.vanBan.maVanBan, 'VB-0001');
+  assert.deepEqual(kh.sua, [{ ma: 'NV-2026-0001', dong: 1, thayDoi: { thoiHanThucHien: '2026-11-30' } }]);
+  assert.equal(kh.giuNguyen, 2); assert.equal(kh.them.length, 0);
+  assert.deepEqual(kh.vangMat, ['NV-2026-0004']);
+  assert.ok(kh.nhac.some((n) => n.ma === 'N7' && n.dong === 0), JSON.stringify(kh.nhac));
+});
+
+test('nhiệm vụ: keHoachNhap — lỗi L8 (thiếu/trùng STT), L9 (văn bản), L11 (mã lạ); nhắc N4 trùng tên; lỗi mang đúng dòng', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan, nc = nguCanh(T, { dsVanBan: [], dsNhiemVu: [] });
+  const kh = j(N.keHoachNhap(VB, [dongF('5'), dongF('5'), dongF(''), dongF('7', { maNhiemVu: 'NV-2026-9999' })], nc));
+  const l = kh.loi.map((x) => x.ma + '@' + x.dong);
+  assert.ok(l.includes('L8@2') && l.includes('L8@3') && l.includes('L11@4'), JSON.stringify(kh.loi));
+  assert.ok(!l.includes('L8@1'));
+  const khVb = j(N.keHoachNhap(Object.assign({}, VB, { ngayBanHanh: '' }), [dongF('1')], nc));
+  assert.ok(khVb.loi.some((x) => x.ma === 'L9' && x.dong === 0), JSON.stringify(khVb.loi));
+  assert.ok(j(N.keHoachNhap(Object.assign({}, VB, { maChuongTrinh: 'KH99' }), [dongF('1')], nc)).loi.some((x) => x.ma === 'L9' && x.dong === 0));
+  const trung = j(N.keHoachNhap(VB, [dongF('1', { tenNhiemVu: 'A' }), dongF('2', { tenNhiemVu: 'a ' })], nc));
+  assert.ok(trung.nhac.some((x) => x.ma === 'N4' && x.dong === 2), JSON.stringify(trung.nhac));
+  const l12 = j(N.keHoachNhap(VB, [dongF('1'), dongF('2', { linhVucThucHien: 'CDS' })], nguCanh(T, { dsVanBan: [], dsNhiemVu: [], gioiHanLinhVuc: ['CDS'] })));
+  assert.deepEqual(l12.loi.map((x) => x.ma + '@' + x.dong), ['L12@1']);
+});
+
+test('nhiệm vụ: viecCuaToi — của mình, chưa kết thúc, sắp theo hạn; đếm quá hạn và đến hạn 3 ngày (gồm định kỳ)', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan, tt = T.DuLieuGieo.BANG.DM_TrangThai;
+  const ds = [
+    nvCo(1, { thoiHanThucHien: '2026-12-20' }),                     // quá hạn
+    nvCo(2, { thoiHanThucHien: '2026-12-31' }),                     // còn 2 ngày
+    nvCo(3, { thoiHanThucHien: '2030-12-31', chuKyHan: 'Quý' }),    // định kỳ: hạn 31/12
+    nvCo(4, { thoiHanThucHien: '2026-12-01', trangThai: 'HOAN_THANH' }),
+    nvCo(5, { chuyenVien: 'ND-0002', emailPhuTrach: 'cv@test.local' }),
+    nvCo(6, { thoiHanThucHien: '2026-12-01', ngungTheoDoi: true }),
+    nvCo(7, { chuyenVien: '', emailPhuTrach: 'QT@test.local', thoiHanThucHien: '2027-02-01' })
+  ];
+  const kq = j(N.viecCuaToi(ds, { maNguoiDung: 'ND-0001', email: 'qt@test.local' }, '2026-12-29', tt));
+  assert.deepEqual(kq.ds.map((x) => x.maNhiemVu), ['NV-2026-0001', 'NV-2026-0002', 'NV-2026-0003', 'NV-2026-0007']);
+  assert.deepEqual([kq.quaHan, kq.denHan3], [1, 2]);
+  assert.equal(kq.ds[0]._quaHan, true); assert.equal(kq.ds[2]._nhanKy, 'Quý IV/2026'); assert.equal(kq.ds[2]._quaHan, false);
+});
