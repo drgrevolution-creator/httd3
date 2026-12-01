@@ -3,6 +3,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -169,6 +170,25 @@ export function khoiDong({ cong = 0 } = {}) {
       return tomTat;
     }
   };
+  // Handler nhiệm vụ: chạy CHÍNH gas/ketnoi/NhiemVuGas.gs trong một ngữ cảnh riêng, KhoDuLieu giả trỏ vào kho bộ nhớ,
+  // để giao diện được thử với đúng nghiệp vụ của bản triển khai (không chép lại logic).
+  const khoGia = {
+    _loi: (ma, thongBao, chiTiet) => { const e = new Error(thongBao); e.ma = ma; e.thongBao = thongBao; if (chiTiet) e.chiTiet = chiTiet; return e; },
+    khoa: (fn) => fn(),
+    bayGioIso: gio,
+    docBang: (bang) => kho[bang].filter((r) => r.tinhTrang !== 'Xóa mềm'),
+    timDong: (bang, ma) => kho[bang].find((r) => String(r[SoDo.khoaChinh(bang)]) === String(ma)) || null,
+    themDong: (bang, r, p, canCu) => them(bang, { ...r }, p, canCu),
+    capNhatDong: (bang, ma, td, p, canCu) => sua(bang, ma, { ...td }, p, canCu),
+    ghiLo: (bang, lo, p, canCu) => {
+      const maThem = (lo.them || []).map((r) => them(bang, { ...r }, p, canCu)[SoDo.khoaChinh(bang)]);
+      for (const s of lo.sua || []) sua(bang, s.ma, { ...s.thayDoi }, p, canCu);
+      return { soThem: maThem.length, soSua: (lo.sua || []).length, maThem };
+    }
+  };
+  const nvCtx = vm.createContext({ KhoDuLieu: khoGia, NhiemVuThuan: T.NhiemVuThuan, SoDo });
+  vm.runInContext(fs.readFileSync(path.join(WEB, '..', 'gas', 'ketnoi', 'NhiemVuGas.gs'), 'utf8'), nvCtx, { filename: 'NhiemVuGas.gs' });
+  Object.assign(handlers, nvCtx.NhiemVuGas.HANDLERS);
   const NAM_TRUONG = ['khaiNiemPhuongPhapTinh', 'phanToChuYeu', 'kyCongBo', 'nguonSoLieu', 'coQuanChuTriThuThap', 'coQuanPhoiHopThuThap'];
   const layPhien = (ma) => (ma === 'het' ? { hetHanLuc: '2020-01-01T00:00:00+07:00', trangThaiPhien: 'hoatDong', vaiTro: [] } : phien[ma] || null);
 

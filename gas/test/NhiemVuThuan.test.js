@@ -195,3 +195,10 @@ test('nhiệm vụ: viecCuaToi — của mình, chưa kết thúc, sắp theo h�
   assert.deepEqual([kq.quaHan, kq.denHan3], [1, 2]);
   assert.equal(kq.ds[0]._quaHan, true); assert.equal(kq.ds[2]._nhanKy, 'Quý IV/2026'); assert.equal(kq.ds[2]._quaHan, false);
 });
+
+test('nhiệm vụ: bản chép cho trình duyệt (web/js/thuan/NhiemVuThuan.js) giống hệt bản Apps Script — chạy npm run dong-bo-thuan sau khi sửa', () => {
+  const fs = require('node:fs'), path = require('node:path'), goc = path.join(__dirname, '..', '..');
+  const a = fs.readFileSync(path.join(goc, 'gas', 'thuan', 'NhiemVuThuan.gs'), 'utf8');
+  const b = fs.existsSync(path.join(goc, 'web', 'js', 'thuan', 'NhiemVuThuan.js')) ? fs.readFileSync(path.join(goc, 'web', 'js', 'thuan', 'NhiemVuThuan.js'), 'utf8') : '';
+  assert.ok(a === b, 'bản chép khác bản gốc');
+});
