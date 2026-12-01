@@ -5,18 +5,22 @@ HTTD3.app = (function () {
   var trangThai = { nguoiDung: null, vaiTro: [], soDoDanhMuc: [], cauHinh: {}, daKhoiDong: false };
   var TUYEN = {
     '#/hom-nay': { ten: 'Hôm nay', bieuTuong: '🏠', vaiTro: ['*'], ve: veHomNay },
+    '#/viec-cua-toi': { ten: 'Việc của tôi', bieuTuong: '✅', vaiTro: ['QUANTRI', 'CHUYENVIEN'], ve: function (goc) { return HTTD3.viecCuaToi.ve(goc, trangThai); } },
     '#/nhiem-vu': { ten: 'Nhiệm vụ', bieuTuong: '📋', vaiTro: ['*'], ve: function (goc) { return HTTD3.nhiemVu.ve(goc, trangThai); } },
     '#/chi-tieu': { ten: 'Chỉ tiêu', bieuTuong: '📊', vaiTro: ['*'], ve: function (goc) { return HTTD3.chiTieu.ve(goc, trangThai); } },
     '#/danh-muc': { ten: 'Danh mục', bieuTuong: '📚', vaiTro: ['QUANTRI'], ve: function (goc) { return HTTD3.danhMuc ? HTTD3.danhMuc.ve(goc, trangThai) : veDangXay(goc, 'Danh mục'); } },
     '#/nhat-ky': { ten: 'Nhật ký', bieuTuong: '🧾', vaiTro: ['QUANTRI', 'KIEMDUYET'], ve: function (goc) { return HTTD3.danhMuc && HTTD3.danhMuc.veNhatKy ? HTTD3.danhMuc.veNhatKy(goc, trangThai) : veDangXay(goc, 'Nhật ký'); } },
     '#/quan-tri': { ten: 'Quản trị', tenKhac: 'Tài khoản', bieuTuong: '⚙️', vaiTro: ['*'], ve: function (goc) { return HTTD3.quanTri.ve(goc, trangThai); } },
     // Không hiện trên thanh điều hướng: mở từ màn Bộ chỉ tiêu (nút "Nhập từ file", "Ghép theo bảng") hoặc gõ đường dẫn.
+    '#/nhiem-vu/nhap': { ten: 'Nhập nhiệm vụ', bieuTuong: '📥', vaiTro: ['QUANTRI', 'CHUYENVIEN'], anMenu: true, ve: function (goc) { return HTTD3.nhapNhiemVu.ve(goc, trangThai); } },
     '#/chi-tieu/nhap': { ten: 'Nhập bộ chỉ tiêu', bieuTuong: '📥', vaiTro: ['QUANTRI'], anMenu: true, ve: function (goc) { return HTTD3.nhapChiTieu.ve(goc, trangThai); } },
     '#/chi-tieu/ghep-bang': { ten: 'Ghép theo bảng', bieuTuong: '🔗', vaiTro: ['QUANTRI'], anMenu: true, ve: function (goc) { return HTTD3.ghepBang.ve(goc, trangThai); } }
   };
 
   function coQuyen(t) { return t.vaiTro[0] === '*' || t.vaiTro.some(function (v) { return trangThai.vaiTro.indexOf(v) >= 0; }); }
   function laQT() { return trangThai.vaiTro.indexOf('QUANTRI') >= 0; }
+  // Màn mặc định khi vào không kèm đường dẫn màn: chuyên viên vào "Việc của tôi", người khác vào "Hôm nay".
+  function manMacDinh() { return trangThai.vaiTro.indexOf('CHUYENVIEN') >= 0 ? '#/viec-cua-toi' : '#/hom-nay'; }
 
   function veDangXay(goc, ten) { goc.innerHTML = ''; goc.appendChild(el('div', { class: 'rong' }, [el('div', { class: 'bieu-tuong', text: '🚧' }), el('p', { text: ten + ' đang được xây dựng ở tác vụ kế tiếp.' })])); }
 
@@ -56,8 +60,8 @@ HTTD3.app = (function () {
     var goc = document.getElementById('noi-dung');
     if (!api.layPhien()) { document.getElementById('dieu-huong').hidden = true; HTTD3.dangNhap.veManDangNhap(goc, { khiThanhCong: khoiDong }); return; }
     if (!trangThai.daKhoiDong) { khoiDong(); return; }
-    var h = location.hash || '#/hom-nay', t = TUYEN[h];
-    if (!t || !coQuyen(t)) { location.hash = '#/hom-nay'; return; }
+    var h = location.hash || manMacDinh(), t = TUYEN[h];
+    if (!t || !coQuyen(t)) { location.hash = manMacDinh(); return; }
     veDieuHuong(); ui.dongTamTruot();
     t.ve(goc);
     window.scrollTo(0, 0);
@@ -72,7 +76,7 @@ HTTD3.app = (function () {
       api.luuNguoiDung(d.nguoiDung);
       var conMatKhauTam = (kqDangNhap && kqDangNhap.batBuocDoiMatKhau) || (d.phien && d.phien.batBuocDoiMatKhau);
       if (conMatKhauTam) { if (trangThai.nguoiDung) trangThai.nguoiDung.batBuocDoiMatKhau = true; ui.thongBao('Bạn đang dùng mật khẩu tạm, hãy đổi mật khẩu', 'thuong'); location.hash = '#/quan-tri'; }
-      else if (!location.hash || location.hash === '#/') location.hash = '#/hom-nay';
+      else if (!location.hash || location.hash === '#/') location.hash = manMacDinh();
       dinhTuyen();
     }).catch(function (e) {
       if (e.ma === 'PHIEN_HET_HAN' || e.ma === 'KHONG_CO_QUYEN') { api.luuPhien(''); trangThai.daKhoiDong = false; dinhTuyen(); return; }
@@ -83,7 +87,7 @@ HTTD3.app = (function () {
   function dangXuat() {
     api.goiApi('xacThuc.dangXuat', {}, { khongThuLai: true }).catch(function () { /* phiên có thể đã hết */ }).then(function () {
       api.luuPhien(''); api.luuNguoiDung(null); trangThai = { nguoiDung: null, vaiTro: [], soDoDanhMuc: [], cauHinh: {}, daKhoiDong: false };
-      location.hash = '#/hom-nay'; dinhTuyen();
+      location.hash = ''; dinhTuyen();
     });
   }
 

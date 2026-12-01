@@ -36,7 +36,8 @@ test('thẻ Google qua callback giả: hợp lệ và chưa được cấp tài 
     await page.evaluate(() => window.__httd3.xuLyTheGoogle({ credential: 'TOKEN_LA' }));
     await page.waitForFunction(() => /chưa được cấp tài khoản/.test(document.querySelector('[data-test="thong-bao"]')?.textContent || ''));
     await page.evaluate(() => window.__httd3.xuLyTheGoogle({ credential: 'TOKEN_OK' }));
-    await page.waitForSelector('[data-test="man-hom-nay"]');
+    // Vào trang không kèm đường dẫn màn: tài khoản có vai trò CHUYENVIEN vào thẳng "Việc của tôi" (thiết kế 2a, mục 7.6).
+    await page.waitForSelector('[data-test="man-viec-cua-toi"]');
   } finally { await dong(); }
 });
 

@@ -6,7 +6,7 @@ HTTD3.nhiemVu = (function () {
   var ui = HTTD3.ui, api = HTTD3.api, el = ui.el;
   var LOAI_NGUON = [['van_ban', 'Văn bản'], ['chi_dao', 'Chỉ đạo'], ['hop', 'Họp'], ['tu_phat_sinh', 'Tự phát sinh']];
   var KIEU_KET_THUC = [['HOAN_THANH', 'Hoàn thành'], ['HUY', 'Hủy'], ['NGUNG', 'Ngừng theo dõi']];
-  var _d = null, _goc = null;
+  var _d = null, _goc = null, _moSau = null;
   var _loc = { keHoach: '', linhVuc: '', donVi: '', nguoi: '', han: '', tim: '' };
 
   function NV() { return window.NhiemVuThuan; }
@@ -102,6 +102,7 @@ HTTD3.nhiemVu = (function () {
     if (!_goc) return Promise.resolve();
     return api.goiApi('nhiemVu.doc', {}).then(function (kq) {
       _d = kq; veToanBo();
+      if (_moSau) { var ma = _moSau; _moSau = null; moChiTiet(ma); }
     }).catch(function (e) {
       var vung = _goc.querySelector('.vung-nhiem-vu'); if (!vung) return;
       vung.innerHTML = ''; vung.appendChild(el('p', { class: 'loi', text: e.message }));
@@ -418,5 +419,8 @@ HTTD3.nhiemVu = (function () {
     }
   }
 
-  return { ve: ve, lamMoi: lamMoi };
+  // Mở tấm chi tiết của nhiệm vụ `ma` ngay khi màn Nhiệm vụ tải xong (dùng từ màn Việc của tôi).
+  function moKhiVao(ma) { _moSau = ma; }
+
+  return { ve: ve, lamMoi: lamMoi, moKhiVao: moKhiVao };
 })();
