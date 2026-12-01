@@ -25,7 +25,14 @@ var PhanQuyen = (function () {
     'chiTieu.chiTiet': ['@'],
     'chiTieu.nhap': ['QUANTRI'],
     'chiTieu.ghep': ['QUANTRI'],
-    'chiTieu.ghepBang': ['QUANTRI']
+    'chiTieu.ghepBang': ['QUANTRI'],
+    // Giai đoạn 2a: nhiệm vụ (chuyên viên chỉ thao tác trong lĩnh vực phụ trách — kiểm ở NhiemVuGas)
+    'nhiemVu.doc': ['@'],
+    'nhiemVu.luu': ['QUANTRI', 'CHUYENVIEN'],
+    'nhiemVu.nhap': ['QUANTRI', 'CHUYENVIEN'],
+    'nhiemVu.capNhatTienDo': ['QUANTRI', 'CHUYENVIEN'],
+    'nhiemVu.ketThuc': ['QUANTRI', 'CHUYENVIEN'],
+    'nhiemVu.moLai': ['QUANTRI', 'CHUYENVIEN']
   };
 
   // Action có trong bảng không.

@@ -4,7 +4,7 @@
  * Thứ tự: dữ liệu hợp lệ → action tồn tại → phiên (nếu cần) → quyền → gọi handler trong try/catch.
  */
 var DieuPhoi = (function () {
-  function _loi(ma, thongBao) { return { ok: false, loi: { ma: ma, thongBao: thongBao } }; }
+  function _loi(ma, thongBao, chiTiet) { var l = { ma: ma, thongBao: thongBao }; if (chiTiet) l.chiTiet = chiTiet; return { ok: false, loi: l }; }
   // Khi còn dùng mật khẩu tạm, chỉ cho phép các action này.
   var CHO_PHEP_KHI_MAT_KHAU_TAM = ['xacThuc.doiMatKhau', 'xacThuc.dangXuat', 'heThong.khoiDong', 'heThong.sucKhoe'];
 
@@ -25,7 +25,7 @@ var DieuPhoi = (function () {
       var kq = handler(yeuCau.duLieu || {}, phien);
       return { ok: true, duLieu: kq === undefined ? null : kq };
     } catch (e) {
-      if (e && e.ma) return _loi(e.ma, e.thongBao || (e.message || '').replace(/^[A-Z_]+:\s*/, ''));
+      if (e && e.ma) return _loi(e.ma, e.thongBao || (e.message || '').replace(/^[A-Z_]+:\s*/, ''), e.chiTiet);
       console.error('[' + action + '] ' + ((e && e.stack) || e));   // để chẩn đoán trên Execution log
       return _loi('LOI_HE_THONG', 'Hệ thống gặp lỗi khi xử lý ' + action + '. Vui lòng thử lại hoặc báo quản trị.');
     }

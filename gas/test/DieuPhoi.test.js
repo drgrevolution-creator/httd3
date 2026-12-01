@@ -74,11 +74,26 @@ test('phiên còn mật khẩu tạm chỉ được đổi mật khẩu, đăng 
 
 test('1b: bốn action chiTieu.* có trong bảng quyền đúng vai trò', () => {
   const { PhanQuyen } = taiThuan();
-  for (const a of ['chiTieu.doc', 'chiTieu.chiTiet']) {
+  for (const a of ['chiTieu.doc', 'chiTieu.chiTiet', 'nhiemVu.doc']) {
     assert.ok(PhanQuyen.tonTai(a), a); assert.ok(PhanQuyen.duocPhep(['DONVI'], a), a); assert.equal(PhanQuyen.canPhien(a), true);
+  }
+  for (const a of ['nhiemVu.luu', 'nhiemVu.nhap', 'nhiemVu.capNhatTienDo', 'nhiemVu.ketThuc', 'nhiemVu.moLai']) {
+    assert.ok(PhanQuyen.tonTai(a), a);
+    for (const v of ['QUANTRI', 'CHUYENVIEN']) assert.ok(PhanQuyen.duocPhep([v], a), a + ' ' + v);
+    for (const v of ['DONVI', 'KIEMDUYET', 'LANHDAO']) assert.ok(!PhanQuyen.duocPhep([v], a), a + ' ' + v);
   }
   for (const a of ['chiTieu.nhap', 'chiTieu.ghep', 'chiTieu.ghepBang']) {
     assert.ok(PhanQuyen.tonTai(a), a); assert.ok(PhanQuyen.duocPhep(['QUANTRI'], a), a);
     for (const v of ['CHUYENVIEN', 'DONVI', 'KIEMDUYET']) assert.ok(!PhanQuyen.duocPhep([v], a), a + ' ' + v);
   }
+});
+
+test('2a: lỗi có chiTiet (danh sách lỗi theo trường/dòng) được chuyển tiếp về giao diện', () => {
+  const { DieuPhoi } = taiThuan();
+  const nc = { layPhien: () => ({ vaiTro: ['QUANTRI'], hetHanLuc: '2099-01-01T00:00:00+07:00', trangThaiPhien: 'hoatDong' }), bayGioIso: '2026-12-01T08:00:00+07:00',
+    handlers: { 'nhiemVu.luu': () => { const e = new Error('DU_LIEU_KHONG_HOP_LE: x'); e.ma = 'DU_LIEU_KHONG_HOP_LE'; e.thongBao = 'x'; e.chiTiet = [{ ma: 'L3', khoa: 'coQuanChuTri' }]; throw e; } } };
+  const r = DieuPhoi.xuLy({ action: 'nhiemVu.luu', phien: 'p', duLieu: {} }, nc);
+  assert.equal(r.ok, false); assert.equal(r.loi.ma, 'DU_LIEU_KHONG_HOP_LE'); assert.equal(r.loi.chiTiet[0].ma, 'L3');
+  const r2 = DieuPhoi.xuLy({ action: 'nhiemVu.doc', phien: 'p', duLieu: {} }, Object.assign({}, nc, { handlers: { 'nhiemVu.doc': () => { const e = new Error('KHONG_CO_QUYEN: y'); e.ma = 'KHONG_CO_QUYEN'; throw e; } } }));
+  assert.equal('chiTiet' in r2.loi, false, 'không có chiTiet thì không thêm khóa');
 });

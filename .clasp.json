@@ -20,6 +20,7 @@
     "ketnoi/XacThuc.gs",
     "ketnoi/DanhMucGas.gs",
     "ketnoi/ChiTieuGas.gs",
+    "ketnoi/NhiemVuGas.gs",
     "ketnoi/LichDem.gs",
     "ketnoi/ThietLap.gs",
     "Main.gs"

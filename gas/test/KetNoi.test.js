@@ -488,3 +488,102 @@ test('2a: ghiLo cấp loạt mã NV-<năm>-xxxx trong một khóa; themDong ti�
   const d = ctx.KhoDuLieu.themDong('NhiemVu', nvLo('D'), null, 'thử');
   assert.equal(d.maNhiemVu, 'NV-' + nam + '-0004');
 });
+
+// ---------- Giai đoạn 2a: API nhiệm vụ ----------
+const VB09 = { soKyHieu: '09/KH-UBND', ngayBanHanh: '10/01/2026', trichYeu: 'Kế hoạch CCHC năm 2026', maChuongTrinh: 'KH09' };
+const dongNV = (stt, o) => Object.assign({ sttTrongVanBan: stt, tenNhiemVu: 'Nhiệm vụ ' + stt, linhVucThucHien: 'CCHC', coQuanChuTri: 'PVHXH', coQuanPhoiHop: 'VP', sanPhamDauRa: 'Báo cáo', thoiHanThucHien: '2026-12-31' }, o || {});
+const nhapNV = (ctx, phien, dong, cheDo, canCu, vanBan) => goi(ctx, { phien, action: 'nhiemVu.nhap', duLieu: { vanBan: vanBan || VB09, dong, cheDo, canCu } });
+function taiKhoan(ctx, phien, ten, o) {
+  const t = goi(ctx, { phien, action: 'nguoiDung.them', duLieu: { banGhi: Object.assign({ tenDangNhap: ten, hoTen: ten }, o) } });
+  assert.equal(t.ok, true, JSON.stringify(t));
+  const p = dangNhap(ctx, ten, t.duLieu.matKhauTam).maPhien;
+  assert.equal(goi(ctx, { phien: p, action: 'xacThuc.doiMatKhau', duLieu: { matKhauCu: t.duLieu.matKhauTam, matKhauMoi: 'Moi12345' } }).ok, true);
+  return p;
+}
+
+test('2a: nhiemVu.nhap — xem trước không ghi; ghi tạo văn bản và 3 nhiệm vụ, nhật ký có căn cứ; nhập lại giữ tiến độ đã cập nhật', () => {
+  const { ctx, phien } = quanTri(), nam = new Date().getFullYear();
+  const xt = nhapNV(ctx, phien, [dongNV('1'), dongNV('2'), dongNV('3')], 'xemTruoc');
+  assert.equal(xt.ok, true, JSON.stringify(xt));
+  assert.equal(xt.duLieu.kiemTra.hopLe, true); assert.deepEqual(xt.duLieu.keHoach, { soThem: 3, soSua: 0, giuNguyen: 0 });
+  assert.equal(xt.duLieu.vanBan.moi, true); assert.equal(docMoi(ctx, 'NhiemVu').length, 0);
+  const g = nhapNV(ctx, phien, [dongNV('1'), dongNV('2'), dongNV('3')], 'ghi');
+  assert.equal(g.ok, true, JSON.stringify(g));
+  assert.equal(g.duLieu.soThem, 3); assert.match(g.duLieu.maVanBan, /^VB-\d{4}$/);
+  const ds = docMoi(ctx, 'NhiemVu');
+  assert.deepEqual([...ds.map((r) => r.maNhiemVu)], [1, 2, 3].map((i) => 'NV-' + nam + '-000' + i));
+  assert.equal(ds[0].vanBanGiaoNhiemVu, g.duLieu.maVanBan); assert.equal(ds[0].chuongTrinhLienQuan, 'KH09'); assert.equal(ds[0].coQuanChuTri, 'DV03');
+  assert.equal(ds[0].chuyenVien, 'ND-0001'); assert.equal(ds[0].nhapTu, 'excel'); assert.equal(ds[0].trangThai, 'CHUA_TRIEN_KHAI');
+  assert.equal(docMoi(ctx, 'DM_VanBan').length, 1);
+  assert.equal(docMoi(ctx, 'NhatKy').filter((n) => n.bang === 'NhiemVu' && n.hanhDong === 'THEM' && n.canCu === 'Nhập kế hoạch 09/KH-UBND').length, 3);
+  const ma1 = 'NV-' + nam + '-0001';
+  const cn = goi(ctx, { phien, action: 'nhiemVu.capNhatTienDo', duLieu: { maNhiemVu: ma1, trangThai: 'DANG_THUC_HIEN', phanTram: 40, ketQua: 'Đã rà soát 10 thủ tục' } });
+  assert.equal(cn.ok, true, JSON.stringify(cn));
+  const lai = nhapNV(ctx, phien, [dongNV('1'), dongNV('2', { thoiHanThucHien: '2026-11-30' }), dongNV('3')], 'ghi');
+  assert.deepEqual([lai.duLieu.soThem, lai.duLieu.soSua, lai.duLieu.giuNguyen], [0, 1, 2]);
+  ctx.KhoDuLieu._xoaCache('NhiemVu');
+  const r1 = ctx.KhoDuLieu.timDong('NhiemVu', ma1);
+  assert.equal(r1.trangThai, 'DANG_THUC_HIEN'); assert.equal(Number(r1.phanTram), 40); assert.equal(r1.ketQua, 'Đã rà soát 10 thủ tục');
+  assert.equal(docMoi(ctx, 'DM_VanBan').length, 1, 'nhập lại dùng lại văn bản');
+  const loi = nhapNV(ctx, phien, [dongNV('4', { coQuanChuTri: 'XYZ' })], 'ghi');
+  assert.equal(loi.ok, false); assert.equal(loi.loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+  assert.equal(docMoi(ctx, 'NhiemVu').length, 3, 'lô lỗi không ghi');
+});
+
+test('2a: nhiemVu.luu, ketThuc, moLai — việc phát sinh ba trường; nhiệm vụ kế hoạch thiếu chủ trì lỗi L3; kết thúc cần lý do', () => {
+  const { ctx, phien } = quanTri();
+  const ps = goi(ctx, { phien, action: 'nhiemVu.luu', duLieu: { banGhi: { nguon: 'THUONG_XUYEN', tenNhiemVu: 'Góp ý dự thảo', linhVucThucHien: 'CDS', thoiHanThucHien: '2026-12-10' } } });
+  assert.equal(ps.ok, true, JSON.stringify(ps));
+  const ma = ps.duLieu.nhiemVu.maNhiemVu;
+  assert.equal(ps.duLieu.nhiemVu.nhapTu, 'tay'); assert.equal(ps.duLieu.nhiemVu.chuyenVien, 'ND-0001');
+  assert.ok(docMoi(ctx, 'NhatKy').some((n) => n.bang === 'NhiemVu' && n.ma === ma && n.hanhDong === 'THEM'));
+  const kh = goi(ctx, { phien, action: 'nhiemVu.luu', duLieu: { banGhi: { nguon: 'KE_HOACH', tenNhiemVu: 'X', linhVucThucHien: 'CCHC', thoiHanThucHien: '2026-12-10', vanBanGiaoNhiemVu: 'VB-0001' } } });
+  assert.equal(kh.ok, false); assert.equal(kh.loi.ma, 'DU_LIEU_KHONG_HOP_LE'); assert.ok(kh.loi.chiTiet.some((l) => l.ma === 'L3'), JSON.stringify(kh.loi));
+  const sua = goi(ctx, { phien, action: 'nhiemVu.luu', duLieu: { maNhiemVu: ma, banGhi: { tenNhiemVu: 'Góp ý dự thảo luật' } } });
+  assert.equal(sua.ok, true, JSON.stringify(sua)); assert.equal(sua.duLieu.nhiemVu.tenNhiemVu, 'Góp ý dự thảo luật');
+  assert.equal(goi(ctx, { phien, action: 'nhiemVu.ketThuc', duLieu: { maNhiemVu: ma, kieu: 'HOAN_THANH', lyDo: ' ' } }).loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+  const kt = goi(ctx, { phien, action: 'nhiemVu.ketThuc', duLieu: { maNhiemVu: ma, kieu: 'HOAN_THANH', lyDo: 'Đã gửi văn bản góp ý' } });
+  assert.equal(kt.ok, true, JSON.stringify(kt));
+  assert.deepEqual([kt.duLieu.nhiemVu.trangThai, Number(kt.duLieu.nhiemVu.phanTram), kt.duLieu.nhiemVu.lyDoKetThuc], ['HOAN_THANH', 100, 'Đã gửi văn bản góp ý']);
+  assert.ok(kt.duLieu.nhiemVu.hoanThanhLuc);
+  assert.equal(goi(ctx, { phien, action: 'nhiemVu.capNhatTienDo', duLieu: { maNhiemVu: ma, trangThai: 'HUY' } }).loi.ma, 'DU_LIEU_KHONG_HOP_LE', 'trạng thái kết thúc chỉ qua nút Kết thúc');
+  const ml = goi(ctx, { phien, action: 'nhiemVu.moLai', duLieu: { maNhiemVu: ma, lyDo: 'Kết thúc nhầm' } });
+  assert.equal(ml.ok, true); assert.equal(ml.duLieu.nhiemVu.trangThai, 'DANG_THUC_HIEN');
+  const ng = goi(ctx, { phien, action: 'nhiemVu.ketThuc', duLieu: { maNhiemVu: ma, kieu: 'NGUNG', lyDo: 'Không còn theo dõi' } });
+  assert.equal(ng.duLieu.nhiemVu.ngungTheoDoi, true); assert.equal(ng.duLieu.nhiemVu.trangThai, 'DANG_THUC_HIEN');
+});
+
+test('2a: chuyên viên giới hạn theo lĩnh vực; DONVI chỉ thấy nhiệm vụ đơn vị mình; danh mục người không lộ cột ẩn', () => {
+  const { ctx, phien } = quanTri();
+  assert.equal(nhapNV(ctx, phien, [dongNV('1'), dongNV('2', { linhVucThucHien: 'CDS', coQuanChuTri: 'PKT', coQuanPhoiHop: '' })], 'ghi').ok, true);
+  const pCV = taiKhoan(ctx, phien, 'cvcds', { vaiTro: ['CHUYENVIEN'], linhVucPhuTrach: ['CDS'] });
+  const ds = docMoi(ctx, 'NhiemVu'), maCCHC = ds.find((r) => r.linhVucThucHien === 'CCHC').maNhiemVu;
+  assert.equal(goi(ctx, { phien: pCV, action: 'nhiemVu.luu', duLieu: { maNhiemVu: maCCHC, banGhi: { tenNhiemVu: 'đổi' } } }).loi.ma, 'KHONG_CO_QUYEN');
+  assert.equal(goi(ctx, { phien: pCV, action: 'nhiemVu.luu', duLieu: { banGhi: { nguon: 'THUONG_XUYEN', tenNhiemVu: 'A', linhVucThucHien: 'CCHC', thoiHanThucHien: '2026-12-10' } } }).loi.ma, 'KHONG_CO_QUYEN');
+  assert.equal(goi(ctx, { phien: pCV, action: 'nhiemVu.ketThuc', duLieu: { maNhiemVu: maCCHC, kieu: 'HUY', lyDo: 'x' } }).loi.ma, 'KHONG_CO_QUYEN');
+  const xt = nhapNV(ctx, pCV, [dongNV('1'), dongNV('5', { linhVucThucHien: 'CDS' })], 'xemTruoc', '', { soKyHieu: '10/KH-UBND', ngayBanHanh: '2026-02-01', trichYeu: 'KH khác' });
+  assert.deepEqual(xt.duLieu.kiemTra.loi.map((l) => l.ma + '@' + l.dong), ['L12@1']);
+  const doc = goi(ctx, { phien: pCV, action: 'nhiemVu.doc', duLieu: {} });
+  assert.deepEqual([...doc.duLieu.toi.gioiHanLinhVuc], ['CDS']); assert.equal(doc.duLieu.nhiemVu.length, 2);
+  assert.ok(doc.duLieu.danhMuc.nguoiPhuTrach.length >= 2); assert.ok(doc.duLieu.danhMuc.nguoiPhuTrach.every((u) => !('matKhauBam' in u) && !('muoi' in u)));
+  const pDV = taiKhoan(ctx, phien, 'dvpkt', { vaiTro: ['DONVI'], danhSachDonVi: ['DV02'] });
+  const dv = goi(ctx, { phien: pDV, action: 'nhiemVu.doc', duLieu: {} });
+  assert.equal(dv.ok, true, JSON.stringify(dv)); assert.deepEqual([...dv.duLieu.nhiemVu.map((r) => r.coQuanChuTri)], ['DV02']);
+  assert.equal(goi(ctx, { phien: pDV, action: 'nhiemVu.nhap', duLieu: { vanBan: VB09, dong: [dongNV('1')], cheDo: 'xemTruoc' } }).loi.ma, 'KHONG_CO_QUYEN');
+  assert.equal(goi(ctx, { phien: pDV, action: 'nhiemVu.luu', duLieu: { banGhi: {} } }).loi.ma, 'KHONG_CO_QUYEN');
+});
+
+test('2a: bảng NhiemVu kiểu cũ đã có dòng → thiết lập lại chèn 3 cột mới, dữ liệu giữ nguyên', () => {
+  const { ctx } = quanTri();
+  const sh = ctx.KhoDuLieu._sheet('NhiemVu'), cot = ctx.SoDo.BANG.NhiemVu.cot;
+  const cu = cot.filter((c) => !['sttTrongVanBan', 'chuKyHan', 'lyDoKetThuc'].includes(c.khoa));
+  const gio = '2026-11-20T08:00:00+07:00';
+  const gt = { maNhiemVu: 'NV-2026-0001', tenNhiemVu: 'Nhiệm vụ cũ', nguon: 'KE_HOACH', linhVucThucHien: 'CCHC', taoLuc: gio, taoBoi: 'qt@gmail.com', capNhatLuc: gio, capNhatBoi: 'qt@gmail.com', tinhTrang: 'Hoạt động' };
+  sh.rows = [cu.map((c) => c.khoa), cu.map((c) => c.ten), cu.map((c) => gt[c.khoa] ?? '')];
+  const bc = ctx.ThietLap.thietLapLanDau({ emailQuanTri: 'qt@gmail.com', hoTenQuanTri: 'QT' });
+  assert.ok(bc.some((s) => /NhiemVu/.test(s) && /bổ sung 3 cột/i.test(s)), bc.join('\n'));
+  assert.deepEqual(sh.rows[0].slice(0, cot.length), cot.map((c) => c.khoa));
+  ctx.KhoDuLieu._xoaCache('NhiemVu');
+  const r = ctx.KhoDuLieu.timDong('NhiemVu', 'NV-2026-0001');
+  assert.equal(r.tenNhiemVu, 'Nhiệm vụ cũ'); assert.equal(r.taoLuc, gio); assert.equal(r.chuKyHan, '');
+});
