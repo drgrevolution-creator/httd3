@@ -691,6 +691,35 @@ def _():
     assert any(l['ma'] == 'L3' and l['dong'] == 4 for l in kq['loi']), kq['loi']
 
 
+
+@ca('nhiệm vụ: bộ file nghiệm thu 2a — lỗi đúng dòng 5 và 9, bản sửa sạch, bản bỏ 1 dòng, bản các ấp 11 dòng')
+def _():
+    import nhiem_vu_mau as nv
+    with tempfile.TemporaryDirectory() as t:
+        ds = nv.lap_mau_nghiem_thu(t)
+        assert sorted(os.path.basename(f) for f in ds) == sorted(['nghiem-thu-20-co-loi.xlsx', 'nghiem-thu-20.xlsx', 'nghiem-thu-20-sua.xlsx', 'nghiem-thu-cac-ap.xlsx']), ds
+
+        def doc(ten):
+            wb = openpyxl.load_workbook(os.path.join(t, ten))
+            def sh(n):
+                h = list(wb[n].iter_rows(values_only=True))
+                return [{k: ('' if r[j] is None else str(r[j])) for j, k in enumerate(h[0])} for r in h[2:] if any(r)]
+            return sh('VanBan')[0], sh('NhiemVu')
+        vb, d = doc('nghiem-thu-20-co-loi.xlsx')
+        assert len(d) == 20 and all(r['tenNhiemVu'].startswith('[Thử]') for r in d)
+        kq = nv.kiem_tra(vb, d)
+        assert sorted((l['dongExcel'], l['ma']) for l in kq['loi']) == [(5, 'L3'), (9, 'L5')], kq['loi']
+        vb, d = doc('nghiem-thu-20.xlsx')
+        assert len(d) == 20 and nv.kiem_tra(vb, d)['loi'] == []
+        assert any(r['chuKyHan'] == 'Quý' and r['thoiHanGoc'] == 'Hằng quý' for r in d)
+        vb2, d2 = doc('nghiem-thu-20-sua.xlsx')
+        assert vb2 == vb and len(d2) == 19 and nv.kiem_tra(vb2, d2)['loi'] == []
+        khac = [r for r in d2 if r != next(x for x in d if x['sttTrongVanBan'] == r['sttTrongVanBan'])]
+        assert len(khac) == 1 and khac[0]['thoiHanThucHien'] != '', khac
+        vb3, d3 = doc('nghiem-thu-cac-ap.xlsx')
+        assert [r['sttTrongVanBan'] for r in d3] == ['5' + c for c in 'abcdefghijk'] and nv.kiem_tra(vb3, d3)['loi'] == []
+
+
 if __name__ == '__main__':
     for f in DS_CA:
         f()

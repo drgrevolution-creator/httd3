@@ -338,3 +338,59 @@ def kiem_tra(van_ban, dongs, hom_nay=None):
     for x in ra['loi'] + ra['nhac']:
         x['dongExcel'] = x['dong'] + 2 if x.get('dong') else 0
     return ra
+
+
+# ---------- Bộ file nghiệm thu giai đoạn 2a (dữ liệu tự tạo, công khai) ----------
+_VB_THU = {'soKyHieu': '01/KH-THU', 'ngayBanHanh': '01/12/2026', 'capBanHanh': 'Xã', 'coQuanBanHanh': 'UBND xã (dữ liệu thử)',
+           'trichYeu': '[Thử] Kế hoạch dùng để nghiệm thu giai đoạn 2a', 'loaiVanBan': 'Kế hoạch', 'phamViGiaiDoan': '2026'}
+_CHU_TRI_THU = ['VP', 'PVHXH', 'PKT', 'TTPVHCC']
+
+
+def _dong_thu(i):
+    """Dòng thứ i (0..19) của kế hoạch thử: CCHC/CDS xen kẽ, đủ chủ trì, phối hợp, sản phẩm."""
+    r = {'sttTrongVanBan': str(i + 1), 'tenNhiemVu': '[Thử] Nhiệm vụ nghiệm thu số %d' % (i + 1),
+         'linhVucThucHien': 'CCHC' if i % 2 == 0 else 'CDS', 'coQuanChuTri': _CHU_TRI_THU[i % 4],
+         'coQuanPhoiHop': _CHU_TRI_THU[(i + 1) % 4], 'sanPhamDauRa': 'Báo cáo kết quả', 'thoiHanGoc': 'Quý I/2027',
+         'thoiHanThucHien': '2027-03-31', 'mucDoUuTien': 'Thường'}
+    if i == 1:
+        r.update(tenNhiemVu='[Thử] Báo cáo tình hình hằng quý', thoiHanGoc='Hằng quý', thoiHanThucHien='2030-12-31', chuKyHan='Quý')
+    if i == 3:
+        r.update(thoiHanGoc='Trước ngày 15/12/2026', thoiHanThucHien='2026-12-15')
+    return r
+
+
+def lap_mau_nghiem_thu(thu_muc):
+    """Ghi 4 file cho tài liệu 09 vào thu_muc, trả danh sách đường dẫn.
+
+    - nghiem-thu-20-co-loi.xlsx: 20 nhiệm vụ, lỗi ở dòng Excel 5 (đơn vị lạ, L3) và 9 (chủ trì nằm trong phối hợp, L5);
+    - nghiem-thu-20.xlsx: bản đã sửa, không lỗi;
+    - nghiem-thu-20-sua.xlsx: đổi thời hạn STT 3, bỏ STT 20 (nhập lại: Sửa 1, Giữ nguyên 18, nhắc N7);
+    - nghiem-thu-cac-ap.xlsx: văn bản thử khác, một dòng chủ trì "UBND các ấp" đã tách thành 5a…5k.
+    """
+    dv = don_vi_gieo()
+    dung = [_dong_thu(i) for i in range(20)]
+    co_loi = [dict(r) for r in dung]
+    co_loi[2]['coQuanChuTri'] = 'Phòng Không Có Thật'
+    co_loi[6].update(coQuanChuTri='PVHXH', coQuanPhoiHop='VP, PVHXH')
+    sua = [dict(r) for r in dung[:19]]
+    sua[2].update(thoiHanGoc='Quý II/2027', thoiHanThucHien='2027-06-30')
+    vb_ap = dict(_VB_THU, soKyHieu='02/KH-THU', trichYeu='[Thử] Kế hoạch có nhiệm vụ giao các ấp (nghiệm thu 2a)')
+    ap = tach_dong({'sttTrongVanBan': '5', 'tenNhiemVu': '[Thử] Tuyên truyền chuyển đổi số tại ấp', 'linhVucThucHien': 'CDS',
+                    'coQuanChuTri': 'UBND các ấp', 'coQuanPhoiHop': 'PVHXH', 'sanPhamDauRa': 'Báo cáo kết quả',
+                    'thoiHanGoc': 'Quý I/2027', 'thoiHanThucHien': '2027-03-31'}, dv)
+    ra = []
+    for ten, vb, ds in (('nghiem-thu-20-co-loi.xlsx', _VB_THU, co_loi), ('nghiem-thu-20.xlsx', _VB_THU, dung),
+                        ('nghiem-thu-20-sua.xlsx', _VB_THU, sua), ('nghiem-thu-cac-ap.xlsx', vb_ap, ap)):
+        p = os.path.join(thu_muc, ten)
+        ghi(p, vb, ds)
+        ra.append(p)
+    return ra
+
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == '--mau-nghiem-thu':
+        for f in lap_mau_nghiem_thu(sys.argv[2]):
+            print('Đã ghi', os.path.relpath(f, GOC))
+    else:
+        print('Cách dùng: python3 -I scripts/chuyen-doi/nhiem_vu_mau.py --mau-nghiem-thu data/nhiem-vu')

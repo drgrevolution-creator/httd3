@@ -1,4 +1,4 @@
-# BÀN GIAO — HTTD 3.0 (cập nhật 30/11/2026)
+# BÀN GIAO — HTTD 3.0 (cập nhật 01/12/2026)
 
 Tài liệu này để phiên làm việc sau (Claude hoặc người khác) nắm ngay tình trạng dự án. Đọc hết trước khi làm tiếp. Không chứa mật khẩu, khóa truy cập hay thông tin cá nhân.
 
@@ -29,22 +29,25 @@ Tài liệu này để phiên làm việc sau (Claude hoặc người khác) n�
 | Giai đoạn 1b — Bộ chỉ tiêu (4 tầng: hệ thống → bộ → nhóm → chỉ tiêu; nhập file mẫu chuẩn; màn Chỉ tiêu; ghép nội hàm từng dòng) | Đã gộp, đã đẩy | Nghiệm thu: tài liệu 06 |
 | Tử số / mẫu số cho chỉ tiêu tỷ lệ (4 cột: loại giá trị, tử số, mẫu số, hệ số nhân; danh mục `DM_LoaiGiaTri`) | Đã gộp, đã đẩy | Nghiệm thu: tài liệu 07 |
 | Thông tư 148/2026/TT-BTC: hai bộ `TT148-XA` (55), `TT148-TINH` (185), đề xuất ghép theo mã tương ứng | Đã gộp, đã đẩy | |
-| Ghép theo bảng: màn "🔗 Ghép theo bảng", API `chiTieu.ghepBang`, bổ sung ô trống, `LUAT-TK.xlsx` nạp năm mục cho 137 mã, script `bang_ghep.py`, sửa trùng mã nhật ký | **Đã gộp vào `main` trên máy phiên, CHƯA đẩy lên GitHub** | Nghiệm thu: tài liệu 08 |
+| Ghép theo bảng: màn "🔗 Ghép theo bảng", API `chiTieu.ghepBang`, bổ sung ô trống, `LUAT-TK.xlsx` nạp năm mục cho 137 mã, script `bang_ghep.py`, sửa trùng mã nhật ký | Đã gộp, đã đẩy (30/11) | Nghiệm thu: tài liệu 08 |
+| Kho riêng tư `httd3-rieng` lưu `data/rieng/` (8 file) | Xong 30/11/2026 | Xem mục 6 |
+| **Giai đoạn 2a — Giao nhiệm vụ**: nhập kế hoạch từ file (Claude lập, hệ thống xem trước rồi ghi), biểu mẫu nhiệm vụ kế hoạch / việc phát sinh, cập nhật tiến độ, kết thúc, mở lại, màn **📋 Nhiệm vụ**, **✅ Việc của tôi**, script `nhiem_vu_mau.py` | **Xong trên nhánh `gd2a-giao-nhiem-vu`, CHƯA gộp vào `main`, CHƯA đẩy** | Hướng dẫn: tài liệu 10. Nghiệm thu: tài liệu 09 |
 | Mr. Nobody duyệt tử số/mẫu số TU-699 (174 chỉ tiêu) | Xong 29/11/2026 | File nội bộ `tu-mau-TU-699-da-duyet.xlsx` |
 | Mr. Nobody duyệt ghép: TT148 điểm 1; TU-699 điểm 0,88–1; tám điều chỉnh | Xong 29/11/2026 | Kết quả: `bang-ghep.xlsx`, 152 chỉ tiêu chuẩn, 339 dòng |
 | Gỡ email cá nhân khỏi lịch sử commit đã công khai | Đã viết lại lịch sử và đẩy (có sự đồng ý) | Còn bước phía GitHub, xem mục 3 |
 
-Kiểm thử hiện tại trên `main` (máy phiên):
-- `npm run test:all`: Apps Script 96/96, giao diện 21/21.
-- `python3 -I scripts/chuyen-doi/test_chuyen_doi.py`: 28/28.
+Kiểm thử hiện tại trên nhánh `gd2a-giao-nhiem-vu` (máy phiên):
+- `npm run test:all`: Apps Script 117/117, giao diện 29/29.
+- `python3 -I scripts/chuyen-doi/test_chuyen_doi.py`: 30/30.
 
 ## 3. Việc đang dở và bước tiếp theo
 
 **Phía Claude (cần Mr. Nobody đồng ý):**
-1. **Đẩy `main` lên GitHub.** Có 9 commit chưa đẩy: từ `91a55ea` trên GitHub đến `4e98369` trên máy phiên. Chỉ đẩy khi Mr. Nobody nói rõ "đồng ý đẩy main lên GitHub". Sau khi đẩy, kiểm tra GitHub Pages đã xuất bản lại (lần này có đổi `web/`).
+1. **Hoàn tất nhánh `gd2a-giao-nhiem-vu`** (giai đoạn 2a): Mr. Nobody chọn gộp vào `main` và/hoặc đẩy lên GitHub. Chỉ làm khi Mr. Nobody nói rõ. Sau khi đẩy, kiểm tra GitHub Pages đã xuất bản lại (có đổi `web/`).
 2. Khi Mr. Nobody xác nhận GitHub Support đã xử lý xong, xóa bản sao lưu lịch sử `sao-luu-lich-su-truoc-khi-go-email.bundle`. File này nằm trong thư mục tạm của phiên cũ, có thể đã mất khi máy phiên bị thu hồi.
 
 **Phía Mr. Nobody (theo thứ tự):**
+0. **Sau khi giai đoạn 2a được gộp và đẩy:** cập nhật Apps Script theo tài liệu 02 Phần 6, đoạn "Cập nhật giai đoạn 2a" — **phải chạy lại `chayThietLapLanDau`** (bảng `NhiemVu` thêm 3 cột). Kiểm tra "Lĩnh vực phụ trách" của từng chuyên viên. Nghiệm thu theo tài liệu 09.
 1. Cập nhật Apps Script theo tài liệu 02, Phần 6.
    - Nếu chưa cập nhật từ giai đoạn 1: làm đủ Phần 6, gồm chạy lại `chayThietLapLanDau`, vì 1b và tử/mẫu có thêm bảng, thêm cột.
    - Riêng lần "Ghép theo bảng": chỉ cần `clasp push` và triển khai phiên bản mới.
@@ -52,12 +55,12 @@ Kiểm thử hiện tại trên `main` (máy phiên):
    - `TU-699.xlsx` bản có tử số/mẫu số đã duyệt (Claude gửi ngày 29/11);
    - `TT13-BNV`, `TT45-BKHCN`, `TT148-XA`, `TT148-TINH`;
    - `LUAT-TK.xlsx` mới: xem trước phải ra **Sửa 137** nếu đã nhập bản cũ.
-3. Ghép theo bảng theo tài liệu 05, mục 4, với file `bang-ghep.xlsx`. Xem trước phải ra **Tạo mới 152 · Ghép 339 dòng**, không lỗi.
-4. Nghiệm thu theo tài liệu 06, 07, 08.
+3. Ghép theo bảng theo tài liệu 05, mục 4, với file `bang-ghep.xlsx`. Xem trước phải ra **Tạo mới 152 · Ghép 339 dòng**, không lỗi. *(Mr. Nobody tạm hoãn ngày 01/12/2026.)*
+4. Nghiệm thu theo tài liệu 06, 07, 08. *(Tạm hoãn ngày 01/12/2026.)*
 5. Gửi yêu cầu GitHub Support (nội dung soạn sẵn `yeu-cau-github-support.txt`, Claude đã gửi trong phiên chat) và bật "Keep my email addresses private" trong cài đặt email của GitHub.
 
 **Phát triển tiếp:**
-- **Giai đoạn 2 — Nhiệm vụ** (thiết kế tổng thể, mục 8.1). Đi theo đúng quy trình ở mục 5.
+- **Giai đoạn 2b — Báo cáo kỳ của đơn vị, Chờ xác nhận** và **2c — Nhắc hạn** (thiết kế tổng thể, mục 8.1; thiết kế 2a đã chừa chỗ: ô "Chờ xác nhận", "Cần nhắc" ở Việc của tôi; nhiệm vụ định kỳ thôi hiện "đến hạn" khi đơn vị đã báo cáo kỳ). Đi theo đúng quy trình ở mục 5.
 - **Giai đoạn 3 — Chỉ tiêu:** nhập số liệu kỳ, tổng hợp, bảng theo dõi ngưỡng. Phải có chức năng **gộp hai chỉ tiêu chuẩn kèm số liệu** (quyết định 29/11/2026).
 - **Bảo trì:**
   - nâng phiên bản GitHub Actions (cảnh báo Node 20 bị bỏ);
@@ -81,6 +84,12 @@ Kiểm thử hiện tại trên `main` (máy phiên):
 | 29/11 | Không có nút hoàn tác ghép. Có lỗi thì không ghi gì; chạy lại không tạo trùng. Dòng gốc chưa có năm mục mà dòng ghép theo có thì chặn | An toàn bằng xem trước, nhật ký, sao lưu đêm |
 | 29/11 | Giai đoạn 3 có chức năng gộp hai chỉ tiêu chuẩn kèm số liệu | Duyệt ghép muộn, hoặc khi có văn bản mới, chỉ còn là thao tác dữ liệu, không phải viết lại mã |
 | 29/11 | Mã nhật ký: `NK-<yyyyMMddHHmmss>-<8 ký tự>`, không trùng trong cùng lần chạy | Ghép theo bảng ghi hai lô liền nhau; mã 4 ký tự cũ dễ trùng |
+| 01/12 | 2a: giao nhiệm vụ kế hoạch theo **Cách 1** — Claude lập file từ văn bản, hệ thống kiểm tra (xem trước) rồi mới ghi. Không có chức năng xuất nhiệm vụ ra file | Tạo trên màn hình tốn công, dễ sót và nhầm; phụ lục kế hoạch đã ghi sẵn chủ trì, phối hợp, thời hạn |
+| 01/12 | Nhiệm vụ "Thường xuyên", "Hằng quý"…: mỗi kỳ một hạn riêng (cuối kỳ); "Thường xuyên" mặc định chu kỳ Quý | Vẫn hiện "đến hạn" và nhắc hạn từng kỳ |
+| 01/12 | Mỗi đơn vị chủ trì một nhiệm vụ (tách 5a, 5b…); bung "UBND các ấp", "Các trường", "Các phòng chuyên môn"; "Các cơ quan, đơn vị" không tự bung | Mỗi đơn vị báo cáo và được nhắc đúng phần mình (2b, 2c) |
+| 01/12 | Theo dõi bằng Cập nhật tiến độ; Kết thúc (Hoàn thành / Hủy / Ngừng theo dõi) bắt ghi lý do; có Mở lại | Kết thúc nhầm sửa được, nhật ký có lý do |
+| 01/12 | Chuyên viên chỉ thao tác nhiệm vụ đúng lĩnh vực phụ trách; người phụ trách tự gán theo lĩnh vực (đúng một người) | Tránh sửa nhầm việc của người khác |
+| 01/12 | "Việc của tôi" là màn mặc định khi tài khoản có CHUYENVIEN mở trang không kèm đường dẫn màn (kể cả tài khoản vừa quản trị vừa chuyên viên) | Thiết kế 2a mục 7.6; nếu Mr. Nobody muốn quản trị vào "Hôm nay" thì sửa một điều kiện trong `web/js/app.js` (`manMacDinh`) |
 
 Tám điều chỉnh khi ghép:
 1. **Kết hôn:** ghép {T0111, X0104}; T0112 và LUAT 0111 để riêng.
@@ -132,7 +141,7 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 ## 6. File quan trọng và phiên bản
 
 **Phiên bản:**
-- Mã: `main` trên máy phiên `4e98369`; trên GitHub `91a55ea`.
+- Mã: `main` trên GitHub và máy phiên `22ba842`. Nhánh `gd2a-giao-nhiem-vu` (giai đoạn 2a) chưa gộp, chưa đẩy.
 - Node v22.23.4; Python 3.13.18, openpyxl 3.1.5; SheetJS (`xlsx`) 0.18.5 (tải từ cdnjs); Playwright 1.63.0.
 - Apps Script chạy V8, múi giờ `Asia/Ho_Chi_Minh`. Thứ tự nạp file khai trong `.clasp.json` (`filePushOrder`).
 
@@ -142,6 +151,7 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 - `specs/2026-11-24-httd3-tu-so-mau-so-design.md`
 - `specs/2026-11-29-httd3-tt148-design.md` (0.1)
 - `specs/2026-11-29-httd3-ghep-theo-bang-design.md` (0.2)
+- `specs/2026-12-01-httd3-gd2a-giao-nhiem-vu-design.md` (0.2, giai đoạn 2a)
 - `plans/`: kế hoạch tương ứng từng phần.
 
 **Tài liệu vận hành** (`docs/van-hanh/`):
@@ -156,35 +166,41 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 | 06 | Nghiệm thu giai đoạn 1b |
 | 07 | Nghiệm thu tử/mẫu |
 | 08 | Nghiệm thu ghép theo bảng |
+| 09 | Nghiệm thu giai đoạn 2a (giao nhiệm vụ) |
+| 10 | Giao nhiệm vụ: nhập kế hoạch, việc phát sinh, theo dõi tiến độ |
 
 **Mã nguồn:**
 - **Lớp thuần** `gas/thuan/`:
   - `SoDo.gs`: sơ đồ mọi bảng;
   - `BoChiTieu.gs`: kiểm tra lô, kế hoạch nhập, `taoChuan`, `boSungChuan`, `keHoachGhep`;
+  - `NhiemVuThuan.gs` (2a): quy đổi ngày, hạn hiện hành, nhận tên đơn vị, gán người, bộ kiểm tra L1–L12/N1–N7, kế hoạch nhập file, Việc của tôi. **Bản chép cho trình duyệt** `web/js/thuan/NhiemVuThuan.js` phải giống hệt — sửa bản gốc xong chạy `npm run dong-bo-thuan` (có test bắt buộc);
   - `PhanQuyen.gs`: bảng quyền theo action;
   - `MaSo.gs`, `Bang.gs`, `DuLieuGieo.gs`, `DieuPhoi.gs`, `NhatKy.gs`…
 - **Lớp kết nối** `gas/ketnoi/`:
   - `KhoDuLieu.gs`: đọc/ghi Sheets, khóa, `ghiLo`, mã nhật ký;
   - `ChiTieuGas.gs`: `chiTieu.doc`, `chiTiet`, `nhap`, `ghep`, `ghepBang`;
+  - `NhiemVuGas.gs` (2a): `nhiemVu.doc`, `luu`, `nhap`, `capNhatTienDo`, `ketThuc`, `moLai`;
   - `ThietLap.gs`, `XacThuc.gs`, `Main.gs`…
 - **Test Node:** `gas/test/*.test.js`. Môi trường giả lập Apps Script: `gas/test/_gia.js`, `_moiTruong.js`.
 - **Giao diện:**
-  - `web/js/`: `app.js` (định tuyến), `chi-tieu.js`, `nhap-chi-tieu.js`, `ghep-bang.js`, `danh-muc.js`, `quan-tri.js`, `ui.js`, `api.js`;
+  - `web/js/`: `app.js` (định tuyến), `chi-tieu.js`, `nhap-chi-tieu.js`, `ghep-bang.js`, `danh-muc.js`, `quan-tri.js`, `ui.js`, `api.js`; 2a: `nhiem-vu.js`, `nhap-nhiem-vu.js`, `viec-cua-toi.js`, `thuan/NhiemVuThuan.js` (bản chép);
   - `web/index.html`, `web/css/app.css`.
-- **Test giao diện:** `web/test/*.test.mjs` (Playwright). Máy chủ giả `web/test/may-chu-gia.mjs` dùng lớp thuần thật.
+- **Test giao diện:** `web/test/*.test.mjs` (Playwright). Máy chủ giả `web/test/may-chu-gia.mjs` dùng lớp thuần thật; handler nhiệm vụ chạy chính `gas/ketnoi/NhiemVuGas.gs` với `KhoDuLieu` giả.
 - **Script chuyển đổi** `scripts/chuyen-doi/`:
   - `van_ban_tw.py`: đọc văn bản Trung ương (.docx);
   - `docx_doc.py`: đọc .docx, gồm cả công thức Word;
   - `mau_chuan.py`: file mẫu chuẩn;
   - `tu699.py`;
   - `de_xuat_ghep.py`, `de_xuat_tu_mau.py`, `bang_ghep.py`;
+  - `nhiem_vu_mau.py` (2a): Claude lập file nhiệm vụ từ văn bản (quy đổi hạn, bung/tách đơn vị, tự kiểm tra); `--mau-nghiem-thu` sinh bộ file thử;
   - `chay_tat_ca.py`: sinh lại tất cả;
   - `test_chuyen_doi.py`.
 
 **Dữ liệu:**
 - **Công khai:**
   - `data/nguon/`: văn bản gốc .docx đã đăng Công báo;
-  - `data/bo-chi-tieu/`: file mẫu chuẩn các bộ, `de-xuat-ghep-TT148.xlsx`, `README.md`.
+  - `data/bo-chi-tieu/`: file mẫu chuẩn các bộ, `de-xuat-ghep-TT148.xlsx`, `README.md`;
+  - `data/nhiem-vu/`: bốn file nhiệm vụ thử (dữ liệu tự tạo) cho tài liệu 09.
 - **Nội bộ** `data/rieng/` (git-ignore trong kho công khai). **Bản lưu ở kho GitHub riêng tư `drgrevolution-creator/httd3-rieng`** (tạo 30/11/2026, phải giữ Private). Ở phiên mới, lấy lại bằng lệnh sau, chạy tại thư mục gốc `httd3`:
 
   ```bash

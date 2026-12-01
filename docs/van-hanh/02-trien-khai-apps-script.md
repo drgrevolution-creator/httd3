@@ -88,6 +88,20 @@ Sau đó làm tiếp tài liệu 05 (nhập bộ chỉ tiêu) và 06 (nghiệm t
 
 **Cập nhật "Ghép theo bảng" (29/11/2026):** lần này không thêm bảng hay cột, nên **không cần** chạy lại thiết lập (bước 3, 4). Chỉ làm bước 1, 2 (`clasp push`; các file thay đổi: `thuan/BoChiTieu.gs`, `thuan/PhanQuyen.gs`, `ketnoi/ChiTieuGas.gs`), rồi bước 5 (triển khai phiên bản mới) và bước 6 (tải lại trang web). Sau đó làm tài liệu 05 mục 2 (nhập lại `LUAT-TK.xlsx`) và mục 4, rồi nghiệm thu theo tài liệu 08.
 
+**Cập nhật giai đoạn 2a — Giao nhiệm vụ (01/12/2026):** lần này bảng `NhiemVu` có thêm 3 cột, nên **phải** chạy lại thiết lập. Làm như sau.
+
+1. Bước 1, 2 như trên (`clasp push`). Danh sách file đẩy lên phải có thêm `thuan/NhiemVuThuan.gs` và `ketnoi/NhiemVuGas.gs`. Các file khác thay đổi: `Main.gs`, `ketnoi/KhoDuLieu.gs`, `thuan/SoDo.gs`, `thuan/PhanQuyen.gs`, `thuan/DieuPhoi.gs`.
+2. Bước 3: chạy **chayThietLapLanDau**, đọc Execution log:
+   - Nếu sheet `NhiemVu` (file `HTTD3_DuLieu`) **đã có dòng dữ liệu**: phải thấy dòng **"Đã bổ sung 3 cột cho NhiemVu (giữ nguyên dữ liệu): sttTrongVanBan, chuKyHan, lyDoKetThuc"**.
+   - Nếu sheet `NhiemVu` **chưa có dữ liệu**: không có dòng trên; hệ thống ghi lại tiêu đề, sheet có thêm ba cột "Số thứ tự trong văn bản", "Chu kỳ hạn", "Lý do kết thúc / mở lại" ở cuối phần cột nghiệp vụ.
+   - Không được có dòng "CẢNH BÁO NhiemVu". Nếu có, dừng lại, chụp log gửi Claude.
+3. Bước 4: chạy **chayKiemTraThietLap**, log phải in `{"thieu":[]}`.
+4. Bước 5: triển khai phiên bản mới (Manage deployments → bút chì → **New version** → Deploy).
+5. Bước 6: tải lại trang web. Menu có thêm **✅ Việc của tôi** (quản trị, chuyên viên) và **📋 Nhiệm vụ** (mọi người).
+6. Vào **⚙️ Quản trị**, kiểm tra mỗi chuyên viên đã có **Lĩnh vực phụ trách** đúng. Hệ thống dựa vào đó để tự gán người phụ trách khi nhập nhiệm vụ và để giới hạn chuyên viên chỉ sửa nhiệm vụ đúng lĩnh vực.
+
+Sau đó dùng theo tài liệu 10 và nghiệm thu theo tài liệu 09.
+
 ## Sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |
