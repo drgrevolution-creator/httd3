@@ -222,7 +222,9 @@ var SoDo = (function () {
     ref('trangThai', 'Trạng thái', 'DM_TrangThai'), so('phanTram', 'Phần trăm'), ta('ketQua', 'Kết quả'), ta('vuongMac', 'Vướng mắc'), c('ketQuaVanBan', 'Văn bản đi (số, ngày, link)', 'json'),
     c('minhChung', 'Thư mục minh chứng (Drive)'), msRef('maChiSo', 'Là minh chứng cho tiêu chí', 'DM_ChiSo'), ref('lienKetNhiemVu', 'Phục vụ nhiệm vụ kế hoạch', 'NhiemVu'),
     sel('nhapTu', 'Nhập từ', ['tay', 'excel', 'claude'], { macDinh: 'tay' }), sel('trangThaiXacNhan', 'Trạng thái xác nhận', ['cho_xac_nhan', 'da_xac_nhan', 'bo'], { macDinh: 'da_xac_nhan' }),
-    c('xacNhanBoi', 'Xác nhận bởi'), c('xacNhanLuc', 'Xác nhận lúc', 'datetime'), c('hoanThanhLuc', 'Hoàn thành lúc', 'datetime')
+    c('xacNhanBoi', 'Xác nhận bởi'), c('xacNhanLuc', 'Xác nhận lúc', 'datetime'), c('hoanThanhLuc', 'Hoàn thành lúc', 'datetime'),
+    // Giai đoạn 2a (01/12/2026): khóa khớp khi nhập lại (cùng văn bản giao), chu kỳ hạn của nhiệm vụ định kỳ, lý do kết thúc/mở lại
+    c('sttTrongVanBan', 'Số thứ tự trong văn bản'), sel('chuKyHan', 'Chu kỳ hạn', ['Tháng', 'Quý', '6 tháng', 'Năm']), c('lyDoKetThuc', 'Lý do kết thúc / mở lại')
   ]);
   bang('YeuCauDauVao', DL, 'nghiepvu', 'YC', 'NAM-4', 'Yêu cầu đầu vào', [
     kc('maYeuCau', 'Mã yêu cầu'), bb('maNhiemVu', 'Nhiệm vụ', 'ref', { thamChieu: 'NhiemVu' }), bb('maDonVi', 'Đơn vị', 'ref', { thamChieu: 'DM_DonVi' }), bb('noiDung', 'Nội dung cần cung cấp'),
