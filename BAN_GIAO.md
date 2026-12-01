@@ -31,23 +31,22 @@ Tài liệu này để phiên làm việc sau (Claude hoặc người khác) n�
 | Thông tư 148/2026/TT-BTC: hai bộ `TT148-XA` (55), `TT148-TINH` (185), đề xuất ghép theo mã tương ứng | Đã gộp, đã đẩy | |
 | Ghép theo bảng: màn "🔗 Ghép theo bảng", API `chiTieu.ghepBang`, bổ sung ô trống, `LUAT-TK.xlsx` nạp năm mục cho 137 mã, script `bang_ghep.py`, sửa trùng mã nhật ký | Đã gộp, đã đẩy (30/11) | Nghiệm thu: tài liệu 08 |
 | Kho riêng tư `httd3-rieng` lưu `data/rieng/` (8 file) | Xong 30/11/2026 | Xem mục 6 |
-| **Giai đoạn 2a — Giao nhiệm vụ**: nhập kế hoạch từ file (Claude lập, hệ thống xem trước rồi ghi), biểu mẫu nhiệm vụ kế hoạch / việc phát sinh, cập nhật tiến độ, kết thúc, mở lại, màn **📋 Nhiệm vụ**, **✅ Việc của tôi**, script `nhiem_vu_mau.py` | **Xong trên nhánh `gd2a-giao-nhiem-vu`, CHƯA gộp vào `main`, CHƯA đẩy** | Hướng dẫn: tài liệu 10. Nghiệm thu: tài liệu 09 |
+| **Giai đoạn 2a — Giao nhiệm vụ**: nhập kế hoạch từ file (Claude lập, hệ thống xem trước rồi ghi), biểu mẫu nhiệm vụ kế hoạch / việc phát sinh, cập nhật tiến độ, kết thúc, mở lại, màn **📋 Nhiệm vụ**, **✅ Việc của tôi**, script `nhiem_vu_mau.py` | Đã gộp, đã đẩy (01/12) | Hướng dẫn: tài liệu 10. Nghiệm thu: tài liệu 09 |
 | Mr. Nobody duyệt tử số/mẫu số TU-699 (174 chỉ tiêu) | Xong 29/11/2026 | File nội bộ `tu-mau-TU-699-da-duyet.xlsx` |
 | Mr. Nobody duyệt ghép: TT148 điểm 1; TU-699 điểm 0,88–1; tám điều chỉnh | Xong 29/11/2026 | Kết quả: `bang-ghep.xlsx`, 152 chỉ tiêu chuẩn, 339 dòng |
 | Gỡ email cá nhân khỏi lịch sử commit đã công khai | Đã viết lại lịch sử và đẩy (có sự đồng ý) | Còn bước phía GitHub, xem mục 3 |
 
-Kiểm thử hiện tại trên nhánh `gd2a-giao-nhiem-vu` (máy phiên):
+Kiểm thử hiện tại trên `main`:
 - `npm run test:all`: Apps Script 126/126, giao diện 30/30.
 - `python3 -I scripts/chuyen-doi/test_chuyen_doi.py`: 32/32.
 
 ## 3. Việc đang dở và bước tiếp theo
 
 **Phía Claude (cần Mr. Nobody đồng ý):**
-1. **Hoàn tất nhánh `gd2a-giao-nhiem-vu`** (giai đoạn 2a): Mr. Nobody chọn gộp vào `main` và/hoặc đẩy lên GitHub. Chỉ làm khi Mr. Nobody nói rõ. Sau khi đẩy, kiểm tra GitHub Pages đã xuất bản lại (có đổi `web/`).
-2. Khi Mr. Nobody xác nhận GitHub Support đã xử lý xong, xóa bản sao lưu lịch sử `sao-luu-lich-su-truoc-khi-go-email.bundle`. File này nằm trong thư mục tạm của phiên cũ, có thể đã mất khi máy phiên bị thu hồi.
+1. Khi Mr. Nobody xác nhận GitHub Support đã xử lý xong, xóa bản sao lưu lịch sử `sao-luu-lich-su-truoc-khi-go-email.bundle`. File này nằm trong thư mục tạm của phiên cũ, có thể đã mất khi máy phiên bị thu hồi.
 
 **Phía Mr. Nobody (theo thứ tự):**
-0. **Sau khi giai đoạn 2a được gộp và đẩy:** cập nhật Apps Script theo tài liệu 02 Phần 6, đoạn "Cập nhật giai đoạn 2a" — **phải chạy lại `chayThietLapLanDau`** (bảng `NhiemVu` thêm 3 cột). Kiểm tra "Lĩnh vực phụ trách" của từng chuyên viên. Nghiệm thu theo tài liệu 09.
+0. **Giai đoạn 2a đã gộp và đẩy (01/12):** cập nhật Apps Script theo tài liệu 02 Phần 6, đoạn "Cập nhật giai đoạn 2a" — **phải chạy lại `chayThietLapLanDau`** (bảng `NhiemVu` thêm 3 cột). Kiểm tra "Lĩnh vực phụ trách" của từng chuyên viên. Nghiệm thu theo tài liệu 09.
 1. Cập nhật Apps Script theo tài liệu 02, Phần 6.
    - Nếu chưa cập nhật từ giai đoạn 1: làm đủ Phần 6, gồm chạy lại `chayThietLapLanDau`, vì 1b và tử/mẫu có thêm bảng, thêm cột.
    - Riêng lần "Ghép theo bảng": chỉ cần `clasp push` và triển khai phiên bản mới.
@@ -141,7 +140,7 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 ## 6. File quan trọng và phiên bản
 
 **Phiên bản:**
-- Mã: `main` trên GitHub và máy phiên `22ba842`. Nhánh `gd2a-giao-nhiem-vu` (giai đoạn 2a) chưa gộp, chưa đẩy.
+- Mã: `main` trên GitHub và máy phiên gồm giai đoạn 2a (commit cuối của mã `17fcbe7`, sau đó là commit cập nhật bàn giao này).
 - Node v22.23.4; Python 3.13.18, openpyxl 3.1.5; SheetJS (`xlsx`) 0.18.5 (tải từ cdnjs); Playwright 1.63.0.
 - Apps Script chạy V8, múi giờ `Asia/Ho_Chi_Minh`. Thứ tự nạp file khai trong `.clasp.json` (`filePushOrder`).
 
