@@ -623,6 +623,74 @@ def _():
     assert 'CHƯA' in tb and 'tử số' in tb, tb
 
 
+
+# ---------- Giai đoạn 2a: file nhiệm vụ do Claude lập ----------
+@ca('nhiệm vụ: quy đổi hạn, bung và tách đơn vị, ghi và kiểm tra')
+def _():
+    import nhiem_vu_mau as nv
+    q = nv.quy_doi_thoi_han
+    assert q('Quý II/2026') == ('2026-06-30', ''), q('Quý II/2026')
+    assert q('Trước ngày 15/3/2026') == ('2026-03-15', ''), q('Trước ngày 15/3/2026')
+    assert q('15/3/2026') == ('2026-03-15', '')
+    assert q('Tháng 2/2028') == ('2028-02-29', ''), q('Tháng 2/2028')
+    assert q('6 tháng đầu năm 2026') == ('2026-06-30', '')
+    assert q('Năm 2026') == ('2026-12-31', '')
+    assert q('Thường xuyên', '2026-12-31') == ('2026-12-31', 'Quý')
+    assert q('Hằng tháng', '2026-12-31') == ('2026-12-31', 'Tháng')
+    assert q('Hàng quý', '') == ('', 'Quý')
+    assert q('Hằng năm', '2030-12-31') == ('2030-12-31', 'Năm')
+    assert q('Giai đoạn 2026–2030') == ('2030-12-31', ''), q('Giai đoạn 2026–2030')
+    assert q('Khi có yêu cầu') == ('', '')
+
+    dv = nv.don_vi_gieo()
+    ma, gc = nv.bung_don_vi('UBND các ấp', dv)
+    assert len(ma) == 11 and all(m.startswith('AP') for m in ma), ma
+    assert nv.bung_don_vi('Các ấp', dv)[0] == ma
+    assert nv.bung_don_vi('Các phòng chuyên môn', dv)[0] == ['DV01', 'DV02', 'DV03']
+    assert nv.bung_don_vi('Phòng KT; Phòng VH-XH', dv)[0] == ['DV02', 'DV03']
+    assert nv.bung_don_vi('Văn phòng HĐND và UBND xã', dv)[0] == ['DV01'], nv.bung_don_vi('Văn phòng HĐND và UBND xã', dv)
+    assert nv.bung_don_vi('Công an xã', dv)[0] == ['DV08']
+    assert nv.bung_don_vi('TTPVHCC', dv)[0] == ['DV04']
+    assert nv.bung_don_vi('Trung tâm Phục vụ hành chính công', dv)[0] == ['DV04']
+    th = nv.bung_don_vi('Các trường học', dv)[0]
+    assert len(th) == 16 and all(m.startswith('TH') for m in th), th
+    ma, gc = nv.bung_don_vi('Các cơ quan, đơn vị', dv)
+    assert ma == [] and gc, (ma, gc)
+    ma, gc = nv.bung_don_vi('Phòng Không Có', dv)
+    assert ma == [] and 'Chưa khớp' in gc, (ma, gc)
+
+    dong = {'sttTrongVanBan': '5', 'tenNhiemVu': 'Tuyên truyền chuyển đổi số', 'linhVucThucHien': 'CDS',
+            'coQuanChuTri': 'UBND các ấp', 'coQuanPhoiHop': 'PVHXH; Lộc An', 'sanPhamDauRa': 'Báo cáo', 'thoiHanThucHien': '2026-12-31'}
+    tach = nv.tach_dong(dong, dv)
+    assert [d['sttTrongVanBan'] for d in tach] == ['5' + c for c in 'abcdefghijk'], [d['sttTrongVanBan'] for d in tach]
+    assert len({d['coQuanChuTri'] for d in tach}) == 11
+    for d in tach:
+        assert d['coQuanChuTri'] not in [x.strip() for x in d['coQuanPhoiHop'].split(',')], d
+        assert d['tenNhiemVu'] == dong['tenNhiemVu'] and d['thoiHanThucHien'] == '2026-12-31'
+    assert nv.hau_to(26) == 'aa' and nv.hau_to(27) == 'ab'
+    mot = nv.tach_dong(dict(dong, coQuanChuTri='Phòng KT'), dv)
+    assert len(mot) == 1 and mot[0]['sttTrongVanBan'] == '5'
+    khong = nv.tach_dong(dict(dong, coQuanChuTri='Các cơ quan, đơn vị'), dv)
+    assert len(khong) == 1 and khong[0]['ghiChuClaude'], khong
+
+    vb = {'soKyHieu': '92/KH-UBND', 'ngayBanHanh': '15/03/2026', 'trichYeu': 'Kế hoạch chuyển đổi số năm 2026', 'maChuongTrinh': 'KH92'}
+    ba = [{'sttTrongVanBan': str(i + 1), 'tenNhiemVu': 'Nhiệm vụ ' + str(i + 1), 'linhVucThucHien': 'CDS', 'coQuanChuTri': 'VP',
+           'coQuanPhoiHop': 'PKT', 'sanPhamDauRa': 'Báo cáo', 'thoiHanThucHien': '2026-12-31'} for i in range(3)]
+    with tempfile.TemporaryDirectory() as t:
+        f = os.path.join(t, 'nv.xlsx')
+        nv.ghi(f, vb, ba + [{'sttTrongVanBan': '01', 'tenNhiemVu': 'Giữ số 0', 'linhVucThucHien': 'CDS', 'coQuanChuTri': 'VP'}])
+        wb = openpyxl.load_workbook(f)
+        assert wb.sheetnames == ['VanBan', 'NhiemVu', 'HuongDan'], wb.sheetnames
+        ws = wb['NhiemVu']
+        assert [c.value for c in ws[1]] == nv.cot()['COT_NHIEM_VU'], [c.value for c in ws[1]]
+        assert ws.cell(6, 1).value == '01' and ws.cell(6, 1).number_format == '@'
+        assert [c.value for c in wb['VanBan'][1]] == nv.cot()['COT_VAN_BAN']
+    kq = nv.kiem_tra(vb, ba)
+    assert kq['loi'] == [], kq['loi']
+    kq = nv.kiem_tra(vb, ba + [dict(ba[0], sttTrongVanBan='4', coQuanChuTri='DV99')])
+    assert any(l['ma'] == 'L3' and l['dong'] == 4 for l in kq['loi']), kq['loi']
+
+
 if __name__ == '__main__':
     for f in DS_CA:
         f()
