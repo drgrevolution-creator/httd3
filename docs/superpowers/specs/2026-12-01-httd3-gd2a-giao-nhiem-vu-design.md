@@ -235,7 +235,7 @@ Action `nhiemVu.nhap({vanBan, dong, cheDo: 'xemTruoc' | 'ghi', canCu})`.
 
 - Danh sách nhiệm vụ, lọc theo văn bản (kế hoạch), lĩnh vực, đơn vị (chủ trì hoặc phối hợp), người phụ trách, hạn (quá hạn, đến hạn trong 7 ngày), có ô tìm. Sắp theo hạn hiện hành.
 - Mỗi dòng: tên, đơn vị chủ trì, hạn hiện hành (nhiệm vụ định kỳ ghi thêm "Quý IV/2026"), trạng thái, người phụ trách.
-- Bấm vào dòng mở **tấm chi tiết**: đủ thông tin; thời hạn nguyên văn; văn bản giao. Các nút **Sửa**, **Cập nhật tiến độ**, **Kết thúc** / **Mở lại** chỉ hiện cho QUANTRI và CHUYENVIEN đúng lĩnh vực (7.6).
+- Bấm vào dòng mở **tấm chi tiết**: đủ thông tin; thời hạn nguyên văn; văn bản giao. Các nút **Sửa**, **Cập nhật tiến độ**, **Kết thúc** / **Mở lại** chỉ hiện cho QUANTRI và CHUYENVIEN đúng lĩnh vực (7.5).
 - Nút **📥 Nhập từ file**, **➕ Nhiệm vụ kế hoạch**, **➕ Việc phát sinh** (chỉ QUANTRI, CHUYENVIEN).
 - Điện thoại: thẻ xếp dọc, không cuộn ngang trang.
 
@@ -248,7 +248,7 @@ Action `nhiemVu.nhap({vanBan, dong, cheDo: 'xemTruoc' | 'ghi', canCu})`.
 - **Việc phát sinh** (nguồn `THUONG_XUYEN`): ba ô bắt buộc tên, lĩnh vực, hạn. Thêm, không bắt buộc: chủ trì, phối hợp, sản phẩm, **phục vụ nhiệm vụ kế hoạch** (`lienKetNhiemVu`), loại nguồn (văn bản, chỉ đạo, họp, tự phát sinh). Lỗi L3, L9 không áp dụng.
 - Sửa nhiệm vụ: cùng biểu mẫu; nhật ký ghi trước/sau.
 
-### 7.6. Cập nhật tiến độ, kết thúc, mở lại
+### 7.5. Cập nhật tiến độ, kết thúc, mở lại
 
 Mr. Nobody chọn 01/12/2026. Chỉ QUANTRI và CHUYENVIEN đúng lĩnh vực dùng được; mọi thao tác đều ghi nhật ký trước/sau. Sang đợt 2b, báo cáo kỳ của đơn vị sẽ cập nhật thêm vào cùng các trường này.
 
@@ -263,7 +263,7 @@ Mr. Nobody chọn 01/12/2026. Chỉ QUANTRI và CHUYENVIEN đúng lĩnh vực d�
 - **Mở lại** (bắt buộc ghi lý do): bỏ `ngungTheoDoi`, đưa trạng thái về `DANG_THUC_HIEN`. Dùng khi kết thúc nhầm.
 - Nhiệm vụ định kỳ ở đợt 2a vẫn hiện "đến hạn" cho tới hết kỳ. Sang 2b, đơn vị đã gửi báo cáo kỳ đó thì thôi hiện.
 
-### 7.5. Màn "Việc của tôi"
+### 7.6. Màn "Việc của tôi"
 
 - Nhiệm vụ của người đăng nhập (5.3), chưa kết thúc (trạng thái có `yNghiaQuanLy` khác "Kết thúc", và `ngungTheoDoi` khác true), sắp theo hạn hiện hành.
 - Bốn ô số:
@@ -276,7 +276,7 @@ Mr. Nobody chọn 01/12/2026. Chỉ QUANTRI và CHUYENVIEN đúng lĩnh vực d�
 
 | Ai | Quyết định |
 |---|---|
-| Mr. Nobody | Chia 2a/2b/2c theo thứ tự trên; 2a theo cách 1; nhiệm vụ định kỳ có hạn riêng mỗi kỳ; ý chung mục 7.3–7.5; lỗi là sót hoặc nhầm thông tin trong từng nhiệm vụ; văn bản đã ghi sẵn chủ trì, phối hợp, thời hạn; **có Cập nhật tiến độ và Kết thúc ở 2a (7.6); tách mỗi đơn vị chủ trì một nhiệm vụ, bung nhóm đơn vị (5.5)** |
+| Mr. Nobody | Chia 2a/2b/2c theo thứ tự trên; 2a theo cách 1; nhiệm vụ định kỳ có hạn riêng mỗi kỳ; ý chung mục 7.3–7.6; lỗi là sót hoặc nhầm thông tin trong từng nhiệm vụ; văn bản đã ghi sẵn chủ trì, phối hợp, thời hạn; **có Cập nhật tiến độ và Kết thúc ở 2a (7.5); tách mỗi đơn vị chủ trì một nhiệm vụ, bung nhóm đơn vị (5.5)** |
 | Claude (có thể bác) | Tên "nhiệm vụ định kỳ"; "Thường xuyên" mặc định chu kỳ Quý; gán người phụ trách theo lĩnh vực; khớp nhập lại theo (văn bản, STT); bảng lỗi/nhắc ở mục 6; nhận mã hoặc tên viết tắt đơn vị; không xóa nhiệm vụ vắng trong file; Việc của tôi làm màn mặc định cho CHUYENVIEN; khớp văn bản theo số ký hiệu + năm (ngày ban hành bắt buộc); cột `maChuongTrinh` trong sheet VanBan; CHUYENVIEN giới hạn theo lĩnh vực (theo thiết kế tổng thể 6.2); mã nhiệm vụ lạ trong file là lỗi, không có chức năng xuất ra file; xem trước trên hệ thống là kiểm tra chính thức; bảng bung nhóm đơn vị ở 5.5; nút Mở lại |
 
 ## 9. Để người xây tự quyết
