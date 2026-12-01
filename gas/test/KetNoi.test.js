@@ -467,3 +467,24 @@ test('mã nhật ký: hậu tố 8 ký tự; không trùng giữa các lần c�
     assert.notEqual(a, b, 'cùng giây, cùng chuỗi ngẫu nhiên → phải cấp lại mã khác');
   } finally { ctx.Utilities.getUuid = goc; }
 });
+
+// ---------- Giai đoạn 2a: ghi lô cấp loạt mã tự sinh ----------
+const nvLo = (ten, o) => Object.assign({ tenNhiemVu: ten, nguon: 'KE_HOACH', linhVucThucHien: 'CCHC', coQuanChuTri: 'DV03', thoiHanThucHien: '2026-12-31' }, o || {});
+const boDem = (ctx) => { const sh = ctx.KhoDuLieu._sheet('BoDem'); return sh.getLastRow() >= 3 ? JSON.stringify(sh.getRange(3, 1, sh.getLastRow() - 2, 3).getValues()) : '[]'; };
+
+test('2a: ghiLo cấp loạt mã NV-<năm>-xxxx trong một khóa; themDong tiếp số; lô lỗi không ghi và không đổi bộ đếm', () => {
+  const { ctx } = quanTri(), nam = new Date().getFullYear();
+  assert.throws(() => ctx.KhoDuLieu.ghiLo('NhiemVu', { them: [nvLo('A')] }, null, 'thử'), /tự nhập mã/, 'không có capMa thì vẫn từ chối');
+  const truocLoi = boDem(ctx), dongTruoc = ctx.KhoDuLieu._sheet('NhiemVu').getLastRow();
+  assert.throws(() => ctx.KhoDuLieu.ghiLo('NhiemVu', { them: [nvLo('A'), nvLo('B', { linhVucThucHien: 'XYZ' })] }, null, 'thử', { capMa: true }), /DU_LIEU_KHONG_HOP_LE/);
+  assert.equal(ctx.KhoDuLieu._sheet('NhiemVu').getLastRow(), dongTruoc, 'lô lỗi không ghi dòng nào');
+  assert.equal(boDem(ctx), truocLoi, 'lô lỗi không đổi bộ đếm');
+  const k0 = ctx.__gia.lockCount;
+  const kq = ctx.KhoDuLieu.ghiLo('NhiemVu', { them: [nvLo('A'), nvLo('B'), nvLo('C')] }, null, 'thử', { capMa: true });
+  assert.equal(ctx.__gia.lockCount - k0, 1);
+  assert.deepEqual([...kq.maThem], [1, 2, 3].map((i) => 'NV-' + nam + '-000' + i));
+  assert.equal(kq.soThem, 3);
+  assert.deepEqual([...docMoi(ctx, 'NhiemVu').map((r) => r.tenNhiemVu)], ['A', 'B', 'C']);
+  const d = ctx.KhoDuLieu.themDong('NhiemVu', nvLo('D'), null, 'thử');
+  assert.equal(d.maNhiemVu, 'NV-' + nam + '-0004');
+});
