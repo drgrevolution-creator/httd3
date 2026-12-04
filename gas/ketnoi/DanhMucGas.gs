@@ -17,18 +17,23 @@ var DanhMucGas = (function () {
   function _loc(o) { var r = {}; Object.keys(o || {}).forEach(function (k) { if (!COT_KHONG_NHAN[k]) r[k] = o[k]; }); return r; }
   function _anDS(bang, ds) { return ds.map(function (r) { return Bang.anCotNhayCam(bang, r); }); }
 
+  // Đơn vị, lĩnh vực, chương trình đổi → bật cờ để lịch hộp chờ chép lại sheet DanhMuc ở lần chạy kế tiếp (đợt 2d).
+  var BANG_HOP_CHO = { DM_DonVi: 1, DM_LinhVuc: 1, DM_ChuongTrinh: 1 };
+  function _danhDauHopCho(bang) { if (BANG_HOP_CHO[bang]) PropertiesService.getScriptProperties().setProperty('HOP_CHO_DANH_MUC_CU', '1'); }
   function danhMucDoc(d) { _bangDanhMuc(d.bang); return _anDS(d.bang, KhoDuLieu.docBang(d.bang)); }
-  function danhMucThem(d, phien) { _bangDanhMuc(d.bang); return Bang.anCotNhayCam(d.bang, KhoDuLieu.themDong(d.bang, _loc(d.banGhi), phien, d.canCu)); }
+  function danhMucThem(d, phien) { _bangDanhMuc(d.bang); var r = KhoDuLieu.themDong(d.bang, _loc(d.banGhi), phien, d.canCu); _danhDauHopCho(d.bang); return Bang.anCotNhayCam(d.bang, r); }
   function danhMucSua(d, phien) {
     _bangDanhMuc(d.bang);
     if (!d.canCu || !String(d.canCu).trim()) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Cần ghi căn cứ khi sửa danh mục', [{ khoa: 'canCu' }]);
     var td = _loc(d.thayDoi); delete td[SoDo.khoaChinh(d.bang)];
-    return Bang.anCotNhayCam(d.bang, KhoDuLieu.capNhatDong(d.bang, d.ma, td, phien, d.canCu));
+    var r = KhoDuLieu.capNhatDong(d.bang, d.ma, td, phien, d.canCu); _danhDauHopCho(d.bang);
+    return Bang.anCotNhayCam(d.bang, r);
   }
   function danhMucNgung(d, phien) {
     _bangDanhMuc(d.bang);
     if (!d.lyDo || !String(d.lyDo).trim()) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Cần ghi lý do ngừng', [{ khoa: 'lyDo' }]);
-    return Bang.anCotNhayCam(d.bang, KhoDuLieu.capNhatDong(d.bang, d.ma, { tinhTrang: 'Ngừng' }, phien, d.lyDo, { hanhDong: 'NGUNG' }));
+    var r = KhoDuLieu.capNhatDong(d.bang, d.ma, { tinhTrang: 'Ngừng' }, phien, d.lyDo, { hanhDong: 'NGUNG' }); _danhDauHopCho(d.bang);
+    return Bang.anCotNhayCam(d.bang, r);
   }
 
   function _kiemTrung(banGhi, maBoQua) {

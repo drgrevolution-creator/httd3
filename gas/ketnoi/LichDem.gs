@@ -4,7 +4,7 @@
 var LichDem = (function () {
   // Tham chiếu LƯỜI tới KhoDuLieu: Apps Script nạp file theo thứ tự tên, KhoDuLieu có thể chưa tồn tại lúc file này nạp.
   function _loi(ma, thongBao, chiTiet) { return KhoDuLieu._loi(ma, thongBao, chiTiet); }
-  var TEN_HAM_SAO_LUU = 'saoLuuHangDem', TEN_HAM_TOAN_VEN = 'kiemTraToanVenHangDem';
+  var TEN_HAM_SAO_LUU = 'saoLuuHangDem', TEN_HAM_TOAN_VEN = 'kiemTraToanVenHangDem', TEN_HAM_HOP_CHO = 'xuLyHopCho';
 
   function _props() { return PropertiesService.getScriptProperties(); }
   function _thuMuc(khoa) {
@@ -64,14 +64,14 @@ var LichDem = (function () {
     return { soLech: lech.length, lech: lech.slice(0, 50) };
   }
 
-  // Xóa trigger cũ của hai hàm rồi tạo lại: sao lưu 01:00, toàn vẹn 02:00 hằng ngày.
+  // Xóa trigger cũ của các hàm rồi tạo lại: sao lưu 01:00, toàn vẹn 02:00 hằng ngày; hộp chờ Claude mỗi 5 phút (đợt 2d).
   function caiDatLich() {
-    ScriptApp.getProjectTriggers().forEach(function (t) {
-      if (t.getHandlerFunction() === TEN_HAM_SAO_LUU || t.getHandlerFunction() === TEN_HAM_TOAN_VEN) ScriptApp.deleteTrigger(t);
-    });
+    var ten = [TEN_HAM_SAO_LUU, TEN_HAM_TOAN_VEN, TEN_HAM_HOP_CHO];
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (ten.indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
     ScriptApp.newTrigger(TEN_HAM_SAO_LUU).timeBased().everyDays(1).atHour(1).create();
     ScriptApp.newTrigger(TEN_HAM_TOAN_VEN).timeBased().everyDays(1).atHour(2).create();
-    return { daCai: [TEN_HAM_SAO_LUU + ' 01:00', TEN_HAM_TOAN_VEN + ' 02:00'] };
+    ScriptApp.newTrigger(TEN_HAM_HOP_CHO).timeBased().everyMinutes(5).create();
+    return { daCai: [TEN_HAM_SAO_LUU + ' 01:00', TEN_HAM_TOAN_VEN + ' 02:00', TEN_HAM_HOP_CHO + ' mỗi 5 phút'] };
   }
 
   // Quản trị chạy tay một việc theo lịch.
@@ -79,7 +79,8 @@ var LichDem = (function () {
     if (d.ten === 'saoLuu') return saoLuuHangDem();
     if (d.ten === 'toanVen') return kiemTraToanVenHangDem();
     if (d.ten === 'caiDatLich') return caiDatLich();
-    throw _loi('DU_LIEU_KHONG_HOP_LE', 'ten phải là saoLuu, toanVen hoặc caiDatLich');
+    if (d.ten === 'hopCho') return HopChoGas.xuLyHopCho();
+    throw _loi('DU_LIEU_KHONG_HOP_LE', 'ten phải là saoLuu, toanVen, caiDatLich hoặc hopCho');
   }
 
   var HANDLERS = { 'lich.chayNgay': chayNgay };

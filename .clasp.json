@@ -22,6 +22,7 @@
     "ketnoi/DanhMucGas.gs",
     "ketnoi/ChiTieuGas.gs",
     "ketnoi/NhiemVuGas.gs",
+    "ketnoi/HopChoGas.gs",
     "ketnoi/LichDem.gs",
     "ketnoi/ThietLap.gs",
     "Main.gs"

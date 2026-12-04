@@ -114,6 +114,10 @@ var ThietLap = (function () {
     // 3. Gieo danh mục
     Object.keys(DuLieuGieo.BANG).forEach(function (t) { var n = _gieo(t, DuLieuGieo.BANG[t]); if (n) baoCao.push('Gieo ' + t + ': ' + n + ' dòng'); });
     var nCT = _gieo('DM_CauTruc', DuLieuGieo.cauTruc()); if (nCT) baoCao.push('Gieo DM_CauTruc: ' + nCT + ' dòng');
+    // 3b. File hộp chờ Claude (đợt 2d): ngoài ba file dữ liệu, không sao lưu đêm. ID gửi Claude trong phiên chat, KHÔNG ghi vào kho mã.
+    var hc = HopChoGas.thietLap(goc);
+    baoCao.push('File ' + HopChoGas.TEN_FILE + ': ' + hc.id);
+    if (hc.canhBao) baoCao.push(hc.canhBao);
     // emailQuanTri trong CauHinh
     var ch = KhoDuLieu.timDong('CauHinh', 'emailQuanTri');
     if (ch && ch.giaTri !== emailQT) KhoDuLieu.capNhatDong('CauHinh', 'emailQuanTri', { giaTri: emailQT }, null, 'thiết lập', { hanhDong: 'THIET_LAP' });
@@ -141,7 +145,7 @@ var ThietLap = (function () {
   function kiemTraThietLap(tuyChon) {
     var thieu = [];
     SoDo.FILE.forEach(function (ten) { if (!_props().getProperty('ID_' + ten)) thieu.push('ID_' + ten); });
-    ['ID_THU_MUC_GOC', 'ID_THU_MUC_SAO_LUU', 'ID_THU_MUC_MINH_CHUNG', 'ID_THU_MUC_HOP_THU_CHO_NHAP', 'GOOGLE_CLIENT_ID', 'KHOA_API_CLAUDE'].forEach(function (k) { if (!_props().getProperty(k)) thieu.push(k); });
+    ['ID_THU_MUC_GOC', 'ID_THU_MUC_SAO_LUU', 'ID_THU_MUC_MINH_CHUNG', 'ID_THU_MUC_HOP_THU_CHO_NHAP', 'GOOGLE_CLIENT_ID', 'KHOA_API_CLAUDE', 'ID_HTTD3_HopThuClaude'].forEach(function (k) { if (!_props().getProperty(k)) thieu.push(k); });
     if (!thieu.some(function (k) { return k.indexOf('ID_HTTD3') === 0; })) {
       SoDo.danhSachBang().forEach(function (t) {
         try { KhoDuLieu._sheet(t); } catch (e) { thieu.push('sheet ' + t); return; }
@@ -151,6 +155,7 @@ var ThietLap = (function () {
     var cacTrigger = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
     if (cacTrigger.indexOf('saoLuuHangDem') < 0) thieu.push('trigger saoLuuHangDem');
     if (cacTrigger.indexOf('kiemTraToanVenHangDem') < 0) thieu.push('trigger kiemTraToanVenHangDem');
+    if (cacTrigger.indexOf('xuLyHopCho') < 0) thieu.push('trigger xuLyHopCho');
     return { thieu: thieu };
   }
 

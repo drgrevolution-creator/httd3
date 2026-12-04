@@ -19,6 +19,7 @@ function taoDichVuGia(tuyChon) {
       for (let i = 0; i < vals.length; i++) { const ri = this.r - 1 + i; while (this.sh.rows.length <= ri) this.sh.rows.push([]); for (let j = 0; j < vals[i].length; j++) this.sh.rows[ri][this.c - 1 + j] = giongSheets(vals[i][j]); }
       return this;
     }
+    clearContent() { for (let i = 0; i < this.nr; i++) { const row = this.sh.rows[this.r - 1 + i]; if (row) for (let j = 0; j < this.nc; j++) row[this.c - 1 + j] = ''; } return this; }
     setNumberFormats() { return this; } setNumberFormat() { return this; } setFontWeight() { return this; } setBackground() { return this; } setFontStyle() { return this; } setFontColor() { return this; }
   }
   class Sheet {
@@ -58,7 +59,7 @@ function taoDichVuGia(tuyChon) {
     Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)), getUuid: () => crypto.randomUUID() },
     UrlFetchApp: { fetch: (url, o) => { const r = trangThai.fetch(url, o); return { getResponseCode: () => r.code, getContentText: () => r.text }; } },
     MailApp: { sendEmail: (to, subject, body) => trangThai.mail.push({ to, subject, body }) },
-    ScriptApp: { getProjectTriggers: () => trangThai.triggers.map((t) => ({ getHandlerFunction: () => t.fn, _t: t })), deleteTrigger: (tr) => { trangThai.triggers = trangThai.triggers.filter((t) => t !== tr._t); }, newTrigger: (fn) => { const t = { fn }; const b = { timeBased: () => b, everyDays: () => b, atHour: (h) => { t.hour = h; return b; }, create: () => { trangThai.triggers.push(t); return t; } }; return b; } },
+    ScriptApp: { getProjectTriggers: () => trangThai.triggers.map((t) => ({ getHandlerFunction: () => t.fn, _t: t })), deleteTrigger: (tr) => { trangThai.triggers = trangThai.triggers.filter((t) => t !== tr._t); }, newTrigger: (fn) => { const t = { fn }; const b = { timeBased: () => b, everyDays: () => b, everyMinutes: (m) => { t.phut = m; return b; }, atHour: (h) => { t.hour = h; return b; }, create: () => { trangThai.triggers.push(t); return t; } }; return b; } },
     ContentService: { MimeType: { JSON: 'application/json' }, createTextOutput: (s) => ({ _s: s, setMimeType() { return this; }, getContent: () => s }) },
     Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh' }
   };

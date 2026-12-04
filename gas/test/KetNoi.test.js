@@ -28,7 +28,7 @@ test('thiết lập lần đầu tạo đủ ba file, mọi sheet (kể cả b�
   assert.ok(nv.getMaxColumns() >= ctx.SoDo.BANG.NhiemVu.cot.length, 'NhiemVu phải đủ cột');
   assert.equal(ctx.KhoDuLieu.docBang('DM_DonVi').length, 36);
   assert.equal(ctx.KhoDuLieu.docBang('DM_NguoiDung').length, 1);
-  assert.deepEqual(ctx.__gia.triggers.map((t) => t.fn + '@' + t.hour).sort(), ['kiemTraToanVenHangDem@2', 'saoLuuHangDem@1']);
+  assert.deepEqual(ctx.__gia.triggers.map((t) => t.fn + '@' + (t.hour !== undefined ? t.hour : t.phut + 'p')).sort(), ['kiemTraToanVenHangDem@2', 'saoLuuHangDem@1', 'xuLyHopCho@5p']);
   assert.equal(ctx.ThietLap.kiemTraThietLap().thieu.length, 0, 'thiếu: ' + ctx.ThietLap.kiemTraThietLap().thieu.join(', '));
 });
 
