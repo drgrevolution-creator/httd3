@@ -7,7 +7,7 @@ HTTD3.nhiemVu = (function () {
   var LOAI_NGUON = [['van_ban', 'Văn bản'], ['chi_dao', 'Chỉ đạo'], ['hop', 'Họp'], ['tu_phat_sinh', 'Tự phát sinh']];
   var KIEU_KET_THUC = [['HOAN_THANH', 'Hoàn thành'], ['HUY', 'Hủy'], ['NGUNG', 'Ngừng theo dõi']];
   var _d = null, _goc = null, _moSau = null;
-  var _loc = { keHoach: '', linhVuc: '', donVi: '', nguoi: '', han: '', tim: '' };
+  var _loc = { keHoach: '', linhVuc: '', donVi: '', nguoi: '', han: '', xacNhan: '', tim: '' };
 
   function NV() { return window.NhiemVuThuan; }
   function rong(v) { return v === undefined || v === null || String(v).trim() === '' || (Array.isArray(v) && !v.length); }
@@ -48,7 +48,9 @@ HTTD3.nhiemVu = (function () {
   function han(n) { return NV().hanHienHanh(n, homNay()); }
   function daKetThuc(n) { var t = trangThaiCua(n.trangThai); return laBat(n.ngungTheoDoi) || !!(t && t.yNghiaQuanLy === 'Kết thúc'); }
   function quaHan(n, h) { return !daKetThuc(n) && !h.dinhKy && !!h.han && h.han < homNay(); }
+  function choXacNhan(n) { return n.trangThaiXacNhan === 'cho_xac_nhan'; }
   function nhanTT(n) {
+    if (choXacNhan(n)) { var nh = ui.nhanTrangThai('Chờ xác nhận', 'tim'); nh.setAttribute('data-test', 'nhan-cho-xac-nhan'); return nh; }
     var t = trangThaiCua(n.trangThai), ten = t ? t.tenTrangThai : (n.trangThai || 'Chưa có trạng thái');
     if (laBat(n.ngungTheoDoi)) return ui.nhanTrangThai(ten + ' · ngừng theo dõi');
     var h = han(n), mau = null;
@@ -81,6 +83,7 @@ HTTD3.nhiemVu = (function () {
   function khop(n) {
     if (_loc.keHoach && khoaKeHoach(n) !== _loc.keHoach) return false;
     if (_loc.linhVuc && n.linhVucThucHien !== _loc.linhVuc) return false;
+    if (_loc.xacNhan === 'cho' && !choXacNhan(n)) return false;
     if (_loc.donVi && n.coQuanChuTri !== _loc.donVi && mang(n.coQuanPhoiHop).indexOf(_loc.donVi) < 0) return false;
     if (_loc.nguoi === '__CHUA') { if (!rong(n.chuyenVien)) return false; }
     else if (_loc.nguoi && n.chuyenVien !== _loc.nguoi) return false;
@@ -164,7 +167,8 @@ HTTD3.nhiemVu = (function () {
       oChon('loc-linh-vuc', 'Mọi lĩnh vực', (dm().linhVuc || []).map(function (l) { return [l.maLinhVuc, l.tenNgan || l.tenLinhVuc || l.maLinhVuc]; }), 'linhVuc'),
       oChon('loc-don-vi', 'Mọi đơn vị', Object.keys(dungDv).map(function (m) { return [m, tenDV(m)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'vi'); }), 'donVi'),
       oChon('loc-nguoi', 'Mọi người phụ trách', tuyNguoi, 'nguoi'),
-      oChon('loc-han', 'Mọi thời hạn', [['qua-han', 'Quá hạn'], ['den-han-7', 'Đến hạn trong 7 ngày']], 'han')
+      oChon('loc-han', 'Mọi thời hạn', [['qua-han', 'Quá hạn'], ['den-han-7', 'Đến hạn trong 7 ngày']], 'han'),
+      oChon('loc-xac-nhan', 'Mọi tình trạng xác nhận', [['cho', 'Chờ xác nhận (Claude tạo)']], 'xacNhan')
     ]);
   }
 
@@ -233,13 +237,16 @@ HTTD3.nhiemVu = (function () {
       dongTT('Kết quả', n.ketQua),
       dongTT('Vướng mắc', n.vuongMac),
       dongTT('Lý do kết thúc / mở lại', n.lyDoKetThuc),
-      dongTT('Hoàn thành lúc', n.hoanThanhLuc ? String(n.hoanThanhLuc).replace('T', ' ').slice(0, 16) : '')
+      dongTT('Hoàn thành lúc', n.hoanThanhLuc ? String(n.hoanThanhLuc).replace('T', ' ').slice(0, 16) : ''),
+      choXacNhan(n) ? null : dongTT('Ghi chú của Claude', n.ghiChuClaude),
+      choXacNhan(n) ? null : dongTT('Mã phiếu Claude', n.maPhieuClaude)
     ].forEach(function (d) { if (d) khung.appendChild(d); });
+    var vungTT = el('div', { class: 'vung-thao-tac' });
+    if (choXacNhan(n)) khung.appendChild(veXacNhan(n, khung, vungTT));
     if (!coTheSua(n)) {
       if (duocGiao()) khung.appendChild(el('p', { class: 'goi-y', text: 'Nhiệm vụ thuộc lĩnh vực ngoài phạm vi bạn phụ trách: chỉ xem.' }));
       return;
     }
-    var vungTT = el('div', { class: 'vung-thao-tac' });
     var nut = [el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-sua', text: '✏️ Sửa', onclick: function () { moBieuMau(n.nguon === 'THUONG_XUYEN' ? 'THUONG_XUYEN' : 'KE_HOACH', n); } })];
     if (!ket) {
       nut.push(el('button', { type: 'button', class: 'nut nut-chinh', 'data-test': 'nut-cap-nhat', text: 'Cập nhật tiến độ', onclick: function () { veCapNhat(vungTT, n, khung); } }));
@@ -247,6 +254,37 @@ HTTD3.nhiemVu = (function () {
     } else nut.push(el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-mo-lai', text: 'Mở lại', onclick: function () { veMoLai(vungTT, n, khung); } }));
     khung.appendChild(el('div', { class: 'hang-nut' }, nut));
     khung.appendChild(vungTT);
+  }
+
+  // Khối "chờ xác nhận" của nhiệm vụ do Claude tạo (đợt 2d): ghi chú Claude, mã phiếu; nút Xác nhận / Bỏ / Xác nhận cả phiếu nếu có quyền.
+  function veXacNhan(n, khung, vungTT) {
+    var conCho = (_d.nhiemVu || []).filter(function (x) { return x.maPhieuClaude && x.maPhieuClaude === n.maPhieuClaude && choXacNhan(x); }).length;
+    var khoi = el('section', { class: 'the canh-bao-vang vung-xac-nhan', 'data-test': 'vung-xac-nhan' }, [
+      el('h2', { text: 'Do Claude tạo, chờ xác nhận' }),
+      el('p', { text: 'Phiếu ' + (n.maPhieuClaude || '(không rõ)') + '. Xem lại tên, đơn vị, hạn rồi xác nhận; không đúng thì bấm Bỏ và ghi lý do.' }),
+      n.ghiChuClaude ? el('p', { class: 'noi-dung-chi-tieu' }, [el('strong', { text: 'Ghi chú của Claude: ' }), n.ghiChuClaude]) : null
+    ]);
+    if (!coTheSua(n)) return khoi;
+    var nut = [
+      el('button', { type: 'button', class: 'nut nut-chinh', 'data-test': 'nut-xac-nhan', text: '✅ Xác nhận', onclick: function (ev) {
+        ui.ban(ev.currentTarget, api.goiApi('nhiemVu.xacNhan', { maNhiemVu: n.maNhiemVu, quyetDinh: 'XAC_NHAN' }))
+          .then(function (r) { sauKhiLuu(khung, r.nhiemVu, 'Đã xác nhận ' + n.maNhiemVu); }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
+      } }),
+      el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-bo', text: 'Bỏ', onclick: function () {
+        veLyDo(vungTT, 'Bỏ nhiệm vụ do Claude tạo', [el('p', { class: 'goi-y', text: 'Nhiệm vụ chuyển sang Hủy, ghi lý do vào nhật ký.' })], 'nut-xac-nhan-bo', 'Xác nhận bỏ', null, function (lyDo) {
+          return api.goiApi('nhiemVu.xacNhan', { maNhiemVu: n.maNhiemVu, quyetDinh: 'BO', lyDo: lyDo }).then(function (r) { sauKhiLuu(khung, r.nhiemVu, 'Đã bỏ ' + n.maNhiemVu); });
+        });
+        vungTT.querySelector('textarea').focus();
+      } })
+    ];
+    if (n.maPhieuClaude && conCho > 1) nut.push(el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-xac-nhan-phieu', text: 'Xác nhận tất cả phiếu này (' + conCho + ')', onclick: function (ev) {
+      ui.ban(ev.currentTarget, api.goiApi('nhiemVu.xacNhanPhieu', { maPhieu: n.maPhieuClaude })).then(function (kq) {
+        ui.thongBao('Đã xác nhận ' + kq.soXacNhan + ' nhiệm vụ' + (kq.boQua.length ? '; bỏ qua ' + kq.boQua.length + ' nhiệm vụ ngoài lĩnh vực bạn phụ trách' : ''), 'thanh-cong');
+        _moSau = n.maNhiemVu; return lamMoi();
+      }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
+    } }));
+    khoi.appendChild(el('div', { class: 'hang-nut' }, nut));
+    return khoi;
   }
 
   function truong(nhan, dieuKhien, goiY) { return el('div', { class: 'truong' }, [el('label', { for: dieuKhien.id, text: nhan }), dieuKhien, goiY ? el('div', { class: 'goi-y', text: goiY }) : null]); }

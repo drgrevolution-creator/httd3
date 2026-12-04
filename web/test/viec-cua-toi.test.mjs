@@ -26,7 +26,7 @@ test('Việc của tôi: đếm quá hạn, đến hạn 3 ngày; bấm ô lọc
     await page.click('[data-test="o-qua-han"]');
     assert.equal(await page.locator('[data-test="ds-viec"] [data-ma]').count(), 1);
     assert.match(await page.textContent('[data-test="ds-viec"]'), /Việc đã quá hạn/);
-    assert.match(await page.textContent('[data-test="o-cho-xac-nhan"]'), /Có ở đợt 2b/);
+    assert.equal((await page.textContent('[data-test="o-cho-xac-nhan"] .gia-tri')).trim(), '0', 'đợt 2d: ô Chờ xác nhận có số');
     assert.match(await page.textContent('[data-test="o-can-nhac"]'), /Có ở đợt 2/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     // Bấm một việc → mở chi tiết nhiệm vụ.

@@ -42,11 +42,12 @@ HTTD3.viecCuaToi = (function () {
     vung.appendChild(el('div', { class: 'luoi-o-so' }, [
       oBam('Quá hạn', vc.quaHan, vc.quaHan ? 'canh-bao' : null, 'o-qua-han', function () { chon('qua-han'); }, _loc === 'qua-han'),
       oBam('Đến hạn trong 3 ngày', vc.denHan3, vc.denHan3 ? 'chu-y' : null, 'o-den-han', function () { chon('den-han'); }, _loc === 'den-han'),
-      oSau('Chờ xác nhận', 'o-cho-xac-nhan', '2b'),
+      oBam('Chờ xác nhận', vc.choXacNhan, vc.choXacNhan ? 'chu-y' : null, 'o-cho-xac-nhan', function () { chon('cho-xac-nhan'); }, _loc === 'cho-xac-nhan'),
       oSau('Cần nhắc', 'o-can-nhac', '2c')
     ]));
-    var ds = vc.ds.filter(function (n) { return _loc === 'qua-han' ? n._quaHan : _loc === 'den-han' ? n._denHan : true; });
-    vung.appendChild(el('p', { class: 'phu', text: _loc ? 'Đang lọc: ' + (_loc === 'qua-han' ? 'quá hạn' : 'đến hạn trong 3 ngày') + ' · bấm lại ô số để bỏ lọc' : vc.ds.length + ' việc đang theo dõi, sắp theo hạn' }));
+    var ds = vc.ds.filter(function (n) { return _loc === 'qua-han' ? n._quaHan : _loc === 'den-han' ? n._denHan : _loc === 'cho-xac-nhan' ? n._choXacNhan : true; });
+    var tenLoc = { 'qua-han': 'quá hạn', 'den-han': 'đến hạn trong 3 ngày', 'cho-xac-nhan': 'chờ xác nhận (do Claude tạo)' };
+    vung.appendChild(el('p', { class: 'phu', text: _loc ? 'Đang lọc: ' + tenLoc[_loc] + ' · bấm lại ô số để bỏ lọc' : vc.ds.length + ' việc đang theo dõi, sắp theo hạn' }));
     var ul = el('ul', { class: 'ds-nhiem-vu', 'data-test': 'ds-viec' });
     if (!ds.length) ul.appendChild(el('li', { class: 'rong' }, [el('div', { class: 'bieu-tuong', text: '🎉' }), el('p', { text: _loc ? 'Không có việc nào trong nhóm này.' : 'Chưa có việc nào giao cho bạn. Nhiệm vụ được gán theo lĩnh vực bạn phụ trách.' })]));
     ds.forEach(function (n) {
