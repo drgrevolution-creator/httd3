@@ -38,7 +38,7 @@ Tài liệu này để phiên làm việc sau (Claude hoặc người khác) n�
 | Gỡ email cá nhân khỏi lịch sử commit đã công khai | Đã viết lại lịch sử và đẩy (có sự đồng ý) | Còn bước phía GitHub, xem mục 3 |
 
 Kiểm thử hiện tại trên nhánh `gd2d-cong-claude-hop-cho` (máy phiên):
-- `npm run test:all`: Apps Script 148/148, giao diện 32/32.
+- `npm run test:all`: Apps Script 155/155, giao diện 32/32.
 - `python3 -I scripts/chuyen-doi/test_chuyen_doi.py`: 32/32.
 
 ## 3. Việc đang dở và bước tiếp theo
@@ -269,6 +269,16 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 - `linkFile` nhận mọi kiểu URL (nên giới hạn http/https).
 - Thiếu test nhập lại nhiệm vụ đã Kết thúc (đúng theo cấu trúc mã).
 - Đường dẫn cũ `#/hom-nay` (đánh dấu trang) giữ người dùng ở Hôm nay, không vào màn mặc định mới.
+
+**Đợt 2d (soát cuối 04/12/2026, lỗi nhỏ để lại):**
+- Kết thúc (thay vì Bỏ) một nhiệm vụ đang chờ xác nhận giữ nhãn "Chờ xác nhận"; "Xác nhận tất cả phiếu" vẫn đánh dấu xác nhận cho nhiệm vụ đã Hủy; Mở lại nhiệm vụ đã Bỏ cho ra nhiệm vụ đang làm mang cờ "bỏ".
+- Chữ bắt đầu bằng dấu nháy đơn (vd. `'Tháng hành động'`) mất dấu nháy khi ghi.
+- `linkFile` của văn bản chưa giới hạn ở http/https.
+- Sheet `DanhMuc` chưa tính đơn vị "Ngừng" (theo `tinhTrang`) là không hoạt động; lĩnh vực luôn TRUE.
+- Bỏ nhiệm vụ không đổi `YeuCauDauVao` của nó (vẫn CHUA_GUI). **Đợt 2c phải loại nhiệm vụ chờ xác nhận và đã bỏ (và yêu cầu đầu vào của chúng) khỏi nhắc và khỏi `TomTat`.**
+- Tài khoản DONVI thấy nhiệm vụ nháp chờ xác nhận của đơn vị mình.
+- `nhiemVu.xacNhanPhieu` đọc lại cả bảng cho từng nhiệm vụ; `kiemTraThietLap` thiếu ID hộp chờ thì bỏ qua kiểm sheet ba file chính, chưa kiểm sheet của file hộp chờ.
+- Vặt: ký tự BOM viết thẳng trong `HopChoThuan.gs`; `tenFile` nhật ký dùng `nguonPhieu` chưa chuẩn hóa; N10 chưa ánh xạ `viTri` về vị trí trong hợp đồng.
 
 **Giao diện, tài liệu, vận hành:**
 - Màn Ghép theo bảng:

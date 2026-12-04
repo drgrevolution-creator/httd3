@@ -102,22 +102,86 @@ test('2d hộp chờ: phiếu lỗi không ghi dữ liệu; mã phiếu dùng l�
   assert.equal(docMoi(ctx, 'NhiemVu').length, 3);
 });
 
-test('2d hộp chờ: phục hồi lần chạy dở (đã có nhiệm vụ của phiếu, chưa có nhật ký) → CANH_BAO N10, không ghi thêm', () => {
+test('soát C1: lỗi khi ghi nhật ký sau khi đã ghi nhiệm vụ → phiếu hoàn tất CANH_BAO N10 ngay, phiếu sau vẫn chạy', () => {
   const { ctx } = quanTri();
   ghiPhieu(ctx, 'CL-20261204-100000-01', [nv(1), nv(2)]);
+  ghiPhieu(ctx, 'CL-20261204-101000-01', [nv(3)]);
   const goc = ctx.KhoDuLieu.themDong;
-  ctx.KhoDuLieu.themDong = function (bang) { if (bang === 'HopThuClaude') throw new Error('Mất kết nối giữa chừng'); return goc.apply(this, arguments); };
-  assert.throws(() => ctx.HopChoGas.xuLyHopCho(), /Mất kết nối/);
-  ctx.KhoDuLieu.themDong = goc;
-  assert.equal(docMoi(ctx, 'NhiemVu').length, 2);
-  assert.equal(dongCua(ctx, 'CL-20261204-100000-01')[0][4], 'CHO_NHAP');
-  ctx.HopChoGas.xuLyHopCho();
+  ctx.KhoDuLieu.themDong = function (bang, r) { if (bang === 'HopThuClaude' && r.maFile === 'CL-20261204-100000-01') throw new Error('Mất kết nối giữa chừng'); return goc.apply(this, arguments); };
+  try { ctx.HopChoGas.xuLyHopCho(); } finally { ctx.KhoDuLieu.themDong = goc; }
   const [d] = dongCua(ctx, 'CL-20261204-100000-01');
   assert.equal(d[4], 'CANH_BAO');
   assert.ok(JSON.parse(d[7]).some((l) => l.ma === 'N10'), d[7]);
   assert.equal(JSON.parse(d[6]).length, 2);
+  assert.equal(dongCua(ctx, 'CL-20261204-101000-01')[0][4], 'DA_NHAP');
+  assert.equal(docMoi(ctx, 'NhiemVu').length, 3);
+});
+
+test('soát C1: lỗi bất ngờ trước khi ghi → phiếu LOI_HE_THONG, phiếu sau vẫn chạy; kết quả quá 50.000 ký tự được cắt', () => {
+  const { ctx } = quanTri();
+  ghiPhieu(ctx, 'CL-20261204-102000-01', [nv(1)]);
+  ghiPhieu(ctx, 'CL-20261204-103000-01', [nv(2)]);
+  const goc = ctx.HopChoThuan.keHoachPhieu;
+  ctx.HopChoThuan.keHoachPhieu = function (p) { if (p.maPhieu === 'CL-20261204-102000-01') throw new Error('Lỗi lạ'); return goc.apply(this, arguments); };
+  try { ctx.HopChoGas.xuLyHopCho(); } finally { ctx.HopChoThuan.keHoachPhieu = goc; }
+  const [d] = dongCua(ctx, 'CL-20261204-102000-01');
+  assert.equal(d[4], 'LOI'); deq(JSON.parse(d[7]).map((l) => l.ma), ['LOI_HE_THONG']);
+  assert.equal(dongCua(ctx, 'CL-20261204-103000-01')[0][4], 'DA_NHAP');
+  const sai = Array.from({ length: 50 }, (_, i) => nv(1, { maNgoai: 'X-' + i, coQuanChuTri: 'Phòng Không Có Thật Số ' + i,
+    coQuanPhoiHop: ['Ban Không Có A', 'Ban Không Có B', 'Ban Không Có C', 'Ban Không Có D', 'Ban Không Có E', 'Ban Không Có F', 'Ban Không Có G', 'Ban Không Có H'] }));
+  ghiPhieu(ctx, 'CL-20261204-104000-01', sai);
+  ghiPhieu(ctx, 'CL-20261204-105000-01', [nv(4)]);
+  ctx.HopChoGas.xuLyHopCho();
+  const [d2] = dongCua(ctx, 'CL-20261204-104000-01');
+  assert.equal(d2[4], 'LOI'); assert.ok(d2[7].length <= 45000, String(d2[7].length));
+  assert.equal(dongCua(ctx, 'CL-20261204-105000-01')[0][4], 'DA_NHAP');
+});
+
+test('soát I1: nhật ký đã ghi mà ô kết quả mất → lần sau CANH_BAO với mã đã cấp (không LOI H1), không ghi nhật ký trùng; chưa có nhật ký → ghi bù', () => {
+  const { ctx } = quanTri();
+  ghiPhieu(ctx, 'CL-20261204-110000-02', [nv(1), nv(2)]);
+  ctx.HopChoGas.xuLyHopCho();
+  const sh = hopCho(ctx), hang = sh.rows.findIndex((r) => r[0] === 'CL-20261204-110000-02');
+  const datLai = () => { sh.rows[hang].splice(4, 4, 'CHO_NHAP', '', '', ''); };
+  datLai();
+  ctx.HopChoGas.xuLyHopCho();
+  let d = sh.rows[hang];
+  assert.equal(d[4], 'CANH_BAO'); assert.equal(JSON.parse(d[6]).length, 2);
+  assert.ok(JSON.parse(d[7]).some((l) => l.ma === 'N10'));
+  assert.ok(!JSON.parse(d[7]).some((l) => l.ma === 'H1'), d[7]);
+  assert.equal(docMoi(ctx, 'NhiemVu').length, 2); assert.equal(docMoi(ctx, 'HopThuClaude').length, 1);
+  const nk = ctx.KhoDuLieu._sheet('HopThuClaude'); nk.rows.splice(2); ctx.KhoDuLieu._xoaCache('HopThuClaude');
+  datLai();
+  ctx.HopChoGas.xuLyHopCho();
+  d = sh.rows[hang];
+  assert.equal(d[4], 'CANH_BAO');
+  deq(docMoi(ctx, 'HopThuClaude').map((r) => [r.maFile, r.ketQua]), [['CL-20261204-110000-02', 'CANH_BAO']]);
   assert.equal(docMoi(ctx, 'NhiemVu').length, 2);
-  deq(docMoi(ctx, 'HopThuClaude').map((r) => [r.maFile, r.ketQua]), [['CL-20261204-100000-01', 'CANH_BAO']]);
+});
+
+test('soát I3: mỗi phiếu một lần khóa; giới hạn thời gian mỗi lượt; lượt rỗi chỉ đọc cột mã và trạng thái', () => {
+  const { ctx } = quanTri();
+  for (let i = 0; i < 3; i++) ghiPhieu(ctx, 'CL-20261204-12' + i + '000-01', [nv(1, { maNgoai: 'K-' + i })]);
+  const k0 = ctx.__gia.lockCount;
+  assert.equal(ctx.HopChoGas.xuLyHopCho().soPhieu, 3);
+  assert.equal(ctx.__gia.lockCount - k0, 3);
+  for (let i = 3; i < 5; i++) ghiPhieu(ctx, 'CL-20261204-12' + i + '000-01', [nv(1, { maNgoai: 'K-' + i })]);
+  assert.equal(ctx.HopChoGas.xuLyHopCho({ gioiHanMs: -1 }).soPhieu, 1);
+  assert.equal(ctx.HopChoGas.xuLyHopCho().soPhieu, 1);
+  ctx.__gia.docLog.length = 0;
+  ctx.HopChoGas.xuLyHopCho();
+  const docCotD = ctx.__gia.docLog.filter((x) => x.ten === 'HopCho' && x.c <= 4 && x.c + x.nc - 1 >= 4);
+  deq(docCotD, []);
+});
+
+test('soát (việc không có văn bản): phiếu không có văn bản nguồn ghi việc phát sinh, không thêm văn bản', () => {
+  const { ctx } = quanTri();
+  ghiPhieu(ctx, 'CL-20261204-130000-02', JSON.stringify({ phienBanHopDong: 2, nguoiTao: 'claude', nhiemVu: [nv(1, { loaiNguonPhatSinh: 'hop' })] }));
+  ctx.HopChoGas.xuLyHopCho();
+  assert.equal(dongCua(ctx, 'CL-20261204-130000-02')[0][4], 'DA_NHAP');
+  assert.equal(docMoi(ctx, 'DM_VanBan').length, 0);
+  const [r] = docMoi(ctx, 'NhiemVu');
+  deq([r.vanBanGiaoNhiemVu, r.loaiNguonPhatSinh, r.trangThaiXacNhan], ['', 'hop', 'cho_xac_nhan']);
 });
 
 test('2d hộp chờ (Review Focus 1, 2): ô Sheets đổi kiểu; dòng bị chèn hoặc xóa giữa lúc đọc và lúc ghi kết quả', () => {

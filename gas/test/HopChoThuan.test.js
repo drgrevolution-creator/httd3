@@ -128,3 +128,36 @@ test('hộp chờ: ketQuaDong dựng 4 ô kết quả (JSON); dongDanhMuc đủ 
   assert.equal(dv03[6], '2026-12-04 09:05');
   assert.ok(dm.every((d) => d.length === 7));
 });
+
+// ---------- Soát cuối 2d ----------
+test('soát C1: mã phiếu quá 30 ký tự → H1; mã đã dùng → chỉ H1, không kiểm lại hợp đồng; kết quả lỗi dài được cắt dưới 45.000 ký tự', () => {
+  const T = taiThuan(), H = T.HopChoThuan, nc = nguCanh(T, { maPhieuDaDung: ['CL-20261204-080000-01'] });
+  deqMa(H.keHoachPhieu(phieu([nv(1)], null, 'CL-20261204-090000-abcdefghijkl'), nc), ['H1']);
+  deqMa(H.keHoachPhieu(phieu('{khong phai json', null, 'CL-20261204-080000-01'), nc), ['H1']);
+  const loi = Array.from({ length: 400 }, (_, i) => ({ viTri: 1 + (i % 50), maNgoai: 'NV-1', ma: 'L4', khoa: 'coQuanPhoiHop', thongBao: 'x'.repeat(200) }));
+  const o = H.ketQuaDong({ trangThai: 'LOI', loi, nhac: [], them: [], boQua: [] }, [], '2026-12-04T09:00:00+07:00');
+  assert.ok(o[3].length <= 45000, String(o[3].length));
+  const ds = JSON.parse(o[3]);
+  assert.match(ds[ds.length - 1].thongBao, /và \d+ lỗi\/nhắc khác/);
+  assert.ok(ds.length > 100);
+});
+function deqMa(kq, ma) { assert.deepEqual(j(kq).loi.map((l) => l.ma), ma); }
+
+test('soát I2: maNgoai trùng nhiệm vụ Claude tạo nhưng đã Bỏ → tạo lại, không N8', () => {
+  const T = taiThuan(), H = T.HopChoThuan;
+  const ds = [{ maNhiemVu: 'NV-2026-0005', maLienKet: 'NV-20261203-01', nhapTu: 'claude', trangThaiXacNhan: 'bo', trangThai: 'HUY' }];
+  const kq = j(H.keHoachPhieu(phieu([nv(1)]), nguCanh(T, { dsNhiemVu: ds })));
+  assert.deepEqual(kq.nhac.filter((l) => l.ma === 'N8'), []);
+  assert.deepEqual(kq.boQua, []); assert.equal(kq.them.length, 1);
+});
+
+test('soát (việc không có văn bản): phiếu không có văn bản nguồn vẫn nhận việc phát sinh; nhiệm vụ kế hoạch thì L9', () => {
+  const T = taiThuan(), H = T.HopChoThuan;
+  const khongVb = (ds, nguon) => JSON.stringify(Object.assign({ phienBanHopDong: 2, nguoiTao: 'claude', nhiemVu: ds }, nguon === undefined ? {} : { nguon }));
+  const kq = j(H.keHoachPhieu(phieu(khongVb([nv(1, { loaiNguonPhatSinh: 'hop' })])), nguCanh(T)));
+  assert.deepEqual(kq.loi, []);
+  assert.equal(kq.vanBan.khongCo, true); assert.equal(kq.them[0].vanBanGiaoNhiemVu, '');
+  assert.deepEqual(j(H.keHoachPhieu(phieu(khongVb([nv(1)], {})), nguCanh(T))).loi, []);
+  assert.ok(j(H.keHoachPhieu(phieu(khongVb([nv(1, { nguon: 'KE_HOACH' })])), nguCanh(T))).loi.some((l) => l.viTri === 1 && l.ma === 'L9'));
+  assert.ok(j(H.keHoachPhieu(phieu(khongVb([nv(1)], { soKyHieu: '1/CV' })), nguCanh(T))).loi.some((l) => l.viTri === 0 && l.ma === 'L9'));
+});

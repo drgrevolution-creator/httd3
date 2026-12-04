@@ -9,7 +9,7 @@ var HopChoGas = (function () {
   function _loi(ma, thongBao, chiTiet) { return KhoDuLieu._loi(ma, thongBao, chiTiet); }
   var TEN_FILE = 'HTTD3_HopThuClaude', KHOA_ID = 'ID_HTTD3_HopThuClaude', SHEET_HOP_CHO = 'HopCho', SHEET_DANH_MUC = 'DanhMuc';
   var KHOA_CO_DANH_MUC = 'HOP_CHO_DANH_MUC_CU', KHOA_NGAY_DANH_MUC = 'HOP_CHO_DANH_MUC_NGAY';
-  var TOI_DA_MOI_LAN = 20, DONG_DAU = 3;
+  var TOI_DA_MOI_LAN = 20, DONG_DAU = 3, GIOI_HAN_MS = 4 * 60 * 1000;   // dừng nhận phiếu mới sau 4 phút (Apps Script cắt ở 6 phút)
   var PHIEN_CLAUDE = { maNguoiDung: 'claude', email: 'claude', vaiTro: ['CLAUDE'] };
   var KET_QUA_NHAT_KY = { DA_NHAP: 'OK', CANH_BAO: 'CANH_BAO', LOI: 'LOI' };
 
@@ -80,15 +80,22 @@ var HopChoGas = (function () {
   }
   function _canChepDanhMuc() { return _props().getProperty(KHOA_CO_DANH_MUC) === '1' || _props().getProperty(KHOA_NGAY_DANH_MUC) !== _homNay(); }
 
-  // Các dòng phiếu đang chờ (đọc lại mỗi lần, vì người có thể sắp xếp/xóa dòng). Trạng thái so không phân biệt hoa thường, bỏ khoảng trắng.
+  // Các dòng phiếu đang chờ: chỉ đọc cột mã phiếu (A) và trạng thái (E), không đọc cột hợp đồng (rất dài).
+  // Đọc lại mỗi lần, vì người có thể sắp xếp/xóa dòng. Trạng thái so không phân biệt hoa thường, bỏ khoảng trắng.
   function _phieuCho(sh) {
     var n = sh.getLastRow() - DONG_DAU + 1, ra = [];
     if (n <= 0) return ra;
-    sh.getRange(DONG_DAU, 1, n, HopChoThuan.COT_HOP_CHO.length).getValues().forEach(function (r, i) {
-      if (String(r[4] === undefined || r[4] === null ? '' : r[4]).trim().toUpperCase() !== 'CHO_NHAP') return;
-      ra.push({ hang: DONG_DAU + i, maPhieu: _chu(r[0]).trim(), thoiDiemGhi: _chu(r[1]), nguonPhieu: _chu(r[2]).trim(), hopDongJson: _chu(r[3]) });
-    });
+    var ma = sh.getRange(DONG_DAU, 1, n, 1).getValues(), tt = sh.getRange(DONG_DAU, 5, n, 1).getValues();
+    for (var i = 0; i < n; i++) {
+      if (String(tt[i][0] === undefined || tt[i][0] === null ? '' : tt[i][0]).trim().toUpperCase() !== 'CHO_NHAP') continue;
+      ra.push({ hang: DONG_DAU + i, maPhieu: _chu(ma[i][0]).trim() });
+    }
     return ra;
+  }
+  // Đọc đủ 4 cột Claude ghi của một dòng.
+  function _docPhieu(sh, d) {
+    var r = sh.getRange(d.hang, 1, 1, 4).getValues()[0];
+    return { hang: d.hang, maPhieu: _chu(r[0]).trim(), thoiDiemGhi: _chu(r[1]), nguonPhieu: _chu(r[2]).trim(), hopDongJson: _chu(r[3]) };
   }
 
   // Ghi 4 ô kết quả vào dòng còn CHO_NHAP có đúng maPhieu (tìm lại ngay trước khi ghi). Không còn dòng → bỏ qua.
@@ -115,7 +122,7 @@ var HopChoGas = (function () {
       Bang.kiemTra('DM_VanBan', vb, {}).loi.forEach(function (l) { loi.push('văn bản nguồn: ' + l.thongBao); });
     }
     kq.them.forEach(function (r) {
-      var o = _boTam(r); o.maNhiemVu = 'NV-0000-0000'; o.vanBanGiaoNhiemVu = maVb;
+      var o = _boTam(r); o.maNhiemVu = 'NV-0000-0000'; o.vanBanGiaoNhiemVu = kq.vanBan.khongCo ? '' : maVb;
       Bang.kiemTra('NhiemVu', o, {}).loi.forEach(function (l) { loi.push('nhiệm vụ ' + r.__viTri + ': ' + l.thongBao); });
     });
     kq.yeuCau.forEach(function (y) {
@@ -135,13 +142,13 @@ var HopChoGas = (function () {
     if (loiSoDo.length) { _loiHeThong(kq, 'Chưa ghi gì: ' + loiSoDo.slice(0, 5).join('; ')); return maCap; }
     var maVb = kq.vanBan.maVanBan;
     try {
-      if (!maVb) {
+      if (!maVb && !kq.vanBan.khongCo) {
         var vb = {}; Object.keys(kq.vanBan.banGhi).forEach(function (k) { var v = kq.vanBan.banGhi[k]; if (v !== '' && v !== undefined && v !== null) vb[k] = v; });
         maVb = KhoDuLieu.themDong('DM_VanBan', vb, PHIEN_CLAUDE, canCu).maVanBan;
       }
       if (kq.them.length) {
-        var them = kq.them.map(function (r) { var o = _boTam(r); o.vanBanGiaoNhiemVu = maVb; return o; });
-        maCap = KhoDuLieu.ghiLo('NhiemVu', { them: them }, PHIEN_CLAUDE, canCu, { capMa: true, thamChieuThem: { DM_VanBan: [maVb] } }).maThem || [];
+        var them = kq.them.map(function (r) { var o = _boTam(r); o.vanBanGiaoNhiemVu = maVb || ''; return o; });
+        maCap = KhoDuLieu.ghiLo('NhiemVu', { them: them }, PHIEN_CLAUDE, canCu, { capMa: true, thamChieuThem: maVb ? { DM_VanBan: [maVb] } : {} }).maThem || [];
       }
     } catch (e) { _loiHeThong(kq, 'Ghi không thành công, chưa ghi nhiệm vụ nào: ' + (e.thongBao || e.message)); return []; }
     try {
@@ -163,17 +170,27 @@ var HopChoGas = (function () {
       ketQua: KET_QUA_NHAT_KY[kq.trangThai], loi: tom }, PHIEN_CLAUDE, 'Hộp chờ Claude');
   }
 
+  // Kết quả cho phiếu đã có nhiệm vụ trong hệ thống (lần chạy trước dừng giữa chừng, hoặc lỗi sau khi đã ghi nhiệm vụ).
+  function _kqPhucHoi(cuaPhieu, thongBao) {
+    return { trangThai: 'CANH_BAO', loi: [], boQua: [], vanBan: {}, yeuCau: [],
+      nhac: [{ viTri: 0, maNgoai: '', ma: 'N10', khoa: '', thongBao: thongBao }],
+      them: cuaPhieu.map(function (n, i) { return { __viTri: i + 1, maLienKet: n.maLienKet || '' }; }) };
+  }
+  function _cuaPhieu(maPhieu) {
+    if (!HopChoThuan.RE_MA_PHIEU.test(maPhieu)) return [];
+    KhoDuLieu._xoaCache('NhiemVu');
+    return KhoDuLieu.docBang('NhiemVu').filter(function (n) { return n.maPhieuClaude === maPhieu; });
+  }
+
   // Xử lý một phiếu (trong khóa). Trả {maPhieu, trangThai}.
   function _xuLyPhieu(sh, d) {
     var daDung = KhoDuLieu.docBang('HopThuClaude', { baoGomXoaMem: true }).map(function (r) { return String(r.maFile); });
     var dsNV = KhoDuLieu.docBang('NhiemVu');
     var maHopLe = HopChoThuan.RE_MA_PHIEU.test(d.maPhieu), kq, maCap = [];
     var cuaPhieu = maHopLe ? dsNV.filter(function (n) { return n.maPhieuClaude === d.maPhieu; }) : [];
-    if (cuaPhieu.length && daDung.indexOf(d.maPhieu) < 0) {
-      // Lần chạy trước đã ghi nhiệm vụ của phiếu nhưng dừng trước khi ghi nhật ký/kết quả: hoàn tất, không ghi thêm.
-      kq = { trangThai: 'CANH_BAO', loi: [], boQua: [], vanBan: {}, yeuCau: [],
-        nhac: [{ viTri: 0, maNgoai: '', ma: 'N10', khoa: '', thongBao: 'Phiếu được hoàn tất sau lần chạy bị dừng; kiểm tra lại yêu cầu đầu vào' }],
-        them: cuaPhieu.map(function (n, i) { return { __viTri: i + 1, maLienKet: n.maLienKet || '' }; }) };
+    if (cuaPhieu.length) {
+      // Phiếu đã có nhiệm vụ (lần chạy trước dừng trước khi ghi nhật ký hoặc ô kết quả): chỉ ghi phần còn thiếu, không ghi thêm nhiệm vụ.
+      kq = _kqPhucHoi(cuaPhieu, 'Phiếu được hoàn tất sau lần chạy bị dừng; kiểm tra lại yêu cầu đầu vào');
       maCap = cuaPhieu.map(function (n) { return n.maNhiemVu; });
     } else {
       var nc = { donVi: KhoDuLieu.docBang('DM_DonVi'), linhVuc: KhoDuLieu.docBang('DM_LinhVuc'), chuongTrinh: KhoDuLieu.docBang('DM_ChuongTrinh'),
@@ -189,23 +206,47 @@ var HopChoGas = (function () {
     return { maPhieu: d.maPhieu, trangThai: kq.trangThai };
   }
 
+  // Một phiếu lỗi bất ngờ không được chặn cả hộp chờ: ghi kết quả cho dòng đó rồi làm tiếp phiếu sau.
+  function _xuLyAnToan(sh, d) {
+    try { return _xuLyPhieu(sh, d); } catch (e) {
+      var tb = String((e && (e.thongBao || e.message)) || e).slice(0, 500);
+      try {
+        var cua = _cuaPhieu(d.maPhieu), kq;
+        if (cua.length) kq = _kqPhucHoi(cua, 'Đã ghi nhiệm vụ nhưng lỗi khi hoàn tất phiếu (' + tb + '); kiểm tra lại yêu cầu đầu vào');
+        else kq = { trangThai: 'LOI', nhac: [], them: [], boQua: [], loi: [{ viTri: 0, maNgoai: '', ma: 'LOI_HE_THONG', khoa: '', thongBao: 'Lỗi khi xử lý phiếu, chưa ghi nhiệm vụ nào: ' + tb }] };
+        _ghiKetQua(sh, d.maPhieu, HopChoThuan.ketQuaDong(kq, cua.map(function (n) { return n.maNhiemVu; }), KhoDuLieu.bayGioIso()));
+        return { maPhieu: d.maPhieu, trangThai: kq.trangThai };
+      } catch (e2) {
+        console.error('Hộp chờ: không ghi được kết quả phiếu ' + d.maPhieu + ': ' + e2);
+        return { maPhieu: d.maPhieu, trangThai: 'LOI' };
+      }
+    }
+  }
+
   // Lịch 5 phút. Không có phiếu chờ và không cần chép DanhMuc → thoát ngay, không lấy khóa.
-  function xuLyHopCho() {
+  // Mỗi phiếu một lần khóa (người dùng web không phải chờ cả lượt); quá tuyChon.gioiHanMs (mặc định 4 phút) thì để phiếu còn lại cho lượt sau.
+  function xuLyHopCho(tuyChon) {
+    var batDau = Date.now(), gioiHan = (tuyChon && typeof tuyChon.gioiHanMs === 'number') ? tuyChon.gioiHanMs : GIOI_HAN_MS;
     var ss = _ss(), sh = ss.getSheetByName(SHEET_HOP_CHO);
     if (!sh) throw _loi('CHUA_THIET_LAP', 'Thiếu sheet ' + SHEET_HOP_CHO + ' trong ' + TEN_FILE);
     var canDM = _canChepDanhMuc();
     if (!_phieuCho(sh).length && !canDM) return { soPhieu: 0, ketQua: [], danhMuc: false };
-    return KhoDuLieu.khoa(function () {
-      if (canDM) ghiDanhMuc(ss);
-      var ketQua = [], daXem = {};
-      for (var lan = 0; lan < TOI_DA_MOI_LAN; lan++) {
-        var d = _phieuCho(sh).filter(function (x) { return !daXem[x.hang + '|' + x.maPhieu]; })[0];
-        if (!d) break;
+    if (canDM) KhoDuLieu.khoa(function () { ghiDanhMuc(ss); });
+    var ketQua = [], daXem = {};
+    var chuaXem = function (x) { return !daXem[x.hang + '|' + x.maPhieu]; };
+    for (var lan = 0; lan < TOI_DA_MOI_LAN; lan++) {
+      if (lan > 0 && Date.now() - batDau > gioiHan) break;
+      if (!_phieuCho(sh).filter(chuaXem).length) break;
+      var kq = KhoDuLieu.khoa(function () {
+        var d = _phieuCho(sh).filter(chuaXem)[0];
+        if (!d) return null;
         daXem[d.hang + '|' + d.maPhieu] = true;
-        ketQua.push(_xuLyPhieu(sh, d));
-      }
-      return { soPhieu: ketQua.length, ketQua: ketQua, danhMuc: canDM };
-    });
+        return _xuLyAnToan(sh, _docPhieu(sh, d));
+      });
+      if (!kq) break;
+      ketQua.push(kq);
+    }
+    return { soPhieu: ketQua.length, ketQua: ketQua, danhMuc: canDM };
   }
 
   return { TEN_FILE: TEN_FILE, KHOA_ID: KHOA_ID, KHOA_CO_DANH_MUC: KHOA_CO_DANH_MUC, PHIEN_CLAUDE: PHIEN_CLAUDE, TOI_DA_MOI_LAN: TOI_DA_MOI_LAN,

@@ -16,8 +16,9 @@ var HopChoThuan = (function () {
   var COT_DANH_MUC = ['loai', 'ma', 'ten', 'tenDayDu', 'nhom', 'dangHoatDong', 'capNhatLuc'];
   var TEN_COT_DANH_MUC = { loai: 'Loại', ma: 'Mã', ten: 'Tên (viết tắt)', tenDayDu: 'Tên đầy đủ', nhom: 'Nhóm', dangHoatDong: 'Đang hoạt động', capNhatLuc: 'Cập nhật lúc' };
   var NGUON_PHIEU = ['QLVB', 'CHUOI_VB', 'CHAT'];
-  var RE_MA_PHIEU = /^CL-\d{8}-\d{6}-[0-9A-Za-z]{2,}$/;
-  var GIOI_HAN_KY_TU = 50000, GIOI_HAN_NHIEM_VU = 50;
+  // Hậu tố 2–11 ký tự: cả mã tối đa 30 ký tự, vừa khóa maFile của nhật ký HopThuClaude.
+  var RE_MA_PHIEU = /^CL-\d{8}-\d{6}-[0-9A-Za-z]{2,11}$/;
+  var GIOI_HAN_KY_TU = 50000, GIOI_HAN_NHIEM_VU = 50, GIOI_HAN_KET_QUA = 45000;
 
   function _rong(v) { return v === undefined || v === null || String(v).trim() === '' || (Array.isArray(v) && !v.length); }
   function _chuan(s) { return String(s === undefined || s === null ? '' : s).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(); }
@@ -51,28 +52,38 @@ var HopChoThuan = (function () {
     };
     var maPhieu = String(phieu.maPhieu === undefined || phieu.maPhieu === null ? '' : phieu.maPhieu).trim();
     if (!RE_MA_PHIEU.test(maPhieu)) loi.push({ viTri: 0, maNgoai: '', ma: 'H1', khoa: 'maPhieu', thongBao: 'Mã phiếu "' + maPhieu + '" sai dạng (cần CL-yyyyMMdd-HHmmss-xx)' });
-    else if ((nc.maPhieuDaDung || []).indexOf(maPhieu) >= 0) loi.push({ viTri: 0, maNgoai: '', ma: 'H1', khoa: 'maPhieu', thongBao: 'Mã phiếu ' + maPhieu + ' đã dùng; phiếu sửa lại phải ghi dòng mới với mã mới' });
+    else if ((nc.maPhieuDaDung || []).indexOf(maPhieu) >= 0) {
+      // Mã đã dùng: dừng ngay, không kiểm lại hợp đồng (tránh lặp lại hàng trăm lỗi của phiếu cũ).
+      loi.push({ viTri: 0, maNgoai: '', ma: 'H1', khoa: 'maPhieu', thongBao: 'Mã phiếu ' + maPhieu + ' đã dùng; phiếu sửa lại phải ghi dòng mới với mã mới' });
+      return ketQua();
+    }
     var nguonPhieu = String(phieu.nguonPhieu || '').trim().toUpperCase();
     if (NGUON_PHIEU.indexOf(nguonPhieu) < 0) loi.push({ viTri: 0, maNgoai: '', ma: 'H1', khoa: 'nguonPhieu', thongBao: 'Nguồn phiếu "' + (phieu.nguonPhieu || '') + '" không hợp lệ (' + NGUON_PHIEU.join(', ') + ')' });
     var dh = docHopDong(phieu.hopDongJson);
     dh.loi.forEach(function (l) { loi.push(l); });
     if (!dh.hopDong) return ketQua();
-    var hd = dh.hopDong, nguon = (hd.nguon && typeof hd.nguon === 'object') ? hd.nguon : {};
+    var hd = dh.hopDong, nguon = (hd.nguon && typeof hd.nguon === 'object' && !Array.isArray(hd.nguon)) ? hd.nguon : {};
+    var coNguon = Object.keys(nguon).some(function (k) { return !_rong(nguon[k]); });
 
-    // Văn bản nguồn (dùng chung kiểm tra văn bản của 2a; loại mặc định Công văn).
-    var ncVb = {}; Object.keys(nc).forEach(function (k) { ncVb[k] = nc[k]; });
-    ncVb.loaiMacDinh = 'Công văn'; ncVb.tienToVanBan = 'Văn bản nguồn: ';
-    var kv = NV.kiemTraVanBan(nguon, ncVb);
-    kv.loi.forEach(function (l) { loi.push({ viTri: 0, maNgoai: '', ma: l.ma, khoa: l.khoa, thongBao: l.thongBao }); });
-    var bgVb = {}; Object.keys(kv.banGhi).forEach(function (k) { bgVb[k] = kv.banGhi[k]; });
-    if (!_rong(nguon.maQLVB)) bgVb.ghiChu = 'Mã QLVB: ' + String(nguon.maQLVB).trim();
-    var vanBan = { moi: !kv.maVanBan, maVanBan: kv.maVanBan, banGhi: bgVb };
+    // Văn bản nguồn (dùng chung kiểm tra văn bản của 2a; loại mặc định Công văn). Phiếu không có văn bản nguồn
+    // (việc từ cuộc họp, chỉ đạo trong hội thoại) vẫn nhận việc phát sinh; nhiệm vụ kế hoạch khi đó bị L9 như 2a.
+    var kv = { maVanBan: null }, vanBan = { moi: false, maVanBan: null, banGhi: {}, khongCo: true };
+    if (coNguon) {
+      var ncVb = {}; Object.keys(nc).forEach(function (k) { ncVb[k] = nc[k]; });
+      ncVb.loaiMacDinh = 'Công văn'; ncVb.tienToVanBan = 'Văn bản nguồn: ';
+      kv = NV.kiemTraVanBan(nguon, ncVb);
+      kv.loi.forEach(function (l) { loi.push({ viTri: 0, maNgoai: '', ma: l.ma, khoa: l.khoa, thongBao: l.thongBao }); });
+      var bgVb = {}; Object.keys(kv.banGhi).forEach(function (k) { bgVb[k] = kv.banGhi[k]; });
+      if (!_rong(nguon.maQLVB)) bgVb.ghiChu = 'Mã QLVB: ' + String(nguon.maQLVB).trim();
+      vanBan = { moi: !kv.maVanBan, maVanBan: kv.maVanBan, banGhi: bgVb };
+    }
 
     // Chống trùng: maNgoai so với nhiệm vụ do Claude tạo (maLienKet); mã nhiệm vụ, mã chỉ số đang có.
     var daClaude = {}, coNV = {}, coChiSo = {}, ngoaiTrongPhieu = {}, tenTruoc = [];
     (nc.dsNhiemVu || []).forEach(function (n) {
       coNV[n.maNhiemVu] = 1;
-      if (n.nhapTu === 'claude' && !_rong(n.maLienKet)) daClaude[_chuan(n.maLienKet)] = n.maNhiemVu;
+      // Nhiệm vụ đã Bỏ không còn "đang theo dõi" (thiết kế 4.4): phiếu sửa lại cùng mã ngoài được tạo lại.
+      if (n.nhapTu === 'claude' && !_rong(n.maLienKet) && n.trangThaiXacNhan !== 'bo') daClaude[_chuan(n.maLienKet)] = n.maNhiemVu;
     });
     (nc.dsChiSo || []).forEach(function (m) { coChiSo[m] = 1; });
 
@@ -105,7 +116,7 @@ var HopChoThuan = (function () {
 
       var vao = { nguon: nguonNv, tenNhiemVu: t.tenNhiemVu, noiDung: t.noiDung, linhVucThucHien: t.linhVucThucHien, coQuanChuTri: t.coQuanChuTri,
         coQuanPhoiHop: t.coQuanPhoiHop, sanPhamDauRa: t.sanPhamDauRa, thoiHanThucHien: t.thoiHanThucHien, mucDoUuTien: t.mucDoUuTien,
-        vanBanGiaoNhiemVu: kv.maVanBan || '(mới)' };
+        vanBanGiaoNhiemVu: coNguon ? (kv.maVanBan || '(mới)') : '' };
       var nc1 = {}; Object.keys(nc).forEach(function (x) { nc1[x] = nc[x]; });
       nc1.laMoi = true; nc1.gioiHanLinhVuc = null; nc1.tenCungVanBan = tenTruoc.slice(); nc1.sttCungVanBan = [];
       var kt = NV.kiemTra(vao, nc1);
@@ -150,7 +161,21 @@ var HopChoThuan = (function () {
     var thongBao = kq.loi.concat(kq.nhac).map(function (l) { return { viTri: l.viTri, maNgoai: l.maNgoai || '', ma: l.ma, khoa: l.khoa || '', thongBao: l.thongBao }; });
     // sắp ổn định theo viTri
     var sapOnDinh = function (ds) { return ds.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return theoViTri(a[0], b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; }); };
-    return [kq.trangThai, _gio(bayGioIso), JSON.stringify(sapOnDinh(daCap)), JSON.stringify(sapOnDinh(thongBao))];
+    return [kq.trangThai, _gio(bayGioIso), JSON.stringify(sapOnDinh(daCap)), _jsonVuaO(sapOnDinh(thongBao))];
+  }
+
+  // Chuỗi JSON vừa một ô Sheets: quá GIOI_HAN_KET_QUA ký tự thì giữ các mục đầu, thêm một mục tóm tắt số còn lại.
+  function _jsonVuaO(ds) {
+    var s = JSON.stringify(ds);
+    if (s.length <= GIOI_HAN_KET_QUA) return s;
+    var giu = [], dai = 2;
+    for (var i = 0; i < ds.length; i++) {
+      var m = JSON.stringify(ds[i]).length + 1;
+      if (dai + m + 400 > GIOI_HAN_KET_QUA) break;
+      giu.push(ds[i]); dai += m;
+    }
+    giu.push({ viTri: 0, maNgoai: '', ma: 'CON_NUA', khoa: '', thongBao: '… và ' + (ds.length - giu.length) + ' lỗi/nhắc khác (quá dài để ghi vào một ô); sửa các lỗi trên rồi ghi phiếu mới' });
+    return JSON.stringify(giu);
   }
 
   // Các dòng sheet DanhMuc (7 cột) từ danh mục đang chạy: đơn vị, lĩnh vực, chương trình, giá trị chọn.

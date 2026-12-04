@@ -22,16 +22,16 @@ Hai sheet, cùng quy ước: dòng 1 là mã cột, dòng 2 là tên cột tiế
 
 | # | Cột | Ai ghi | Nội dung |
 |---|---|---|---|
-| A | `maPhieu` | Claude | `CL-yyyyMMdd-HHmmss-xx`, ví dụ `CL-20261204-090000-01`. Mỗi mã **dùng một lần**, kể cả phiếu bị lỗi |
+| A | `maPhieu` | Claude | `CL-yyyyMMdd-HHmmss-xx` (phần cuối 2–11 chữ hoặc số), ví dụ `CL-20261204-090000-01`. Mỗi mã **dùng một lần**, kể cả phiếu bị lỗi |
 | B | `thoiDiemGhi` | Claude | `yyyy-mm-dd HH:mm` (giờ Việt Nam). Sheets có tự đổi thành kiểu ngày cũng không sao |
 | C | `nguonPhieu` | Claude | `QLVB` (quét văn bản đến), `CHUOI_VB` (chuỗi xử lý văn bản 4 giai đoạn), `CHAT` (nhờ trong hội thoại) |
 | D | `hopDongJson` | Claude | Một hợp đồng JSON (mục 3), tối đa 50.000 ký tự. Không bọc trong dấu ``` |
 | E | `trangThai` | Claude ghi `CHO_NHAP`; hệ thống đổi | `CHO_NHAP` → `DA_NHAP` (sạch) / `CANH_BAO` (đã ghi, có nhắc) / `LOI` (không ghi gì) |
 | F | `thoiDiemXuLy` | Hệ thống | `yyyy-mm-dd HH:mm` |
 | G | `maDaCap` | Hệ thống | JSON `[{"viTri": 1, "maNgoai": "…", "maNhiemVu": "NV-2026-0123"}]`; nhiệm vụ không tạo vì đã có ghi thêm `"daCo": true` |
-| H | `loiCanhBao` | Hệ thống | JSON `[{"viTri": 1, "maNgoai": "…", "ma": "L3", "khoa": "coQuanChuTri", "thongBao": "…"}]`; `viTri` là thứ tự nhiệm vụ trong phiếu (từ 1), `0` là cả phiếu hoặc văn bản nguồn |
+| H | `loiCanhBao` | Hệ thống | JSON `[{"viTri": 1, "maNgoai": "…", "ma": "L3", "khoa": "coQuanChuTri", "thongBao": "…"}]`; `viTri` là thứ tự nhiệm vụ trong phiếu (từ 1), `0` là cả phiếu hoặc văn bản nguồn. Quá dài cho một ô thì chỉ giữ các mục đầu, mục cuối có mã `CON_NUA` ghi số lỗi/nhắc còn lại |
 
-Mỗi lần chạy xử lý tối đa 20 phiếu, cũ trước. Kết quả được ghi vào đúng dòng có `maPhieu` đó, kể cả khi ai đó sắp xếp lại sheet.
+Mỗi lần chạy xử lý tối đa 20 phiếu theo thứ tự dòng trong sheet (dòng trên trước), và dừng nhận phiếu mới sau khoảng 4 phút; phiếu còn lại để lần chạy sau. Mỗi phiếu được xử lý riêng: một phiếu lỗi bất ngờ chỉ làm dòng đó `LOI` (hoặc `CANH_BAO` nếu đã kịp ghi nhiệm vụ), các phiếu sau vẫn chạy. Kết quả được ghi vào đúng dòng có `maPhieu` đó, kể cả khi ai đó sắp xếp lại sheet.
 
 ### Sheet `DanhMuc` (hệ thống ghi, Claude chỉ đọc)
 
@@ -74,7 +74,7 @@ Hệ thống chép lại sheet này khi chạy thiết lập, ở lần chạy l
 }
 ```
 
-- **Văn bản nguồn** bắt buộc số ký hiệu, ngày ban hành, trích yếu (lỗi L9). Văn bản đã có (cùng số ký hiệu + năm ban hành) thì dùng lại; chưa có thì thêm vào **Văn bản căn cứ**, loại mặc định "Công văn", ô Ghi chú ghi `Mã QLVB: …`.
+- **Văn bản nguồn** (`nguon`) không bắt buộc khi mọi nhiệm vụ là việc phát sinh (`THUONG_XUYEN`), ví dụ việc giao trong cuộc họp hoặc chỉ đạo trong hội thoại: bỏ hẳn khóa `nguon`. Đã ghi `nguon` thì bắt buộc số ký hiệu, ngày ban hành, trích yếu (lỗi L9). Nhiệm vụ kế hoạch (`KE_HOACH`) luôn cần văn bản. Văn bản đã có (cùng số ký hiệu + năm ban hành) thì dùng lại; chưa có thì thêm vào **Văn bản căn cứ**, loại mặc định "Công văn", ô Ghi chú ghi `Mã QLVB: …`.
 - **Lĩnh vực** ghi mã (`CCHC`) hoặc tên (`Cải cách hành chính`, `Chuyển đổi số`, `CĐS`).
 - **Đơn vị** ghi mã (`DV03`) hoặc tên viết tắt (`PVHXH`) hoặc tên đầy đủ, đúng như sheet `DanhMuc`. Mỗi nhiệm vụ **một** đơn vị chủ trì.
 - **Giá trị chọn** (không phân biệt hoa thường):
@@ -84,7 +84,7 @@ Hệ thống chép lại sheet này khi chạy thiết lập, ở lần chạy l
   - `mucDoUuTien`: `Cao`, `Thường`, `Thấp`;
   - `loaiVanBan`: `Luật`, `Nghị định`, `Quyết định`, `Kế hoạch`, `Công văn`, `Chỉ thị`, `Thông báo`, `Hướng dẫn`, `Khác`.
 - **Ngày** luôn dạng `yyyy-mm-dd` bên trong JSON.
-- **`maNgoai`** là mã trên Sổ theo dõi QLVB (`NV-yyyymmdd-xx`), lưu vào cột `maLienKet`. Nhiệm vụ có `maNgoai` đã có ở một nhiệm vụ do Claude tạo trước đó thì **không tạo lại** (N8).
+- **`maNgoai`** là mã trên Sổ theo dõi QLVB (`NV-yyyymmdd-xx`), lưu vào cột `maLienKet`. Nhiệm vụ có `maNgoai` đã có ở một nhiệm vụ do Claude tạo trước đó thì **không tạo lại** (N8) — trừ khi nhiệm vụ cũ đã bị **Bỏ**: khi đó phiếu sửa lại cùng `maNgoai` tạo nhiệm vụ mới.
 - **Tương thích phiên bản 1** (hợp đồng mục 8.6 thiết kế tổng thể): vẫn nhận `"phienBanHopDong": 1`. Thiếu `nguon` coi là `THUONG_XUYEN`, thiếu `loaiNguonPhatSinh` coi là `van_ban`, thiếu `maNgoai` thì không chống trùng theo mã ngoài.
 - Tối đa **50 nhiệm vụ** một phiếu; dài hơn thì chia nhiều phiếu.
 
@@ -99,9 +99,9 @@ L1–L12 và N1–N7 giữ đúng nghĩa ở tài liệu 10, mục 3. Riêng h�
 | H3 | Lỗi | `phienBanHopDong` không phải 1 hoặc 2 | Ghi 2 |
 | H4 | Lỗi | Phiếu không có nhiệm vụ, hoặc quá 50 nhiệm vụ | Chia nhiều phiếu |
 | L13 | Lỗi | Yêu cầu đầu vào thiếu đơn vị hoặc nội dung, đơn vị không có trong danh mục, hạn cung cấp sai ngày | Sửa theo `DanhMuc`; ngày dạng `yyyy-mm-dd` |
-| N8 | Nhắc | `maNgoai` đã có ở nhiệm vụ do Claude tạo trước đó: không tạo lại | Không cần làm gì; `maDaCap` ghi mã đã có kèm `"daCo": true` |
+| N8 | Nhắc | `maNgoai` đã có ở nhiệm vụ do Claude tạo trước đó (chưa bị Bỏ): không tạo lại | Không cần làm gì; `maDaCap` ghi mã đã có kèm `"daCo": true` |
 | N9 | Nhắc | Mã chỉ số chưa có trong danh mục chỉ số (giai đoạn 6 mới có) | Mã đó bị bỏ, nhiệm vụ vẫn được tạo |
-| N10 | Nhắc | Phiếu được hoàn tất sau một lần chạy bị dừng giữa chừng, hoặc đã ghi nhiệm vụ mà chưa ghi được yêu cầu đầu vào | Mở các nhiệm vụ trong `maDaCap`, kiểm tra yêu cầu đầu vào |
+| N10 | Nhắc | Phiếu được hoàn tất sau một lần chạy bị dừng giữa chừng, hoặc lỗi xảy ra sau khi đã ghi nhiệm vụ (ví dụ chưa ghi được yêu cầu đầu vào hoặc nhật ký) | Mở các nhiệm vụ trong `maDaCap`, kiểm tra yêu cầu đầu vào. **Không** ghi lại phiếu |
 | LOI_HE_THONG | Lỗi | Lỗi khi ghi, không do nội dung phiếu (ví dụ Sheets bận) | Ghi lại phiếu với mã mới; lặp lại thì báo Claude |
 
 Có một lỗi là cả phiếu `LOI`, không ghi dòng nào. Phiếu sửa lại phải ghi thành **dòng mới, mã mới**.
@@ -113,7 +113,7 @@ Có một lỗi là cả phiếu `LOI`, không ghi dòng nào. Phiếu sửa l�
 - Bấm vào nhiệm vụ: tấm chi tiết có khối **"Do Claude tạo, chờ xác nhận"** ghi mã phiếu và ghi chú của Claude. Xem lại tên, đơn vị, hạn; cần thì bấm **✏️ Sửa** trước.
   - **✅ Xác nhận:** nhiệm vụ thành "Chưa triển khai", ghi người và lúc xác nhận.
   - **Bỏ:** ghi lý do (bắt buộc), bấm **Xác nhận bỏ**. Nhiệm vụ thành "Hủy", rời Việc của tôi, nhật ký ghi lý do.
-  - **Xác nhận tất cả phiếu này (N):** xác nhận mọi nhiệm vụ còn chờ của cùng phiếu. Chuyên viên chỉ xác nhận được nhiệm vụ đúng lĩnh vực phụ trách; số còn lại được báo "bỏ qua".
+  - **Xác nhận tất cả phiếu này (N):** hiện khi phiếu còn từ 2 nhiệm vụ chờ trở lên; xác nhận mọi nhiệm vụ còn chờ của cùng phiếu. Chuyên viên chỉ xác nhận được nhiệm vụ đúng lĩnh vực phụ trách; số còn lại được báo "bỏ qua".
 - Chỉ quản trị và chuyên viên đúng lĩnh vực thấy các nút này.
 
 ## 6. Nghiệm thu

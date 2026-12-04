@@ -223,4 +223,7 @@ Xem mục 8, dòng 6–9, và các đoạn đánh dấu (0.3) ở 4.1, 4.2, 4.4,
 - **Kết quả ghi theo `maPhieu`**, tìm lại dòng ngay trước khi ghi, để không ghi nhầm dòng nếu ai đó sắp xếp lại sheet.
 - **Chặn chữ thành công thức:** ô chữ bắt đầu bằng `=`, `+`, `-`, `@` được ghi kèm dấu nháy đơn đầu ô và định dạng "Tự động" cho riêng ô đó (cách chuẩn của Google Sheets để giữ chữ); các ô khác giữ định dạng chữ như cũ. Nghiệm thu mục 6.7 kiểm trên Sheets thật rằng ô không dính dấu `'`.
 - **Sheet `TomTat`** (4.5) để đợt 2c.
+- (Soát cuối 04/12/2026) Văn bản nguồn không bắt buộc khi mọi nhiệm vụ là việc phát sinh (cuộc họp, chỉ đạo trong hội thoại), như việc phát sinh của 2a; nhiệm vụ kế hoạch vẫn bắt L9.
+- (Soát cuối) Chống trùng `maNgoai` bỏ qua nhiệm vụ đã **Bỏ** (không còn "đang theo dõi", mục 4.4): phiếu sửa lại cùng mã ngoài được tạo lại.
+- (Soát cuối) Mỗi phiếu xử lý riêng, mỗi phiếu một lần khóa, lượt chạy dừng nhận phiếu mới sau 4 phút; phiếu lỗi bất ngờ chỉ làm dòng đó `LOI` (hoặc `CANH_BAO` + N10 nếu đã có nhiệm vụ); phiếu đã có nhiệm vụ luôn được hoàn tất, không báo "đã dùng". `maPhieu` tối đa 30 ký tự; cột `loiCanhBao` cắt dưới 45.000 ký tự (mục cuối `CON_NUA`).
 
