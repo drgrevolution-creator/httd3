@@ -102,6 +102,20 @@ Sau đó làm tiếp tài liệu 05 (nhập bộ chỉ tiêu) và 06 (nghiệm t
 
 Sau đó dùng theo tài liệu 10 và nghiệm thu theo tài liệu 09.
 
+**Cập nhật đợt 2d — Cổng Claude: hộp chờ trên Google Sheets (04/12/2026):** lần này có file Sheets mới, thêm 2 cột cho `NhiemVu` và một lịch mới, nên **phải** chạy lại thiết lập.
+
+1. Bước 1, 2 như trên (`clasp push`). Danh sách file đẩy lên phải có thêm `thuan/HopChoThuan.gs` và `ketnoi/HopChoGas.gs`.
+2. Bước 3: chạy **chayThietLapLanDau**, đọc Execution log:
+   - Nếu sheet `NhiemVu` đã có dòng dữ liệu: có dòng **"Đã bổ sung 2 cột cho NhiemVu (giữ nguyên dữ liệu): maPhieuClaude, ghiChuClaude"** (nếu chưa cập nhật giai đoạn 2a thì là 5 cột, gồm cả ba cột của 2a).
+   - Có dòng **"File HTTD3_HopThuClaude: …"**. Chép ID này gửi Claude trong phiên chat. **Không** dán vào GitHub hay tài liệu công khai.
+   - Có dòng `Lịch: saoLuuHangDem 01:00, kiemTraToanVenHangDem 02:00, xuLyHopCho mỗi 5 phút`.
+   - Nếu có dòng "CẢNH BÁO HTTD3_HopThuClaude: chưa chép được sheet DanhMuc…": một sheet danh mục đang lệch tiêu đề; xử lý như dòng "CẢNH BÁO <tên bảng>" ở bước 3 phía trên.
+3. Mở Drive, thư mục `HTTD3`: có file mới `HTTD3_HopThuClaude` với hai sheet `HopCho`, `DanhMuc`. Sheet `DanhMuc` đã có danh sách đơn vị, lĩnh vực.
+4. Bước 4: chạy **chayKiemTraThietLap**, log phải in `{"thieu":[]}`.
+5. Bước 5: triển khai phiên bản mới. Bước 6: tải lại trang web.
+
+Sau đó dùng và nghiệm thu theo tài liệu 11.
+
 ## Sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |

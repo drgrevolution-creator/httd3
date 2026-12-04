@@ -59,7 +59,7 @@ Không sửa, không xóa dòng 1 và dòng 2. Muốn có file trống để t�
 | Mã | Nghĩa là gì | Sửa thế nào |
 |---|---|---|
 | L1 | Thiếu tên nhiệm vụ | Ghi tên nhiệm vụ |
-| L2 | Thiếu lĩnh vực, hoặc lĩnh vực không có trong danh mục | Ghi **mã** lĩnh vực đúng như Danh mục → Lĩnh vực (CCHC, CDS, KHCN…) |
+| L2 | Thiếu lĩnh vực, hoặc lĩnh vực không có trong danh mục | Ghi mã lĩnh vực (CCHC, CDS, KHCN…) hoặc tên đúng như Danh mục → Lĩnh vực (`Cải cách hành chính`, `CĐS`…); hệ thống lưu thành mã |
 | L3 | Thiếu đơn vị chủ trì; đơn vị không có trong danh mục; hoặc một ô có nhiều đơn vị chủ trì | Ghi đúng **một** đơn vị: mã (`DV03`), tên viết tắt (`PVHXH`) hoặc tên đầy đủ như danh mục. Lời báo có gợi ý tên gần nhất. Nhiều đơn vị chủ trì thì tách thành nhiều dòng `5a`, `5b`… (mục 7) |
 | L4 | Một đơn vị phối hợp không có trong danh mục | Sửa tên đơn vị đó (lời báo nêu đúng tên sai). Nhiều đơn vị cách nhau bằng dấu phẩy |
 | L5 | Đơn vị chủ trì cũng nằm trong danh sách phối hợp | Bỏ đơn vị chủ trì khỏi ô phối hợp |
@@ -156,7 +156,9 @@ Trước khi đề xuất đơn vị chủ trì, Claude tra bảng phân công �
 - Ô **Quá hạn**: nhiệm vụ một lần có hạn trước hôm nay.
 - Ô **Đến hạn trong 3 ngày**: hạn hiện hành từ hôm nay đến 3 ngày tới, gồm cả nhiệm vụ định kỳ.
 - Bấm một ô để lọc danh sách; bấm lại để bỏ lọc.
-- Ô **Chờ xác nhận** và **Cần nhắc** có ở đợt 2b, 2c.
+- Ô **Chờ xác nhận**: nhiệm vụ do Claude tạo chưa xác nhận (đợt 2d). Ô **Cần nhắc** có ở đợt 2c.
 - Bấm một việc để mở chi tiết ở màn Nhiệm vụ (cập nhật tiến độ, kết thúc).
 
 Tài khoản có vai trò **CHUYENVIEN** mở trang (không kèm đường dẫn màn) thì vào thẳng **Việc của tôi**. Tài khoản khác vào **Hôm nay**.
+
+**Nhiệm vụ do Claude tạo (đợt 2d):** Claude ghi nhiệm vụ phát sinh qua hộp chờ trên Google Sheets; nhiệm vụ ở trạng thái **Chờ xác nhận** (nhãn tím). Ô **Chờ xác nhận** ở Việc của tôi có số và bấm để lọc; màn Nhiệm vụ có bộ lọc **Chờ xác nhận (Claude tạo)**. Cách xác nhận, bỏ, xác nhận cả phiếu: tài liệu 11, mục 5.
