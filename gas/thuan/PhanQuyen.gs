@@ -32,7 +32,9 @@ var PhanQuyen = (function () {
     'nhiemVu.nhap': ['QUANTRI', 'CHUYENVIEN'],
     'nhiemVu.capNhatTienDo': ['QUANTRI', 'CHUYENVIEN'],
     'nhiemVu.ketThuc': ['QUANTRI', 'CHUYENVIEN'],
-    'nhiemVu.moLai': ['QUANTRI', 'CHUYENVIEN']
+    'nhiemVu.moLai': ['QUANTRI', 'CHUYENVIEN'],
+    'nhiemVu.xacNhan': ['QUANTRI', 'CHUYENVIEN'],
+    'nhiemVu.xacNhanPhieu': ['QUANTRI', 'CHUYENVIEN']
   };
 
   // Action có trong bảng không.

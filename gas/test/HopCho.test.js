@@ -149,3 +149,51 @@ test('2d hộp chờ: mỗi lần chạy tối đa 20 phiếu; không có phiế
   assert.equal(fileHopCho(ctx).getSheetByName('DanhMuc').rows.find((r) => r[0] === 'DON_VI' && r[1] === 'DV03')[2], 'VHXH');
   assert.equal(ctx.HopChoGas.xuLyHopCho().danhMuc, false);
 });
+
+function taiKhoan(ctx, phien, ten, o) {
+  const t = goi(ctx, { phien, action: 'nguoiDung.them', duLieu: { banGhi: Object.assign({ tenDangNhap: ten, hoTen: ten }, o) } });
+  assert.equal(t.ok, true, JSON.stringify(t));
+  const p = goi(ctx, { action: 'xacThuc.dangNhapMatKhau', duLieu: { tenDangNhap: ten, matKhau: t.duLieu.matKhauTam } }).duLieu.maPhien;
+  assert.equal(goi(ctx, { phien: p, action: 'xacThuc.doiMatKhau', duLieu: { matKhauCu: t.duLieu.matKhauTam, matKhauMoi: 'Moi12345' } }).ok, true);
+  return p;
+}
+const maCua = (ctx, maNgoai) => docMoi(ctx, 'NhiemVu').find((r) => r.maLienKet === maNgoai).maNhiemVu;
+
+test('2d xác nhận: XAC_NHAN đổi trạng thái, ghi người và lúc; BO bắt lý do thành Hủy; xác nhận cả phiếu; không xác nhận hai lần', () => {
+  const { ctx, phien } = quanTri();
+  ghiPhieu(ctx, 'CL-20261204-130000-01', [nv(1), nv(2), nv(3, { linhVucThucHien: 'CDS' })]);
+  ghiPhieu(ctx, 'CL-20261204-131000-01', [nv(4)]);
+  ctx.HopChoGas.xuLyHopCho();
+  const xn = (d) => goi(ctx, { phien, action: 'nhiemVu.xacNhan', duLieu: d });
+  const m4 = maCua(ctx, 'NV-20261203-04');
+  const r4 = xn({ maNhiemVu: m4, quyetDinh: 'XAC_NHAN' });
+  assert.equal(r4.ok, true, JSON.stringify(r4));
+  const n4 = docMoi(ctx, 'NhiemVu').find((r) => r.maNhiemVu === m4);
+  assert.deepEqual([n4.trangThaiXacNhan, n4.trangThai, n4.xacNhanBoi], ['da_xac_nhan', 'CHUA_TRIEN_KHAI', 'qt@gmail.com']);
+  assert.ok(n4.xacNhanLuc);
+  assert.ok(docMoi(ctx, 'NhatKy').some((k) => k.bang === 'NhiemVu' && k.ma === m4 && k.canCu === 'Xác nhận nhiệm vụ do Claude tạo'));
+  assert.equal(xn({ maNhiemVu: m4, quyetDinh: 'XAC_NHAN' }).loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+  const m2 = maCua(ctx, 'NV-20261203-02');
+  const khongLyDo = xn({ maNhiemVu: m2, quyetDinh: 'BO' });
+  assert.equal(khongLyDo.ok, false); deq(khongLyDo.loi.chiTiet.map((l) => l.khoa), ['lyDo']);
+  assert.equal(xn({ maNhiemVu: m2, quyetDinh: 'BO', lyDo: 'Trùng việc đã giao' }).ok, true);
+  const n2 = docMoi(ctx, 'NhiemVu').find((r) => r.maNhiemVu === m2);
+  deq([n2.trangThaiXacNhan, n2.trangThai, n2.lyDoKetThuc], ['bo', 'HUY', 'Trùng việc đã giao']);
+  const p = goi(ctx, { phien, action: 'nhiemVu.xacNhanPhieu', duLieu: { maPhieu: 'CL-20261204-130000-01' } });
+  assert.equal(p.ok, true, JSON.stringify(p));
+  deq([p.duLieu.soXacNhan, p.duLieu.boQua], [2, []]);
+  deq([...p.duLieu.maDaXacNhan].sort(), [maCua(ctx, 'NV-20261203-01'), maCua(ctx, 'NV-20261203-03')].sort());
+  assert.equal(goi(ctx, { phien, action: 'nhiemVu.xacNhanPhieu', duLieu: { maPhieu: 'CL-20261204-130000-01' } }).duLieu.soXacNhan, 0);
+});
+
+test('2d xác nhận: chuyên viên chỉ phụ trách CĐS — xác nhận cả phiếu bỏ qua nhiệm vụ CCHC; xác nhận lẻ nhiệm vụ CCHC bị từ chối', () => {
+  const { ctx, phien } = quanTri();
+  ghiPhieu(ctx, 'CL-20261204-140000-01', [nv(6), nv(7, { linhVucThucHien: 'CDS' })]);
+  ctx.HopChoGas.xuLyHopCho();
+  const pCV = taiKhoan(ctx, phien, 'cvcds', { vaiTro: ['CHUYENVIEN'], linhVucPhuTrach: ['CDS'] });
+  const m6 = maCua(ctx, 'NV-20261203-06'), m7 = maCua(ctx, 'NV-20261203-07');
+  assert.equal(goi(ctx, { phien: pCV, action: 'nhiemVu.xacNhan', duLieu: { maNhiemVu: m6, quyetDinh: 'XAC_NHAN' } }).loi.ma, 'KHONG_CO_QUYEN');
+  const p = goi(ctx, { phien: pCV, action: 'nhiemVu.xacNhanPhieu', duLieu: { maPhieu: 'CL-20261204-140000-01' } });
+  assert.equal(p.ok, true, JSON.stringify(p));
+  deq([p.duLieu.soXacNhan, p.duLieu.boQua, p.duLieu.maDaXacNhan], [1, [m6], [m7]]);
+});

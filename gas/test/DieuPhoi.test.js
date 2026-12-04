@@ -77,7 +77,7 @@ test('1b: bốn action chiTieu.* có trong bảng quyền đúng vai trò', () =
   for (const a of ['chiTieu.doc', 'chiTieu.chiTiet', 'nhiemVu.doc']) {
     assert.ok(PhanQuyen.tonTai(a), a); assert.ok(PhanQuyen.duocPhep(['DONVI'], a), a); assert.equal(PhanQuyen.canPhien(a), true);
   }
-  for (const a of ['nhiemVu.luu', 'nhiemVu.nhap', 'nhiemVu.capNhatTienDo', 'nhiemVu.ketThuc', 'nhiemVu.moLai']) {
+  for (const a of ['nhiemVu.luu', 'nhiemVu.nhap', 'nhiemVu.capNhatTienDo', 'nhiemVu.ketThuc', 'nhiemVu.moLai', 'nhiemVu.xacNhan', 'nhiemVu.xacNhanPhieu']) {
     assert.ok(PhanQuyen.tonTai(a), a);
     for (const v of ['QUANTRI', 'CHUYENVIEN']) assert.ok(PhanQuyen.duocPhep([v], a), a + ' ' + v);
     for (const v of ['DONVI', 'KIEMDUYET', 'LANHDAO']) assert.ok(!PhanQuyen.duocPhep([v], a), a + ' ' + v);
