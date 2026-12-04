@@ -82,12 +82,17 @@ var KhoDuLieu = (function () {
     return tc;
   }
 
+  // Định dạng ô của một dòng đã qua Bang.thanhDong: cột chữ là '@' để Sheets không tự đổi kiểu; riêng ô bắt đầu bằng
+  // dấu nháy đơn (chữ mở đầu bằng = + - @) để General, vì dấu nháy là cách chuẩn giữ chữ ở định dạng này.
+  function _dinhDang(cot, dong) {
+    return cot.map(function (c, i) { return (typeof dong[i] === 'string' && dong[i].charAt(0) === "'") ? 'General' : (KIEU_CHU[c.kieu] ? '@' : 'General'); });
+  }
   // Định dạng ô của một dòng: cột chữ là '@' để Sheets không tự đổi kiểu.
   function _ghiDong(sh, viTri, tenBang, banGhi) {
     var cot = SoDo.BANG[tenBang].cot;
-    var rg = sh.getRange(viTri, 1, 1, cot.length);
-    rg.setNumberFormats([cot.map(function (c) { return KIEU_CHU[c.kieu] ? '@' : 'General'; })]);
-    rg.setValues([Bang.thanhDong(tenBang, banGhi)]);
+    var rg = sh.getRange(viTri, 1, 1, cot.length), dong = Bang.thanhDong(tenBang, banGhi);
+    rg.setNumberFormats([_dinhDang(cot, dong)]);
+    rg.setValues([dong]);
   }
 
   // Cấp mã tiếp theo cho bảng từ sheet BoDem (gọi bên trong khóa).
@@ -196,10 +201,9 @@ var KhoDuLieu = (function () {
   function _ghiKhoi(sh, viTri, tenBang, dsBanGhi) {
     if (!dsBanGhi.length) return;
     var cot = SoDo.BANG[tenBang].cot;
-    var dinhDang = cot.map(function (c) { return KIEU_CHU[c.kieu] ? '@' : 'General'; });
-    var rg = sh.getRange(viTri, 1, dsBanGhi.length, cot.length);
-    rg.setNumberFormats(dsBanGhi.map(function () { return dinhDang; }));
-    rg.setValues(dsBanGhi.map(function (r) { return Bang.thanhDong(tenBang, r); }));
+    var rg = sh.getRange(viTri, 1, dsBanGhi.length, cot.length), dong = dsBanGhi.map(function (r) { return Bang.thanhDong(tenBang, r); });
+    rg.setNumberFormats(dong.map(function (d) { return _dinhDang(cot, d); }));
+    rg.setValues(dong);
   }
 
   // Ghi một lô vào bảng tự nhập mã: lo = {them:[banGhi], sua:[{ma, thayDoi, hanhDong?}]}.

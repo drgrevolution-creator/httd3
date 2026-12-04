@@ -53,13 +53,16 @@ var Bang = (function () {
   }
 
   // Bản ghi → mảng ô theo thứ tự cột của sơ đồ (multiselect/json thành chuỗi JSON).
+  // Chữ bắt đầu bằng = + - @ bị Google Sheets hiểu thành công thức (ô thành #ERROR!). Ghi kèm dấu nháy đơn đầu ô:
+  // Sheets coi đó là "giữ nguyên chữ", không lưu dấu nháy; KhoDuLieu đặt định dạng General cho riêng các ô này.
+  var CAN_NHAY_DON = /^[=+\-@]/;
   function thanhDong(tenBang, banGhi) {
     return SoDo.BANG[tenBang].cot.map(function (c) {
       var v = banGhi[c.khoa];
       if (v === undefined || v === null) return '';
-      if (c.kieu === 'multiselect' || c.kieu === 'json') return typeof v === 'string' ? v : JSON.stringify(v);
-      if (c.kieu === 'boolean') return v ? 'TRUE' : 'FALSE';
-      return v;
+      if (c.kieu === 'multiselect' || c.kieu === 'json') v = typeof v === 'string' ? v : JSON.stringify(v);
+      else if (c.kieu === 'boolean') return v ? 'TRUE' : 'FALSE';
+      return (typeof v === 'string' && CAN_NHAY_DON.test(v)) ? "'" + v : v;
     });
   }
 
@@ -98,5 +101,5 @@ var Bang = (function () {
     return r;
   }
 
-  return { dongTieuDe: dongTieuDe, tuMaTran: tuMaTran, thanhDong: thanhDong, kiemTra: kiemTra, anCotNhayCam: anCotNhayCam };
+  return { CAN_NHAY_DON: CAN_NHAY_DON, dongTieuDe: dongTieuDe, tuMaTran: tuMaTran, thanhDong: thanhDong, kiemTra: kiemTra, anCotNhayCam: anCotNhayCam };
 })();

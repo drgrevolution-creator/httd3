@@ -8,13 +8,15 @@ function taoDichVuGia(tuyChon) {
   const trangThai = { props: {}, cache: {}, mail: [], triggers: [], files: {}, folders: {}, log: [], lockHeld: false, lockCount: 0, ghiKhiKhongKhoa: [], setValuesDem: {}, fetch: tuyChon.fetch || (() => ({ code: 200, text: '{}' })) };
   let dem = 0; const id = (p) => p + '_' + (++dem);
 
+  // Như Google Sheets: dấu ' đầu ô là ký hiệu "giữ nguyên chữ" (không lưu); chữ bắt đầu bằng = + - @ bị hiểu thành công thức.
+  const giongSheets = (v) => (typeof v !== 'string' ? v : v.charAt(0) === "'" ? v.slice(1) : /^[=+\-@]/.test(v) ? '#ERROR!' : v);
   class Range {
     constructor(sheet, r, c, nr, nc) { this.sh = sheet; this.r = r; this.c = c; this.nr = nr; this.nc = nc; if (c + nc - 1 > sheet.maxCols) throw new Error('The coordinates or dimensions of the range are invalid.'); }
     getValues() { const out = []; for (let i = 0; i < this.nr; i++) { const row = this.sh.rows[this.r - 1 + i] || []; out.push(Array.from({ length: this.nc }, (_, j) => (row[this.c - 1 + j] === undefined ? '' : row[this.c - 1 + j]))); } return out; }
     setValues(vals) {
       if (!trangThai.lockHeld) trangThai.ghiKhiKhongKhoa.push(this.sh.name);
       trangThai.setValuesDem[this.sh.name] = (trangThai.setValuesDem[this.sh.name] || 0) + 1;
-      for (let i = 0; i < vals.length; i++) { const ri = this.r - 1 + i; while (this.sh.rows.length <= ri) this.sh.rows.push([]); for (let j = 0; j < vals[i].length; j++) this.sh.rows[ri][this.c - 1 + j] = vals[i][j]; }
+      for (let i = 0; i < vals.length; i++) { const ri = this.r - 1 + i; while (this.sh.rows.length <= ri) this.sh.rows.push([]); for (let j = 0; j < vals[i].length; j++) this.sh.rows[ri][this.c - 1 + j] = giongSheets(vals[i][j]); }
       return this;
     }
     setNumberFormats() { return this; } setNumberFormat() { return this; } setFontWeight() { return this; } setBackground() { return this; } setFontStyle() { return this; } setFontColor() { return this; }

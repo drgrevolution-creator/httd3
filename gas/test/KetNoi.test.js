@@ -635,3 +635,18 @@ test('soát I2 (lưới an toàn): nếu kế hoạch nhập sót lỗi theo sơ
     assert.equal(docMoi(ctx, 'NhiemVu').length, 0);
   } finally { ctx.NhiemVuThuan.keHoachNhap = goc; }
 });
+
+test('2d: ghi chữ bắt đầu bằng - + = @ giữ nguyên văn (themDong, capNhatDong, ghiLo)', () => {
+  const { ctx, phien } = quanTri();
+  const l = goi(ctx, { phien, action: 'nhiemVu.luu', duLieu: { banGhi: { nguon: 'THUONG_XUYEN', tenNhiemVu: '- Báo cáo thử', linhVucThucHien: 'CCHC', thoiHanThucHien: '2026-12-31' } } });
+  assert.equal(l.ok, true, JSON.stringify(l));
+  const ma = l.duLieu.nhiemVu.maNhiemVu;
+  assert.equal(docMoi(ctx, 'NhiemVu').find((r) => r.maNhiemVu === ma).tenNhiemVu, '- Báo cáo thử');
+  assert.equal(goi(ctx, { phien, action: 'nhiemVu.luu', duLieu: { maNhiemVu: ma, banGhi: { noiDung: '+ ý kiến' } } }).ok, true);
+  assert.equal(docMoi(ctx, 'NhiemVu').find((r) => r.maNhiemVu === ma).noiDung, '+ ý kiến');
+  const g = nhapNV(ctx, phien, [dongNV('1', { tenNhiemVu: '= Lập kế hoạch', sanPhamDauRa: '@Báo cáo' })], 'ghi');
+  assert.equal(g.ok, true, JSON.stringify(g));
+  const r = docMoi(ctx, 'NhiemVu').find((x) => x.sttTrongVanBan === '1');
+  assert.deepEqual([r.tenNhiemVu, r.sanPhamDauRa], ['= Lập kế hoạch', '@Báo cáo']);
+  assert.ok(!JSON.stringify(docMoi(ctx, 'NhiemVu')).includes('#ERROR!'));
+});

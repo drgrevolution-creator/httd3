@@ -63,3 +63,14 @@ test('người dùng không có Gmail: email được để trống, nhưng nế
   assert.equal(Bang.kiemTra('DM_NguoiDung', goc, { thamChieu: { DM_DonVi: ['AP01'] } }).hopLe, true);
   assert.ok(Bang.kiemTra('DM_NguoiDung', { ...goc, email: 'sai' }, { thamChieu: { DM_DonVi: ['AP01'] } }).loi.some((l) => l.khoa === 'email'));
 });
+
+test('2d: thanhDong thêm dấu nháy đơn cho chữ bắt đầu bằng = + - @ để Sheets không hiểu thành công thức', () => {
+  const { Bang } = taiThuan();
+  const [k] = Bang.dongTieuDe('NhiemVu');
+  const d = Bang.thanhDong('NhiemVu', { tenNhiemVu: '- Báo cáo', noiDung: '+ ý', sanPhamDauRa: '=1+1', ketQua: '@ai', sttTrongVanBan: '5a',
+    thoiHanThucHien: '2026-12-31', phanTram: 40, coQuanPhoiHop: ['DV01'] });
+  const o = (khoa) => d[k.indexOf(khoa)];
+  assert.deepEqual([o('tenNhiemVu'), o('noiDung'), o('sanPhamDauRa'), o('ketQua')], ["'- Báo cáo", "'+ ý", "'=1+1", "'@ai"]);
+  assert.deepEqual([o('sttTrongVanBan'), o('thoiHanThucHien'), o('phanTram'), o('coQuanPhoiHop')], ['5a', '2026-12-31', 40, '["DV01"]']);
+  assert.ok(Bang.CAN_NHAY_DON.test('-x') && !Bang.CAN_NHAY_DON.test('x-'));
+});
