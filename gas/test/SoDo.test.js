@@ -101,6 +101,14 @@ test('tử/mẫu: DM_LoaiGiaTri đúng 5 cột; bốn cột mới ở ChiTieu_Tr
 test('2a: NhiemVu có ba cột mới ngay sau hoanThanhLuc, trước cột hệ thống; chuKyHan bốn giá trị', () => {
   const { SoDo } = taiThuan();
   const ks = SoDo.BANG.NhiemVu.cot.map((c) => c.khoa), i = ks.indexOf('hoanThanhLuc');
-  assert.deepEqual(ks.slice(i, i + 5), ['hoanThanhLuc', 'sttTrongVanBan', 'chuKyHan', 'lyDoKetThuc', 'taoLuc']);
+  assert.deepEqual(ks.slice(i, i + 4), ['hoanThanhLuc', 'sttTrongVanBan', 'chuKyHan', 'lyDoKetThuc']);
   assert.deepEqual([...SoDo.cot('NhiemVu', 'chuKyHan').tuyChon], ['Tháng', 'Quý', '6 tháng', 'Năm']);
+});
+
+test('2d: NhiemVu thêm maPhieuClaude, ghiChuClaude ngay sau lyDoKetThuc, trước cột hệ thống', () => {
+  const { SoDo } = taiThuan();
+  const ks = SoDo.BANG.NhiemVu.cot.map((c) => c.khoa), i = ks.indexOf('lyDoKetThuc');
+  assert.deepEqual(ks.slice(i, i + 4), ['lyDoKetThuc', 'maPhieuClaude', 'ghiChuClaude', 'taoLuc']);
+  assert.equal(SoDo.cot('NhiemVu', 'ghiChuClaude').kieu, 'textarea');
+  assert.equal(SoDo.cot('NhiemVu', 'maPhieuClaude').ten, 'Mã phiếu Claude');
 });

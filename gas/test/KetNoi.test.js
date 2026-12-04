@@ -650,3 +650,17 @@ test('2d: ghi chữ bắt đầu bằng - + = @ giữ nguyên văn (themDong, ca
   assert.deepEqual([r.tenNhiemVu, r.sanPhamDauRa], ['= Lập kế hoạch', '@Báo cáo']);
   assert.ok(!JSON.stringify(docMoi(ctx, 'NhiemVu')).includes('#ERROR!'));
 });
+
+test('2d: bảng NhiemVu kiểu 2a đã có dòng → thiết lập lại chèn đúng 2 cột mới, dữ liệu giữ nguyên', () => {
+  const { ctx } = quanTri();
+  const sh = ctx.KhoDuLieu._sheet('NhiemVu'), cot = ctx.SoDo.BANG.NhiemVu.cot;
+  const cu = cot.filter((c) => !['maPhieuClaude', 'ghiChuClaude'].includes(c.khoa));
+  const gio = '2026-12-02T08:00:00+07:00';
+  const gt = { maNhiemVu: 'NV-2026-0001', tenNhiemVu: 'Nhiệm vụ 2a', nguon: 'KE_HOACH', linhVucThucHien: 'CCHC', lyDoKetThuc: 'Lý do cũ', taoLuc: gio, taoBoi: 'qt@gmail.com', capNhatLuc: gio, capNhatBoi: 'qt@gmail.com', tinhTrang: 'Hoạt động' };
+  sh.rows = [cu.map((c) => c.khoa), cu.map((c) => c.ten), cu.map((c) => gt[c.khoa] ?? '')];
+  const bc = ctx.ThietLap.thietLapLanDau({ emailQuanTri: 'qt@gmail.com', hoTenQuanTri: 'QT' });
+  assert.ok(bc.some((s) => /Đã bổ sung 2 cột cho NhiemVu/.test(s) && /maPhieuClaude, ghiChuClaude/.test(s)), bc.join('\n'));
+  ctx.KhoDuLieu._xoaCache('NhiemVu');
+  const r = ctx.KhoDuLieu.timDong('NhiemVu', 'NV-2026-0001');
+  assert.equal(r.lyDoKetThuc, 'Lý do cũ'); assert.equal(r.taoLuc, gio); assert.equal(r.maPhieuClaude, '');
+});

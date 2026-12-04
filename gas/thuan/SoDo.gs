@@ -224,7 +224,9 @@ var SoDo = (function () {
     sel('nhapTu', 'Nhập từ', ['tay', 'excel', 'claude'], { macDinh: 'tay' }), sel('trangThaiXacNhan', 'Trạng thái xác nhận', ['cho_xac_nhan', 'da_xac_nhan', 'bo'], { macDinh: 'da_xac_nhan' }),
     c('xacNhanBoi', 'Xác nhận bởi'), c('xacNhanLuc', 'Xác nhận lúc', 'datetime'), c('hoanThanhLuc', 'Hoàn thành lúc', 'datetime'),
     // Giai đoạn 2a (01/12/2026): khóa khớp khi nhập lại (cùng văn bản giao), chu kỳ hạn của nhiệm vụ định kỳ, lý do kết thúc/mở lại
-    c('sttTrongVanBan', 'Số thứ tự trong văn bản'), sel('chuKyHan', 'Chu kỳ hạn', ['Tháng', 'Quý', '6 tháng', 'Năm']), c('lyDoKetThuc', 'Lý do kết thúc / mở lại')
+    c('sttTrongVanBan', 'Số thứ tự trong văn bản'), sel('chuKyHan', 'Chu kỳ hạn', ['Tháng', 'Quý', '6 tháng', 'Năm']), c('lyDoKetThuc', 'Lý do kết thúc / mở lại'),
+    // Đợt 2d (04/12/2026): nhiệm vụ do Claude tạo qua hộp chờ — mã phiếu (xác nhận cả phiếu, chống ghi trùng) và ghi chú của Claude
+    c('maPhieuClaude', 'Mã phiếu Claude'), ta('ghiChuClaude', 'Ghi chú của Claude')
   ]);
   bang('YeuCauDauVao', DL, 'nghiepvu', 'YC', 'NAM-4', 'Yêu cầu đầu vào', [
     kc('maYeuCau', 'Mã yêu cầu'), bb('maNhiemVu', 'Nhiệm vụ', 'ref', { thamChieu: 'NhiemVu' }), bb('maDonVi', 'Đơn vị', 'ref', { thamChieu: 'DM_DonVi' }), bb('noiDung', 'Nội dung cần cung cấp'),

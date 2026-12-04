@@ -105,7 +105,9 @@ var NhiemVuThuan = (function () {
     else b.tenNhiemVu = String(b.tenNhiemVu).trim();
 
     var lv = null, klv = _chuan(b.linhVucThucHien);
+    // Nhận mã trước, rồi tên đầy đủ, tên ngắn (CĐS…) — hợp đồng Cổng Claude cho ghi "mã hoặc tên".
     (nc.linhVuc || []).forEach(function (x) { if (klv && _chuan(x.maLinhVuc) === klv) lv = x.maLinhVuc; });
+    if (!lv) (nc.linhVuc || []).forEach(function (x) { if (!lv && klv && (_chuan(x.tenLinhVuc) === klv || _chuan(x.tenNgan) === klv)) lv = x.maLinhVuc; });
     if (_rong(b.linhVucThucHien)) _them(loi, 'L2', 'linhVucThucHien', 'Thiếu lĩnh vực');
     else if (!lv) _them(loi, 'L2', 'linhVucThucHien', 'Lĩnh vực "' + b.linhVucThucHien + '" không có trong danh mục');
     else b.linhVucThucHien = lv;
@@ -204,32 +206,41 @@ var NhiemVuThuan = (function () {
   function _gtSoSanh(v) { return Array.isArray(v) ? v.join(',') : (v === undefined || v === null ? '' : String(v).trim()); }
 
   // Kế hoạch nhập một file. nc = như kiemTra + {dsVanBan, dsNhiemVu}. Lỗi/nhắc mang dong (1 = dòng dữ liệu đầu; 0 = sheet VanBan).
-  function keHoachNhap(vanBan, dong, nc) {
+  // Kiểm tra văn bản giao (sheet VanBan của file nhập, hoặc văn bản nguồn của phiếu hộp chờ). Dùng chung cho hai đường.
+  // nc như keHoachNhap + loaiMacDinh (mặc định 'Kế hoạch'), tienToVanBan (mặc định 'Sheet VanBan: ').
+  // Trả {loi (dong 0), banGhi (đã chuẩn hóa, không có maChuongTrinh), maChuongTrinh, maVanBan (văn bản cũ cùng số + năm, hoặc null), thayDoi}.
+  function kiemTraVanBan(vanBan, nc) {
     nc = nc || {};
-    var loi = [], nhac = [], vb = {};
+    var loi = [], vb = {}, tt = nc.tienToVanBan || 'Sheet VanBan: ';
     COT_VAN_BAN.forEach(function (k) { if (k !== 'maChuongTrinh') vb[k] = _rong(vanBan && vanBan[k]) ? '' : String(vanBan[k]).trim(); });
     var ngayVb = chuanHoaNgay(vb.ngayBanHanh);
-    if (!vb.soKyHieu) loi.push({ dong: 0, ma: 'L9', khoa: 'soKyHieu', thongBao: 'Sheet VanBan: thiếu số ký hiệu' });
-    if (!ngayVb) loi.push({ dong: 0, ma: 'L9', khoa: 'ngayBanHanh', thongBao: 'Sheet VanBan: thiếu hoặc sai ngày ban hành' });
+    if (!vb.soKyHieu) loi.push({ dong: 0, ma: 'L9', khoa: 'soKyHieu', thongBao: tt + 'thiếu số ký hiệu' });
+    if (!ngayVb) loi.push({ dong: 0, ma: 'L9', khoa: 'ngayBanHanh', thongBao: tt + 'thiếu hoặc sai ngày ban hành' });
     else vb.ngayBanHanh = ngayVb;
-    if (!vb.trichYeu) loi.push({ dong: 0, ma: 'L9', khoa: 'trichYeu', thongBao: 'Sheet VanBan: thiếu trích yếu' });
-    if (!vb.loaiVanBan) vb.loaiVanBan = 'Kế hoạch';
+    if (!vb.trichYeu) loi.push({ dong: 0, ma: 'L9', khoa: 'trichYeu', thongBao: tt + 'thiếu trích yếu' });
+    if (!vb.loaiVanBan) vb.loaiVanBan = nc.loaiMacDinh || 'Kế hoạch';
     var tc = nc.tuyChon || {};
     ['capBanHanh', 'loaiVanBan'].forEach(function (k) {
       if (!vb[k] || !Array.isArray(tc[k])) return;
       var v = _chonTrong(vb[k], tc[k]);
-      if (v === null) loi.push({ dong: 0, ma: 'L9', khoa: k, thongBao: 'Sheet VanBan: ' + TEN_COT[k] + ' "' + vb[k] + '" không thuộc danh sách (' + tc[k].join(', ') + ')' });
+      if (v === null) loi.push({ dong: 0, ma: 'L9', khoa: k, thongBao: tt + TEN_COT[k] + ' "' + vb[k] + '" không thuộc danh sách (' + tc[k].join(', ') + ')' });
       else vb[k] = v;
     });
     var maCtr = _rong(vanBan && vanBan.maChuongTrinh) ? '' : String(vanBan.maChuongTrinh).trim();
     if (maCtr && !(nc.chuongTrinh || []).some(function (c) { return c.maChuongTrinh === maCtr; })) {
-      loi.push({ dong: 0, ma: 'L9', khoa: 'maChuongTrinh', thongBao: 'Sheet VanBan: không có chương trình công tác "' + maCtr + '"' });
+      loi.push({ dong: 0, ma: 'L9', khoa: 'maChuongTrinh', thongBao: tt + 'không có chương trình công tác "' + maCtr + '"' });
     }
-    var maVb = timVanBan(vb, nc.dsVanBan), vbCu = null, thayDoiVb = {};
+    var maVb = timVanBan(vb, nc.dsVanBan), thayDoiVb = {};
     if (maVb) {
-      vbCu = (nc.dsVanBan || []).filter(function (x) { return x.maVanBan === maVb; })[0];
+      var vbCu = (nc.dsVanBan || []).filter(function (x) { return x.maVanBan === maVb; })[0];
       Object.keys(vb).forEach(function (k) { if (vb[k] !== '' && _gtSoSanh(vb[k]) !== _gtSoSanh(vbCu[k])) thayDoiVb[k] = vb[k]; });
     }
+    return { loi: loi, banGhi: vb, maChuongTrinh: maCtr, maVanBan: maVb, thayDoi: thayDoiVb };
+  }
+
+  function keHoachNhap(vanBan, dong, nc) {
+    nc = nc || {};
+    var kv = kiemTraVanBan(vanBan, nc), loi = kv.loi.slice(), nhac = [], vb = kv.banGhi, maCtr = kv.maChuongTrinh, maVb = kv.maVanBan, thayDoiVb = kv.thayDoi;
     var cuaVb = maVb ? (nc.dsNhiemVu || []).filter(function (n) { return n.vanBanGiaoNhiemVu === maVb; }) : [];
     var theoStt = {}; cuaVb.forEach(function (n) { theoStt[_khoaStt(n.sttTrongVanBan)] = n; });
     var theoMa = {}; (nc.dsNhiemVu || []).forEach(function (n) { theoMa[n.maNhiemVu] = n; });
@@ -325,13 +336,15 @@ var NhiemVuThuan = (function () {
       o._han = h.han; o._nhanKy = h.nhanKy; o._dinhKy = h.dinhKy;
       o._quaHan = !h.dinhKy && !!h.han && h.han < homNay;
       o._denHan = !!h.han && h.han >= homNay && h.han <= het3;
+      o._choXacNhan = n.trangThaiXacNhan === 'cho_xac_nhan';
       return o;
     });
     ds.sort(function (a, b) { return (a._han || '9999') < (b._han || '9999') ? -1 : (a._han || '9999') > (b._han || '9999') ? 1 : 0; });
-    return { ds: ds, quaHan: ds.filter(function (x) { return x._quaHan; }).length, denHan3: ds.filter(function (x) { return x._denHan; }).length };
+    return { ds: ds, quaHan: ds.filter(function (x) { return x._quaHan; }).length, denHan3: ds.filter(function (x) { return x._denHan; }).length,
+      choXacNhan: ds.filter(function (x) { return x._choXacNhan; }).length };
   }
 
   return { CHU_KY: CHU_KY, chuanHoaNgay: chuanHoaNgay, hanHienHanh: hanHienHanh, tachDanhSach: tachDanhSach, nhanDonVi: nhanDonVi,
     ganNguoiPhuTrach: ganNguoiPhuTrach, kiemTra: kiemTra, COT_VAN_BAN: COT_VAN_BAN, COT_NHIEM_VU: COT_NHIEM_VU, TEN_COT: TEN_COT,
-    timVanBan: timVanBan, keHoachNhap: keHoachNhap, viecCuaToi: viecCuaToi };
+    timVanBan: timVanBan, kiemTraVanBan: kiemTraVanBan, keHoachNhap: keHoachNhap, viecCuaToi: viecCuaToi };
 })();

@@ -272,3 +272,34 @@ test('soát M2: cột không có trong file thì giữ nguyên giá trị đang 
   assert.deepEqual(kh.loi, []);
   assert.deepEqual(kh.sua, [{ ma: 'NV-2026-0001', dong: 1, thayDoi: { tenNhiemVu: 'Nhiệm vụ 1 (sửa tên)' } }]);
 });
+
+// ---------- Đợt 2d ----------
+test('2d: kiemTra — lĩnh vực nhận mã, tên đầy đủ, tên ngắn (không phân biệt hoa thường); lưu lại là mã', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  for (const lv of ['Chuyển đổi số', 'cđs', 'CDS', ' chuyển đổi số ']) {
+    const kt = j(N.kiemTra(nvKH({ linhVucThucHien: lv }), nguCanh(T)));
+    assert.deepEqual(kt.loi.filter((l) => l.ma === 'L2'), [], lv);
+    assert.equal(kt.banGhi.linhVucThucHien, 'CDS', lv);
+  }
+  assert.ok(j(N.kiemTra(nvKH({ linhVucThucHien: 'Đất đai' }), nguCanh(T))).loi.some((l) => l.ma === 'L2'));
+});
+
+test('2d: kiemTraVanBan — dùng chung cho nhập file và hộp chờ: L9 dòng 0, loại mặc định, tìm văn bản cũ, chương trình', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const nc = nguCanh(T, { dsVanBan: [vbCo] });
+  const thieu = j(N.kiemTraVanBan(Object.assign({}, VB, { ngayBanHanh: '' }), nc));
+  assert.ok(thieu.loi.some((l) => l.dong === 0 && l.ma === 'L9' && l.khoa === 'ngayBanHanh'), JSON.stringify(thieu.loi));
+  const cv = j(N.kiemTraVanBan({ soKyHieu: '1234/SNV-CCHC', ngayBanHanh: '2026-12-03', trichYeu: 'Về việc thử' }, Object.assign({}, nc, { loaiMacDinh: 'Công văn' })));
+  assert.deepEqual(cv.loi, []); assert.equal(cv.banGhi.loaiVanBan, 'Công văn'); assert.equal(cv.maVanBan, null);
+  const cu = j(N.kiemTraVanBan(VB, nc));
+  assert.equal(cu.maVanBan, 'VB-0001'); assert.equal(cu.maChuongTrinh, 'KH09'); assert.equal(cu.banGhi.loaiVanBan, 'Kế hoạch');
+  assert.deepEqual(cu.thayDoi, {});
+});
+
+test('2d: viecCuaToi — đếm và đánh dấu việc đang chờ xác nhận', () => {
+  const T = taiThuan(), N = T.NhiemVuThuan;
+  const ds = [nvCo(1), nvCo(2, { trangThai: 'CHO_XAC_NHAN', trangThaiXacNhan: 'cho_xac_nhan' })];
+  const vc = j(N.viecCuaToi(ds, { maNguoiDung: 'ND-0001' }, '2026-12-01', T.DuLieuGieo.BANG.DM_TrangThai));
+  assert.equal(vc.choXacNhan, 1);
+  assert.deepEqual(vc.ds.map((x) => [x.maNhiemVu, x._choXacNhan]), [['NV-2026-0001', false], ['NV-2026-0002', true]]);
+});
