@@ -114,6 +114,12 @@ Mr. Nobody: màn Nhiệm vụ / Việc của tôi → ô "Chờ xác nhận" →
 - Lịch 06:00 ghi sheet `TomTat` trong cùng file hộp chờ: việc quá hạn, đến hạn trong tuần, chờ xác nhận, yêu cầu đầu vào chưa nhận, theo từng chuyên viên.
 - Lịch Claude "Nhắc việc đầu tuần" và "Báo cáo tuần và tồn đọng" sẽ đọc sheet này thay cho Sổ theo dõi QLVB khi HTTD 3.0 chạy chính thức.
 
+### 4.6. Phía Claude
+
+- Skill `xu-ly-van-ban-qlvb-hang-ngay`, Bước 7: sau khi Mr. Nobody duyệt, ngoài dòng `NHIEM_VU` của Sổ, Claude nối phiếu vào `HopCho`; lần quét sau đọc `trangThai`, `maDaCap` rồi đánh dấu cột R "Đã chuyển HTTD 3.0" = TRUE trên Sổ.
+- Skill mới `ghi-nhiem-vu-httd3` (sản phẩm bàn giao đã nêu ở mục 8.6): cách lập hợp đồng v2, đọc `DM_DonVi`, `DM_LinhVuc` từ `HTTD3_DanhMuc` để ghi đúng mã, cách đọc kết quả.
+- Đối chiếu tên đơn vị: ma trận phân công (skill `phan-cong-don-vi-ubnd-xa-phuoc-hai`) dùng tên đầy đủ, HTTD 3.0 dùng mã `DVxx`/tên viết tắt. Claude đọc sheet `DanhMuc` của file hộp chờ (4.7) trước mỗi lần lập phiếu, không đoán mã.
+
 ### 4.7. Sheet `DanhMuc` trong file hộp chờ (bổ sung 0.3, Mr. Nobody duyệt 04/12/2026)
 
 - Hệ thống chép sang file hộp chờ những gì Claude cần để lập phiếu đúng mã, để skill của Claude **chỉ cần biết một file ID** và không phải mở `HTTD3_DanhMuc`.
@@ -121,12 +127,6 @@ Mr. Nobody: màn Nhiệm vụ / Việc của tôi → ô "Chờ xác nhận" →
 - `loai` gồm: `DON_VI` (mã `DVxx`, `THxx`, `APxx`; `ten` là tên viết tắt), `LINH_VUC`, `MUC_DO_UU_TIEN`, `LOAI_SAN_PHAM`, `LOAI_NGUON_PHAT_SINH`, `CHUONG_TRINH`.
 - Chép lại khi: chạy thiết lập; lần chạy lịch đầu tiên mỗi ngày; sau khi quản trị thêm hoặc sửa đơn vị, lĩnh vực, chương trình (lần chạy lịch kế tiếp).
 - Danh mục chép là để tham khảo. Kiểm tra chính thức vẫn theo danh mục đang chạy trong `HTTD3_DanhMuc` lúc xử lý phiếu.
-
-### 4.6. Phía Claude
-
-- Skill `xu-ly-van-ban-qlvb-hang-ngay`, Bước 7: sau khi Mr. Nobody duyệt, ngoài dòng `NHIEM_VU` của Sổ, Claude nối phiếu vào `HopCho`; lần quét sau đọc `trangThai`, `maDaCap` rồi đánh dấu cột R "Đã chuyển HTTD 3.0" = TRUE trên Sổ.
-- Skill mới `ghi-nhiem-vu-httd3` (sản phẩm bàn giao đã nêu ở mục 8.6): cách lập hợp đồng v2, đọc `DM_DonVi`, `DM_LinhVuc` từ `HTTD3_DanhMuc` để ghi đúng mã, cách đọc kết quả.
-- Đối chiếu tên đơn vị: ma trận phân công (skill `phan-cong-don-vi-ubnd-xa-phuoc-hai`) dùng tên đầy đủ, HTTD 3.0 dùng mã `DVxx`/tên viết tắt. Claude đọc sheet `DanhMuc` của file hộp chờ (4.7) trước mỗi lần lập phiếu, không đoán mã.
 
 ## 5. Phạm vi: đợt **2d**, hoàn thành trước khi kiểm thử 15/12/2026 (Mr. Nobody chốt 04/12/2026)
 
