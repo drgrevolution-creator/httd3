@@ -32,7 +32,7 @@ Tài liệu này để phiên làm việc sau (Claude hoặc người khác) n�
 | Ghép theo bảng: màn "🔗 Ghép theo bảng", API `chiTieu.ghepBang`, bổ sung ô trống, `LUAT-TK.xlsx` nạp năm mục cho 137 mã, script `bang_ghep.py`, sửa trùng mã nhật ký | Đã gộp, đã đẩy (30/11) | Nghiệm thu: tài liệu 08 |
 | Kho riêng tư `httd3-rieng` lưu `data/rieng/` (8 file) | Xong 30/11/2026 | Xem mục 6 |
 | **Giai đoạn 2a — Giao nhiệm vụ**: nhập kế hoạch từ file (Claude lập, hệ thống xem trước rồi ghi), biểu mẫu nhiệm vụ kế hoạch / việc phát sinh, cập nhật tiến độ, kết thúc, mở lại, màn **📋 Nhiệm vụ**, **✅ Việc của tôi**, script `nhiem_vu_mau.py` | Đã gộp, đã đẩy (01/12) | Hướng dẫn: tài liệu 10. Nghiệm thu: tài liệu 09 |
-| **Đợt 2d — Cổng Claude: hộp chờ trên Google Sheets**: file `HTTD3_HopThuClaude` (sheet `HopCho`, `DanhMuc`), lịch 5 phút, nhiệm vụ do Claude tạo ở trạng thái chờ xác nhận, nút Xác nhận / Bỏ / Xác nhận tất cả phiếu; chặn chữ thành công thức khi ghi Sheets; `NhiemVu` thêm 2 cột | **Đã gộp vào `main` trên máy phiên (05/12), CHƯA đẩy lên GitHub** | Hướng dẫn và nghiệm thu: tài liệu 11 |
+| **Đợt 2d — Cổng Claude: hộp chờ trên Google Sheets**: file `HTTD3_HopThuClaude` (sheet `HopCho`, `DanhMuc`), lịch 5 phút, nhiệm vụ do Claude tạo ở trạng thái chờ xác nhận, nút Xác nhận / Bỏ / Xác nhận tất cả phiếu; chặn chữ thành công thức khi ghi Sheets; `NhiemVu` thêm 2 cột | Đã gộp, đã đẩy (05/12); giao diện đã lên GitHub Pages | Hướng dẫn và nghiệm thu: tài liệu 11 |
 | Mr. Nobody duyệt tử số/mẫu số TU-699 (174 chỉ tiêu) | Xong 29/11/2026 | File nội bộ `tu-mau-TU-699-da-duyet.xlsx` |
 | Mr. Nobody duyệt ghép: TT148 điểm 1; TU-699 điểm 0,88–1; tám điều chỉnh | Xong 29/11/2026 | Kết quả: `bang-ghep.xlsx`, 152 chỉ tiêu chuẩn, 339 dòng |
 | Gỡ email cá nhân khỏi lịch sử commit đã công khai | Đã viết lại lịch sử và đẩy (có sự đồng ý) | Còn bước phía GitHub, xem mục 3 |
@@ -44,12 +44,11 @@ Kiểm thử hiện tại trên `main` (máy phiên, sau khi gộp đợt 2d):
 ## 3. Việc đang dở và bước tiếp theo
 
 **Phía Claude (cần Mr. Nobody đồng ý):**
-1. **Đẩy `main` lên GitHub** (đợt 2d đã gộp vào `main` trên máy phiên ngày 05/12): chỉ khi Mr. Nobody nói rõ. Mốc: xong trước kiểm thử 15/12/2026.
-2. **Bàn giao cho phiên chat** (tài liệu 11 mục 7): tên sheet, thứ tự cột, phiên bản hợp đồng, danh sách mã đơn vị/lĩnh vực; ID file do Mr. Nobody gửi trong phiên chat.
-3. Khi Mr. Nobody xác nhận GitHub Support đã xử lý xong, xóa bản sao lưu lịch sử `sao-luu-lich-su-truoc-khi-go-email.bundle`. File này nằm trong thư mục tạm của phiên cũ, có thể đã mất khi máy phiên bị thu hồi.
+1. **Bàn giao cho phiên chat** (tài liệu 11 mục 7): tên sheet, thứ tự cột, phiên bản hợp đồng, danh sách mã đơn vị/lĩnh vực; ID file do Mr. Nobody gửi trong phiên chat.
+2. Khi Mr. Nobody xác nhận GitHub Support đã xử lý xong, xóa bản sao lưu lịch sử `sao-luu-lich-su-truoc-khi-go-email.bundle`. File này nằm trong thư mục tạm của phiên cũ, có thể đã mất khi máy phiên bị thu hồi.
 
 **Phía Mr. Nobody (theo thứ tự):**
-0. **Cập nhật Apps Script cho 2a và 2d (làm chung một lần, sau khi đợt 2d được gộp và đẩy):** theo tài liệu 02 Phần 6, hai đoạn "Cập nhật giai đoạn 2a" và "Cập nhật đợt 2d". **Phải chạy lại `chayThietLapLanDau`** (bảng `NhiemVu` thêm cột, tạo file hộp chờ, lịch 5 phút). Kiểm tra "Lĩnh vực phụ trách" của từng chuyên viên. Gửi ID file `HTTD3_HopThuClaude` cho Claude trong phiên chat. Nghiệm thu theo tài liệu 09 (2a) và 11 (2d).
+0. **Cập nhật Apps Script cho 2a và 2d (làm chung một lần; đợt 2d đã gộp và đẩy 05/12, mốc kiểm thử 15/12/2026):** theo tài liệu 02 Phần 6, hai đoạn "Cập nhật giai đoạn 2a" và "Cập nhật đợt 2d". Trước đó, chuyển dòng thử `THUYHC0M` trong `DM_LinhVuc` sang "Ngừng" hoặc xóa, để không bị chép sang sheet `DanhMuc` của hộp chờ. **Phải chạy lại `chayThietLapLanDau`** (bảng `NhiemVu` thêm cột, tạo file hộp chờ, lịch 5 phút). Kiểm tra "Lĩnh vực phụ trách" của từng chuyên viên. Gửi ID file `HTTD3_HopThuClaude` cho Claude trong phiên chat. Nghiệm thu theo tài liệu 09 (2a) và 11 (2d).
 1. Cập nhật Apps Script theo tài liệu 02, Phần 6.
    - Nếu chưa cập nhật từ giai đoạn 1: làm đủ Phần 6, gồm chạy lại `chayThietLapLanDau`, vì 1b và tử/mẫu có thêm bảng, thêm cột.
    - Riêng lần "Ghép theo bảng": chỉ cần `clasp push` và triển khai phiên bản mới.
