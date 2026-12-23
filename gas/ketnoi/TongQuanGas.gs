@@ -8,7 +8,7 @@ var TongQuanGas = (function () {
     var nv = nc.nhiemVu.filter(pv.thuoc), viec = NhacHanThuan.viecGanHan(nv, nc), qua = viec.filter(function (x) { return x.con < 0; }).length, den = viec.filter(function (x) { return x.con >= 0 && x.con <= 3; }).length;
     var ky = BaoCaoThuan.kyMacDinh(nc.dsKy, nc.homNay, nc.kyHienTai), phai = 0, choDuyet = 0, trong = {}, thieu = [];
     if (ky) {
-      nv.forEach(function (n) { trong[n.maNhiemVu] = 1; if (BaoCaoThuan.thuocKy(n, ky, nc.trangThai)) phai += BaoCaoThuan.donViPhaiBaoCao(n, nc.donVi).filter(function (p) { return !pv.donVi || pv.donVi.indexOf(p.ma) >= 0; }).length; });
+      nv.forEach(function (n) { trong[n.maNhiemVu] = 1; if (BaoCaoThuan.thuocKy(n, ky, nc.trangThai)) phai += BaoCaoThuan.donViPhaiBaoCao(n, nc.donVi, nc.chiChuTri).filter(function (p) { return !pv.donVi || pv.donVi.indexOf(p.ma) >= 0; }).length; });
       thieu = NhacHanThuan.chuaBaoCao(nv, nc.baoCao, ky, nc).filter(function (x) { return !pv.donVi || pv.donVi.indexOf(x.maDonVi) >= 0; });
       choDuyet = nc.baoCao.filter(function (b) { return trong[b.ma] && b.trangThaiDuyet === 'CHO_DUYET' && (!pv.donVi || pv.donVi.indexOf(b.donVi) >= 0); }).length;
     }

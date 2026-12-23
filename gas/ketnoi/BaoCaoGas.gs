@@ -10,6 +10,8 @@ var BaoCaoGas = (function () {
 
   function _sach(r) { var o = Object.assign({}, r); delete o.__dong; return o; }
   function _chon(r, ds) { var o = {}; ds.forEach(function (k) { o[k] = r[k]; }); return o; }
+  // Cấu hình phoiHopPhaiBaoCao = Không: chỉ đơn vị chủ trì phải báo cáo kỳ.
+  function chiChuTri() { return /^không$/i.test(String(KhoDuLieu.docCauHinh().phoiHopPhaiBaoCao || '').normalize('NFC').trim()); }
   function _chiDaDuyet() { return /^có$/i.test(String(KhoDuLieu.docCauHinh().chiTinhSoLieuDaDuyet || '').normalize('NFC').trim()); }
   function chiDonVi(phien) { var v = phien.vaiTro || []; return v.length > 0 && v.every(function (x) { return x === 'DONVI'; }); }
   function layKy(ma) { var k = KhoDuLieu.timDong('DM_KyBaoCao', String(ma || '').trim()); if (!k) throw _loi('KHONG_TIM_THAY', 'Không có kỳ báo cáo ' + (ma || '(trống)')); return k; }
@@ -28,10 +30,13 @@ var BaoCaoGas = (function () {
     var tt = KhoDuLieu.docBang('DM_TrangThai').map(function (r) { return _chon(r, ['maTrangThai', 'tenTrangThai', 'yNghiaQuanLy', 'apDungChoLoai']); });
     var bc = KhoDuLieu.docBang(BANG).filter(function (b) { return b.kyBaoCao === ky.maKy; }).map(_sach), coBC = {};
     bc.forEach(function (b) { coBC[b.ma] = 1; });
-    var gh = chiDonVi(phien) ? phien.danhSachDonVi || [] : null, vb = {};
+    var gh = chiDonVi(phien) ? phien.danhSachDonVi || [] : null, vb = {}, chiCT = chiChuTri();
     KhoDuLieu.docBang('DM_VanBan').forEach(function (v) { vb[v.maVanBan] = v.soKyHieu; });
     var nv = KhoDuLieu.docBang('NhiemVu').filter(function (n) { return coBC[n.maNhiemVu] || BaoCaoThuan.thuocKy(n, ky, tt); }).map(function (n) {
-      var o = _chon(n, COT_NV); o.donViPhai = BaoCaoThuan.donViPhaiBaoCao(n, donVi); o.soKyHieu = vb[n.vanBanGiaoNhiemVu] || ''; return o;
+      var o = _chon(n, COT_NV); o.donViPhai = BaoCaoThuan.donViPhaiBaoCao(n, donVi, chiCT);
+      // Đơn vị phối hợp tự nguyện gửi: vẫn cho chính đơn vị đó thấy để sửa, gửi lại.
+      if (gh && chiCT) bc.forEach(function (b) { if (b.ma === n.maNhiemVu && gh.indexOf(b.donVi) >= 0 && !o.donViPhai.some(function (p) { return p.ma === b.donVi; })) o.donViPhai.push({ ma: b.donVi, vaiTro: 'Phối hợp' }); });
+      o.soKyHieu = vb[n.vanBanGiaoNhiemVu] || ''; return o;
     });
     if (gh) {
       nv = nv.filter(function (n) { return n.donViPhai.some(function (p) { return gh.indexOf(p.ma) >= 0; }); });
@@ -44,7 +49,7 @@ var BaoCaoGas = (function () {
 
   // Tính lại tổng hợp của các nhiệm vụ dsMa trong một kỳ, ghi thêm hoặc cập nhật (khớp nhiệm vụ + kỳ).
   function _tinhTongHop(dsMa, ky, phien) {
-    var donVi = KhoDuLieu.docBang('DM_DonVi'), bc = KhoDuLieu.docBang(BANG), tc = { donVi: donVi, chiDaDuyet: _chiDaDuyet() }, cu = {}, them = [], sua = [];
+    var donVi = KhoDuLieu.docBang('DM_DonVi'), bc = KhoDuLieu.docBang(BANG), tc = { donVi: donVi, chiDaDuyet: _chiDaDuyet(), chiChuTri: chiChuTri() }, cu = {}, them = [], sua = [];
     KhoDuLieu.docBang(TH).forEach(function (t) { if (t.kyBaoCao === ky.maKy) cu[t.ma] = t; });
     KhoDuLieu.docBang('NhiemVu').forEach(function (n) {
       if (dsMa.indexOf(n.maNhiemVu) < 0) return;
@@ -137,5 +142,5 @@ var BaoCaoGas = (function () {
   }
 
   var HANDLERS = { 'baoCao.doc': doc, 'baoCao.gui': gui, 'baoCao.duyet': duyet, 'baoCao.lichSu': lichSu };
-  return { HANDLERS: HANDLERS, tinhTongHop: _tinhTongHop, layKy: layKy, dsKyCua: dsKyCua, chiDonVi: chiDonVi };
+  return { HANDLERS: HANDLERS, tinhTongHop: _tinhTongHop, layKy: layKy, dsKyCua: dsKyCua, chiDonVi: chiDonVi, chiChuTri: chiChuTri };
 })();

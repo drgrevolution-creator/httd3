@@ -124,6 +124,7 @@ var DuLieuGieo = (function () {
     ['emailQuanTri', '', 'Email nhận cảnh báo sao lưu, toàn vẹn (điền khi thiết lập)'],
     ['kyHienTai', 'Q4-2026', 'Mã kỳ báo cáo hiện tại (DM_KyBaoCao)'],
     ['soNgayNhacHan', '7', 'Nhắc trước hạn bấy nhiêu ngày (kế thừa HTTD 2.0)'],
+    ['phoiHopPhaiBaoCao', 'Có', 'Đơn vị phối hợp cũng phải gửi báo cáo tiến độ kỳ (Có/Không). Không: chỉ đơn vị chủ trì phải báo cáo'],
     ['chiTinhSoLieuDaDuyet', 'Không', 'Chỉ tính báo cáo tiến độ nhiệm vụ đã duyệt khi tổng hợp (Có/Không)'],
     ['noiNhanBaoCao', '- TT. Đảng ủy, HĐND xã (b/c);\n- CT, các PCT UBND xã;\n- Lưu: VT, VHXH.', 'Nơi nhận mặc định của báo cáo'],
     ['ngayDauTuan', '6', 'Ngày đầu kỳ báo cáo tuần: 0 = Chủ nhật ... 6 = Thứ Bảy (báo cáo tuần Phòng tính từ thứ Bảy đến thứ Sáu)'],

@@ -95,3 +95,28 @@ test('lãnh đạo xem tổng hợp, không có nút duyệt; đơn vị không 
     assert.equal(await page.locator('[data-test="menu-bao-cao-ky"]').count(), 0);
   } finally { await dong(); }
 });
+
+test('đơn vị nhiều nhiệm vụ (điện thoại): danh sách thu gọn, chủ trì trước, lọc và tìm không mất nội dung đang gõ', async () => {
+  const { page, url, dong, mc } = await moi({ width: 360, height: 740 });
+  try {
+    napSan(mc);
+    for (let i = 1; i <= 8; i++) mc.goiThang('nhiemVu.luu', { banGhi: { tenNhiemVu: 'Phối hợp việc ' + i, linhVucThucHien: 'CCHC', thoiHanThucHien: '2030-01-0' + i, nguon: 'THUONG_XUYEN', coQuanChuTri: 'DV02', coQuanPhoiHop: ['DV01'] } });
+    await dangNhapMatKhau(page, url, 'vanphong'); await page.waitForSelector('[data-test="man-hom-nay"]');
+    await page.goto(url + '/#/bao-cao-ky'); await page.waitForSelector('[data-test="the-bao-cao"]');
+    const the = page.locator('[data-test="the-bao-cao"]'), hien = () => page.locator('[data-test="the-bao-cao"]:visible').count();
+    assert.equal(await hien(), 10); assert.equal(await page.locator('[data-test="bc-ket-qua"]:visible').count(), 0, 'biểu mẫu thu gọn');
+    assert.match(await the.nth(0).innerText(), /Chủ trì/); assert.match(await the.nth(1).innerText(), /Chủ trì/); assert.match(await the.nth(2).innerText(), /Phối hợp/);
+    await the.nth(0).locator('[data-test="nut-mo-the"]').click(); await the.nth(0).locator('[data-test="bc-ket-qua"]').fill('Đang gõ dở');
+    await page.selectOption('[data-test="loc-vai-tro"]', 'Phối hợp'); assert.equal(await hien(), 8);
+    await page.fill('[data-test="o-tim"]', 'viec 3'); assert.equal(await hien(), 1, 'tìm không cần dấu');
+    await page.fill('[data-test="o-tim"]', 'không có'); assert.equal(await hien(), 0); assert.ok(await page.locator('[data-test="loc-rong"]').isVisible());
+    await page.fill('[data-test="o-tim"]', ''); await page.selectOption('[data-test="loc-vai-tro"]', ''); assert.equal(await hien(), 10);
+    assert.equal(await the.nth(0).locator('[data-test="bc-ket-qua"]').inputValue(), 'Đang gõ dở');
+    // Gửi một mục: danh sách tải lại, giữ bộ lọc
+    await page.selectOption('[data-test="loc-tinh-trang"]', 'CHUA'); const t = the.nth(0);
+    await t.locator('[data-test="bc-trang-thai"]').selectOption('DANG_THUC_HIEN'); await t.locator('[data-test="bc-phan-tram"]').fill('50'); await t.locator('[data-test="nut-gui"]').click();
+    await page.waitForFunction(() => /1\s*\/\s*10/.test(document.querySelector('[data-test="tien-do-nop"]')?.textContent || '')); assert.equal(await hien(), 9);
+    assert.equal(await page.inputValue('[data-test="loc-tinh-trang"]'), 'CHUA');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'không tràn ngang');
+  } finally { await dong(); }
+});

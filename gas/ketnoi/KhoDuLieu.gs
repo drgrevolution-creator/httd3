@@ -188,7 +188,8 @@ var KhoDuLieu = (function () {
     return khoa(function () {
       _xoaCache(tenBang);
       var so = docBang(tenBang, { baoGomXoaMem: true }).filter(dieuKien).map(function (r) { return r.__dong; }).sort(function (a, b) { return b - a; });
-      var sh = _sheet(tenBang);
+      var sh = _sheet(tenBang), conLai = sh.getMaxRows() - so.length;
+      if (so.length && conLai <= 2) sh.insertRowsAfter(sh.getMaxRows(), 1000);   // Sheets không cho xóa hết các dòng không cố định
       for (var i = 0; i < so.length;) {                    // gộp các dòng liền nhau, xóa từ dưới lên
         var k = i; while (k + 1 < so.length && so[k + 1] === so[k] - 1) k++;
         sh.deleteRows(so[k], k - i + 1);

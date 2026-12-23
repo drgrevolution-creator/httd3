@@ -53,7 +53,7 @@ var NhacHanThuan = (function () {
     (dsBaoCao || []).forEach(function (b) { if (b.kyBaoCao === ky.maKy && b.trangThaiDuyet !== 'TRA_LAI') co[b.ma + '|' + b.donVi] = 1; });
     (dsNhiemVu || []).forEach(function (n) {
       if (!BaoCaoThuan.thuocKy(n, ky, nc.trangThai)) return;
-      BaoCaoThuan.donViPhaiBaoCao(n, nc.donVi).forEach(function (p) {
+      BaoCaoThuan.donViPhaiBaoCao(n, nc.donVi, nc.chiChuTri).forEach(function (p) {
         if (co[n.maNhiemVu + '|' + p.ma]) return;
         var d = _dv(nc.donVi, p.ma), o = dv[p.ma] = dv[p.ma] || { maDonVi: p.ma, tenVietTat: d.tenVietTat, tenDonVi: d.tenDayDu, so: 0, ten: [] };
         o.so++; o.ten.push(n.tenNhiemVu);

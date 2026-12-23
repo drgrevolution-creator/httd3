@@ -127,3 +127,22 @@ test('thiết lập: chạy lại thì bổ sung cấu hình còn thiếu và k�
   for (const m of ['T01-' + nam, 'Q2-' + (nam + 1), 'N-' + (nam + 1)]) assert.ok(ky.includes(m), m);
   assert.equal(new Set(ky).size, ky.length);
 });
+
+test('cấu hình phoiHopPhaiBaoCao = Không: chỉ chủ trì phải báo cáo; phối hợp gửi tự nguyện vẫn được, mọi màn đếm giống nhau', () => {
+  const { ctx, K, a, goi } = moi(), PV = { maNguoiDung: 'ND-0009', email: 'pv@gmail.com', vaiTro: ['DONVI'], danhSachDonVi: ['DV03'] };
+  const phai = () => goi('doc', { kyBaoCao: 'Q4-2026' }).nhiemVu.find((n) => n.maNhiemVu === a).donViPhai.map((p) => p.ma), tq = (p) => j(ctx.TongQuanGas.HANDLERS['tongQuan.doc']({}, p)).baoCao;
+  assert.deepEqual(phai(), ['DV01', 'DV03']); assert.equal(tq(QT).phai, 3);
+  K.capNhatDong('CauHinh', 'phoiHopPhaiBaoCao', { giaTri: 'Không' }, QT);
+  assert.deepEqual(phai(), ['DV01']); assert.equal(tq(QT).phai, 2);
+  assert.equal(j(ctx.NhacHanGas.HANDLERS['dauVao.doc']({}, QT)).chuaBaoCao.some((x) => x.maDonVi === 'DV03'), false);
+  assert.deepEqual(goi('doc', { kyBaoCao: 'Q4-2026' }, PV).nhiemVu, []);
+  goi('gui', GUI(a, { donVi: 'DV03' }), PV);
+  assert.equal(goi('doc', { kyBaoCao: 'Q4-2026' }, PV).nhiemVu.length, 1, 'đã tự nguyện gửi thì vẫn thấy để sửa');
+  goi('gui', GUI(a), VP);
+  const th = K.docBang('TongHopNhiemVuKy')[0]; assert.deepEqual([th.soDonViPhaiBC, th.soDonViDaBC, th.donViChuaBC], [1, 1, '']);
+});
+
+test('phoiHopPhaiBaoCao = Không nhưng chủ trì là đơn vị ngoài xã: phối hợp vẫn phải báo cáo, để không việc nào bị bỏ trống', () => {
+  const { BaoCaoThuan: B } = taiTatCa(), DV = [{ maDonVi: 'NG1', nhom: 'NGOAI' }, { maDonVi: 'DV01', nhom: 'DV' }];
+  assert.deepEqual(j(B.donViPhaiBaoCao({ coQuanChuTri: 'NG1', coQuanPhoiHop: ['DV01'] }, DV, true)), [{ ma: 'DV01', vaiTro: 'Phối hợp' }]);
+});

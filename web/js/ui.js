@@ -206,5 +206,6 @@ HTTD3.ui = (function () {
   function ban(nut, promise) { nut.setAttribute('aria-busy', 'true'); nut.disabled = true; return promise.finally(function () { nut.removeAttribute('aria-busy'); nut.disabled = false; }); }
 
   return { el: el, thongBao: thongBao, moTamTruot: moTamTruot, dongTamTruot: dongTamTruot, veBang: veBang, veBieuMau: veBieuMau, apLoi: apLoi, oSo: oSo, nhanTrangThai: nhanTrangThai, hienThi: hienThi, ban: ban,
+    boDau: function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); },
     homNay: homNay, ngayVN: ngayVN, gioVN: gioVN, so: so, truong: truong, datLoiTruong: datLoiTruong, oChon: oChon, bangThe: bangThe, rong: rong, hoiLyDo: hoiLyDo, taiVaVe: taiVaVe, saoChep: saoChep };
 })();

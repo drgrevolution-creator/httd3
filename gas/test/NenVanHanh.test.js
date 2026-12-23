@@ -173,3 +173,11 @@ test('nền: MaSo.soLonNhat chỉ tính mã đúng dạng và đúng năm', () =
   assert.equal(ctx.MaSo.soLonNhat('NhiemVu', ['NV01', 'NV-2025-0900', 'NV-2026-0007', 'NV-2026-0012', 'NV-2026-x'], 2026), 12);
   assert.equal(ctx.MaSo.soLonNhat('DM_VanBan', ['VB01', 'VB-0004'], 2026), 4);
 });
+
+test('dọn phiên khi mọi dòng của lưới đều hết hạn: Sheets không cho xóa hết dòng không cố định, phải nới lưới trước', () => {
+  const ctx = taiTatCa(); ctx.PropertiesService.getScriptProperties().setProperty('GOOGLE_CLIENT_ID', 'CID'); ctx.ThietLap.thietLapLanDau({ emailQuanTri: 'qt@gmail.com' });
+  const K = ctx.KhoDuLieu, sh = K._sheet('PhienDangNhap');
+  for (let i = 0; i < 3; i++) K.themDongThang('PhienDangNhap', { maPhien: 'P' + i, maNguoiDung: 'ND-0001', taoLuc: '2026-01-01T00:00:00+07:00', hetHanLuc: '2026-01-02T00:00:00+07:00' });
+  sh.maxRows = sh.getLastRow(); assert.equal(K.docBang('PhienDangNhap').length, 3);
+  assert.equal(K.xoaDong('PhienDangNhap', () => true), 3); assert.equal(K.docBang('PhienDangNhap').length, 0);
+});

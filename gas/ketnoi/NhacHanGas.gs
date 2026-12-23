@@ -13,7 +13,7 @@ var NhacHanGas = (function () {
   function nguCanh() {
     var ch = KhoDuLieu.docCauHinh();
     return { nhiemVu: KhoDuLieu.docBang('NhiemVu'), yeuCau: KhoDuLieu.docBang(BANG), baoCao: KhoDuLieu.docBang('BaoCaoNhiemVu'), dsKy: BaoCaoGas.dsKyCua('Nhiệm vụ'), donVi: KhoDuLieu.docBang('DM_DonVi'),
-      trangThai: KhoDuLieu.docBang('DM_TrangThai'), vanBan: KhoDuLieu.docBang('DM_VanBan'), homNay: _homNay(), soNgay: Number(ch.soNgayNhacHan) || 7, kyHienTai: ch.kyHienTai, cauHinh: ch };
+      trangThai: KhoDuLieu.docBang('DM_TrangThai'), vanBan: KhoDuLieu.docBang('DM_VanBan'), homNay: _homNay(), soNgay: Number(ch.soNgayNhacHan) || 7, kyHienTai: ch.kyHienTai, cauHinh: ch, chiChuTri: BaoCaoGas.chiChuTri() };
   }
 
   // dauVao.doc({maNhiemVu?}): đơn vị chỉ nhận yêu cầu của mình; chuyên viên, quản trị nhận thêm danh sách cần nhắc kèm tin nhắn soạn sẵn.

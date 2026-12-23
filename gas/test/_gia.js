@@ -32,7 +32,7 @@ function taoDichVuGia(tuyChon) {
     constructor(ss, name) { this.ss = ss; this.name = name; this.rows = []; this.maxCols = 26; this.maxRows = 1000; this.frozen = 0; }
     getName() { return this.name; } getLastRow() { return this.rows.length; } getMaxColumns() { return this.maxCols; } getMaxRows() { return this.maxRows; }
     insertRowsAfter(after, n) { if (after > this.maxRows) throw new Error('Out of bounds'); this.maxRows += n; return this; }
-    deleteRows(r, n) { if (!trangThai.lockHeld) trangThai.ghiKhiKhongKhoa.push(this.name); this.rows.splice(r - 1, n); this.maxRows -= n; trangThai.chuaFlush = true; return this; }
+    deleteRows(r, n) { if (this.maxRows - n <= (this.frozen || 0)) throw new Error('Rất tiếc, không thể xóa tất cả các hàng không cố định.'); if (!trangThai.lockHeld) trangThai.ghiKhiKhongKhoa.push(this.name); this.rows.splice(r - 1, n); this.maxRows -= n; trangThai.chuaFlush = true; return this; }
     hideSheet() { return this; } clearContents() { this.rows = []; return this; }
     insertColumnsAfter(after, n) { this.maxCols = Math.max(this.maxCols, after + n); return this; }
     insertColumnsBefore(col, n) { for (const r of this.rows) if (r.length >= col - 1) r.splice(col - 1, 0, ...Array(n).fill('')); this.maxCols += n; return this; }

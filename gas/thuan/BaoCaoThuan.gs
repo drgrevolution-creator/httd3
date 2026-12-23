@@ -14,7 +14,8 @@ var BaoCaoThuan = (function () {
   }
 
   // Chủ trì + phối hợp; bỏ trùng, đơn vị ngoài xã (nhóm NGOAI), đơn vị ngừng hoạt động, mã lạ.
-  function donViPhaiBaoCao(nv, dsDonVi) {
+  // chiChuTri (cấu hình phoiHopPhaiBaoCao = Không): chỉ chủ trì, trừ khi chủ trì không báo cáo được (ngoài xã, ngừng) thì vẫn lấy phối hợp.
+  function donViPhaiBaoCao(nv, dsDonVi, chiChuTri) {
     var kq = [], co = {};
     function them(ma, vaiTro) {
       var d = _tim(dsDonVi, 'maDonVi', ma);
@@ -22,6 +23,7 @@ var BaoCaoThuan = (function () {
       co[ma] = 1; kq.push({ ma: ma, vaiTro: vaiTro });
     }
     them(nv.coQuanChuTri, 'Chủ trì');
+    if (chiChuTri && kq.length) return kq;
     NhiemVuThuan.tachDanhSach(nv.coQuanPhoiHop).forEach(function (m) { them(m, 'Phối hợp'); });
     return kq;
   }
@@ -68,7 +70,7 @@ var BaoCaoThuan = (function () {
 
   // Tổng hợp một nhiệm vụ trong một kỳ từ báo cáo các đơn vị. tc = {donVi, chiDaDuyet}.
   function tongHop(nv, dsBaoCao, ky, tc) {
-    var phai = donViPhaiBaoCao(nv, tc.donVi), ten = function (ma) { var d = _tim(tc.donVi, 'maDonVi', ma); return (d && d.tenVietTat) || ma; };
+    var phai = donViPhaiBaoCao(nv, tc.donVi, tc.chiChuTri), ten = function (ma) { var d = _tim(tc.donVi, 'maDonVi', ma); return (d && d.tenVietTat) || ma; };
     var cua = dsBaoCao.filter(function (b) { return b.ma === nv.maNhiemVu && b.kyBaoCao === ky.maKy; });
     var tinh = cua.filter(function (b) { return _tinhVao(b, tc.chiDaDuyet); }), theo = {};
     tinh.forEach(function (b) { theo[b.donVi] = b; });
