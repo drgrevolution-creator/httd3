@@ -91,7 +91,7 @@ HTTD3.chiTieu = (function () {
     var oTim = el('input', { type: 'search', class: 'o-nhap o-loc', 'data-test': 'tim-chuan', placeholder: 'Tìm theo tên hoặc mã', 'aria-label': 'Tìm chỉ tiêu chuẩn', value: _timChuan });
     var khung = el('div', { class: 'cuon-ngang' });
     vung.appendChild(el('section', { class: 'the' }, [
-      el('p', { class: 'phu', text: 'Mỗi chỉ tiêu chuẩn là một nội hàm, dùng chung cho các bộ đã ghép. Số liệu (giai đoạn sau) gắn vào chỉ tiêu chuẩn.' }),
+      el('p', { class: 'phu', text: 'Mỗi chỉ tiêu chuẩn là một nội hàm, dùng chung cho các bộ đã ghép. Số liệu từng kỳ gắn vào chỉ tiêu chuẩn.' }),
       el('div', { class: 'thanh-loc' }, [oTim, el('span', { class: 'phu', text: _dsChuan.length + ' chỉ tiêu chuẩn' })])
     ]));
     vung.appendChild(khung);
@@ -128,6 +128,7 @@ HTTD3.chiTieu = (function () {
         return el('li', {}, [el('button', { type: 'button', class: 'nut-lien-ket', text: x.maTrongBo + ' — ' + x.tenNguyenVan, onclick: function () { moChiTiet(x.maTrongBo, b, trangThai); } })]);
       })) : el('p', { class: 'phu', 'data-test': 'dong-ghep', text: 'Chưa có dòng nào ghép với chỉ tiêu này.' })
     ]));
+    if (laQT(trangThai)) khung.appendChild(veGop(c, trangThai));
     var vungND = el('div', {}, dg.length ? [el('p', { class: 'dang-tai', text: 'Đang tải nội dung…' })] : []);
     khung.appendChild(vungND);
     if (!dg.length) return;
@@ -143,6 +144,25 @@ HTTD3.chiTieu = (function () {
       var ctc = veCachTinh(ch, kq.dsLoaiGiaTri);
       if (ctc) vungND.appendChild(ctc);
     }).catch(function (e) { vungND.innerHTML = ''; vungND.appendChild(el('p', { class: 'loi', text: e.message })); });
+  }
+
+  // Gộp chỉ tiêu chuẩn này vào một chỉ tiêu chuẩn khác khi hai mã cùng nội hàm (số liệu, phân công chuyển theo).
+  function veGop(c, trangThai) {
+    var vung = el('div'), nut = el('button', { type: 'button', class: 'nut-lien-ket', 'data-test': 'nut-gop', text: 'Gộp vào chỉ tiêu chuẩn khác…', onclick: function () {
+      nut.hidden = true;
+      var chon = ui.oChon([['', '— chọn chỉ tiêu giữ lại —']].concat(_dsChuan.filter(function (x) { return x.maChiTieu !== c.maChiTieu; }).map(function (x) { return [x.maChiTieu, x.maChiTieu + ' — ' + x.tenChiTieu]; })), '', { 'data-test': 'gop-vao' }), ly = el('input', { class: 'o-nhap', type: 'text', 'data-test': 'gop-ly-do' }), loi = el('p', { class: 'loi', role: 'alert' });
+      var gui = el('button', { type: 'submit', class: 'nut nut-nguy-hiem', 'data-test': 'nut-xac-nhan-gop', text: 'Gộp' });
+      var form = el('form', { class: 'bieu-mau', novalidate: true, onsubmit: function (ev) {
+        ev.preventDefault(); loi.textContent = '';
+        if (ui.datLoiTruong(form, [].concat(chon.value ? [] : [{ khoa: 'giu', thongBao: 'Chọn chỉ tiêu giữ lại' }], ly.value.trim() ? [] : [{ khoa: 'lyDo', thongBao: 'Ghi lý do gộp' }]))) return;
+        ui.ban(gui, api.goiApi('chiTieu.gop', { giu: chon.value, bo: c.maChiTieu, lyDo: ly.value.trim() })).then(function (r) {
+          ui.dongTamTruot(); ui.thongBao('Đã gộp ' + r.bo + ' vào ' + r.giu + ' (' + r.dongTrongBo + ' dòng trong bộ, ' + r.soLieu + ' số liệu)', 'thanh-cong'); _dongCuaBo = {};
+          ve(document.querySelector('[data-test="man-chi-tieu"]').parentNode, trangThai);
+        }).catch(function (e) { loi.textContent = e.message; });
+      } }, [el('p', { class: 'goi-y', text: 'Mã ' + c.maChiTieu + ' sẽ bị bỏ; dòng trong các bộ, phân công và số liệu chuyển sang mã giữ lại. Không có nút hoàn tác.' }), ui.truong('Giữ lại chỉ tiêu', chon, { khoa: 'giu', batBuoc: true }), ui.truong('Lý do', ly, { khoa: 'lyDo', batBuoc: true }), loi, el('div', { class: 'hang-nut' }, [gui])]);
+      vung.appendChild(form);
+    } });
+    vung.appendChild(nut); return vung;
   }
 
   function veDanhSachBo(trai, phai, trangThai) {

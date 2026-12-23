@@ -17,6 +17,7 @@
     "thuan/Phien.gs",
     "thuan/SaoLuu.gs",
     "thuan/SoDo.gs",
+    "thuan/SoLieuThuan.gs",
     "thuan/ThoiGian.gs",
     "thuan/ToanVen.gs",
     "ketnoi/KhoDuLieu.gs",
@@ -29,6 +30,7 @@
     "ketnoi/HopChoGas.gs",
     "ketnoi/NhacHanGas.gs",
     "ketnoi/LichDem.gs",
+    "ketnoi/SoLieuGas.gs",
     "ketnoi/ThietLap.gs",
     "Main.gs"
   ]

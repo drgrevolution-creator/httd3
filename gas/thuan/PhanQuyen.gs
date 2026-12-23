@@ -44,7 +44,16 @@ var PhanQuyen = (function () {
     'dauVao.doc': ['QUANTRI', 'CHUYENVIEN', 'DONVI'],
     'dauVao.luu': ['QUANTRI', 'CHUYENVIEN'],
     'dauVao.danhDau': ['QUANTRI', 'CHUYENVIEN'],
-    'dauVao.xoa': ['QUANTRI', 'CHUYENVIEN']
+    'dauVao.xoa': ['QUANTRI', 'CHUYENVIEN'],
+    // Giai đoạn 3: số liệu chỉ tiêu
+    'soLieu.doc': ['@'],
+    'soLieu.gui': ['QUANTRI', 'CHUYENVIEN', 'DONVI'],
+    'soLieu.yeuCauGuiLai': ['QUANTRI', 'CHUYENVIEN'],
+    'soLieu.lichSu': ['@'],
+    'soLieu.luuPhanCong': ['QUANTRI', 'CHUYENVIEN'],
+    'soLieu.ngungPhanCong': ['QUANTRI', 'CHUYENVIEN'],
+    'soLieu.theoDoi': ['@'],
+    'chiTieu.gop': ['QUANTRI']
   };
 
   // Action có trong bảng không.

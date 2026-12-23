@@ -8,7 +8,7 @@ export async function moi(viewport = { width: 360, height: 740 }) {
   const mc = await khoiDong();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(Number(process.env.HTTD3_CHO_MS) || 8000);
   await page.route(/accounts\.google\.com|fonts\.g(oogleapis|static)\.com/, (r) => r.abort());
   await page.route(/cdnjs\.cloudflare\.com|jsdelivr\.net|unpkg\.com/, (r) => r.abort());   // trang không được phụ thuộc CDN ngoài
   page.on('pageerror', (e) => console.error('[pageerror]', e.message));

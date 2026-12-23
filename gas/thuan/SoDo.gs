@@ -262,7 +262,7 @@ var SoDo = (function () {
     ref('loaiGiaTri', 'Loại giá trị', 'DM_LoaiGiaTri'), ta('dinhNghiaTuSo', 'Tử số là gì'), ta('dinhNghiaMauSo', 'Mẫu số là gì'), so('heSoNhan', 'Hệ số nhân')
   ]);
   bang('ChiTieu_PhanCong', DL, 'nghiepvu', 'PC', 'SO-4', 'Phân công nhập số liệu chỉ tiêu', [
-    kc('maPhanCong', 'Mã'), bb('maChiTieu', 'Mã chỉ tiêu', 'ref', { thamChieu: 'DM_ChiTieu' }), c('tenChiTieu', 'Tên chỉ tiêu'), sel('nhomDauMoiNhap', 'Nhóm đầu mối nhập', ['DV', 'TH', 'AP', 'XA']),
+    kc('maPhanCong', 'Mã'), bb('maChiTieu', 'Mã chỉ tiêu', 'ref', { thamChieu: 'DM_ChiTieu' }), c('tenChiTieu', 'Tên chỉ tiêu'), msOpt('nhomDauMoiNhap', 'Nhóm đầu mối nhập', ['DV', 'TH', 'AP', 'XA']),
     so('soDauMoiPhaiNop', 'Số đầu mối phải nộp'), sel('cachTongHop', 'Cách tổng hợp', ['Cộng tử số / cộng mẫu số', 'Cộng dồn', 'Đầu mối nhập trực tiếp']),
     c('cauHoiTuSo', 'Câu hỏi TỬ SỐ'), c('cauHoiMauSo', 'Câu hỏi MẪU SỐ'), c('donViTinh', 'Đơn vị tính'), c('ghiChuBieuMau', 'Ghi chú hiện trên biểu mẫu')
   ]);

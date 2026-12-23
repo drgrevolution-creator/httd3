@@ -11,8 +11,8 @@ const require = createRequire(import.meta.url);
 const { taiThuan } = require('../../gas/test/_moiTruong.js');
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Module kết nối chạy nguyên bản trong máy chủ giả, và các module thuần chúng dùng.
-const MODULE_KET_NOI = ['NhiemVuGas', 'ThuGas', 'BaoCaoGas', 'NhacHanGas'];
-const THUAN = ['SoDo', 'Bang', 'ThoiGian', 'MaSo', 'NhiemVuThuan', 'BaoCaoThuan', 'NhacHanThuan'];
+const MODULE_KET_NOI = ['NhiemVuGas', 'ThuGas', 'BaoCaoGas', 'NhacHanGas', 'SoLieuGas'];
+const THUAN = ['SoDo', 'Bang', 'ThoiGian', 'MaSo', 'NhiemVuThuan', 'BaoCaoThuan', 'NhacHanThuan', 'SoLieuThuan'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 export function khoiDong({ cong = 0 } = {}) {
