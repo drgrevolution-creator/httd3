@@ -141,8 +141,69 @@ HTTD3.ui = (function () {
 
   function nhanTrangThai(ten, mau) { return el('span', { class: 'nhan-trang-thai', 'data-mau': mau || null, text: ten }); }
 
+  // Hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD.
+  function homNay() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  function ngayVN(iso) { iso = String(iso || ''); return /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : iso; }
+  function gioVN(iso) { iso = String(iso || ''); return iso.length >= 16 ? iso.slice(11, 16) + ' ' + ngayVN(iso) : ngayVN(iso); }
+  // Số kiểu Việt Nam: 1.234,5 (tối đa 2 chữ số thập phân).
+  function so(v) { return v === '' || v === null || v === undefined || isNaN(Number(v)) ? '' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 2 }); }
+  // Đếm số để đặt id cho nhãn–ô nhập không trùng nhau khi một màn có nhiều biểu mẫu.
+  var _stt = 0;
+  // Một trường: nhãn, điều khiển, gợi ý, chỗ báo lỗi. khoa để đặt lỗi bằng datLoiTruong.
+  function truong(nhan, dieuKhien, tc) {
+    tc = tc || {}; if (!dieuKhien.id) dieuKhien.id = 'dk-' + (++_stt);
+    return el('div', { class: 'truong' + (tc.hep ? ' truong-hep' : ''), 'data-khoa': tc.khoa || null }, [el('label', { for: dieuKhien.id }, [nhan, tc.batBuoc ? el('span', { class: 'bat-buoc', text: ' *', 'aria-hidden': 'true' }) : null]), dieuKhien,
+      tc.goiY ? el('div', { class: 'goi-y', text: tc.goiY }) : null, el('div', { class: 'loi', role: 'alert' })]);
+  }
+  // Đặt lỗi cho các trường trong khung: ds = [{khoa, thongBao}]; gọi với [] để xóa lỗi. Đưa con trỏ tới ô lỗi đầu tiên.
+  function datLoiTruong(khung, ds) {
+    khung.querySelectorAll('.truong.co-loi').forEach(function (t) { t.classList.remove('co-loi'); t.querySelector('.loi').textContent = ''; });
+    var dau = null;
+    (ds || []).forEach(function (l) { var t = khung.querySelector('.truong[data-khoa="' + l.khoa + '"]'); if (!t) return; t.classList.add('co-loi'); t.querySelector('.loi').textContent = l.thongBao; dau = dau || t; });
+    if (dau) { var o = dau.querySelector('input, select, textarea'); if (o) o.focus(); }
+    return !!dau;
+  }
+  // Danh sách chọn: ds = [[giaTri, nhan]].
+  function oChon(ds, giaTri, attrs) {
+    var s = el('select', attrs || {}, ds.map(function (x) { return el('option', { value: x[0], text: x[1] }); }));
+    s.value = giaTri === undefined || giaTri === null ? '' : giaTri; return s;
+  }
+  // Bảng đơn giản: tieuDe = [chữ], dong = [[ô]] (ô là chữ hoặc phần tử). Trên điện thoại mỗi dòng thành một thẻ.
+  function bangThe(tieuDe, dong, attrs) {
+    return el('div', { class: 'cuon-ngang' }, [el('table', Object.assign({ class: 'bang bang-the' }, attrs || {}), [el('thead', {}, [el('tr', {}, tieuDe.map(function (t) { return el('th', { scope: 'col', text: t }); }))]),
+      el('tbody', {}, dong.map(function (d) { return el('tr', {}, d.map(function (o, i) { return el('td', { 'data-nhan': tieuDe[i] }, [o === undefined || o === null ? '' : typeof o === 'number' ? String(o) : o]); })); }))])]);
+  }
+  function rong(bieuTuong, chu, con) { return el('div', { class: 'rong' }, [el('div', { class: 'bieu-tuong', text: bieuTuong }), el('p', { text: chu })].concat(con || [])); }
+  // Hộp hỏi lý do: tiêu đề, giải thích, nút chỉ mở khi đã ghi. khiGui(lyDo) trả Promise.
+  function hoiLyDo(tieuDe, giaiThich, chuNut, khiGui, testNut) {
+    var o = el('textarea', { 'data-test': 'o-ly-do' }), loi = el('p', { class: 'loi', role: 'alert' }), nut = el('button', { type: 'submit', class: 'nut nut-chinh', 'data-test': testNut || 'nut-xac-nhan-ly-do', text: chuNut, disabled: true });
+    o.addEventListener('input', function () { nut.disabled = !o.value.trim(); });
+    moTamTruot(tieuDe, el('form', { class: 'bieu-mau', onsubmit: function (ev) { ev.preventDefault(); loi.textContent = ''; ban(nut, khiGui(o.value.trim())).then(function () { dongTamTruot(); }).catch(function (e) { loi.textContent = e.message; }); } },
+      [giaiThich ? el('p', { class: 'goi-y', text: giaiThich }) : null, truong('Lý do', o, { batBuoc: true }), loi, el('div', { class: 'hang-nut' }, [nut])]), { test: 'tam-ly-do' });
+  }
+  // Sao chép chữ vào bộ nhớ tạm; trình duyệt cũ hoặc chặn quyền thì dùng cách chọn–sao chép.
+  function saoChep(chu, thongDiep) {
+    function cu() {
+      var o = el('textarea', { style: 'position:fixed;top:0;left:0;opacity:0' }); o.value = chu; document.body.appendChild(o); o.select();
+      var duoc = false; try { duoc = document.execCommand('copy'); } catch (e) { /* báo bên dưới */ } document.body.removeChild(o);
+      if (!duoc) throw new Error('khong sao chep duoc');
+    }
+    return (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(chu).catch(cu) : Promise.resolve().then(cu))
+      .then(function () { thongBao(thongDiep || 'Đã sao chép', 'thanh-cong'); return true; }).catch(function () { thongBao('Trình duyệt không cho sao chép tự động. Hãy bôi đen và sao chép tay.', 'loi'); return false; });
+  }
+  // Tải dữ liệu rồi vẽ; lỗi thì hiện câu báo và nút Thử lại.
+  function taiVaVe(vung, layDuLieu, ve) {
+    vung.innerHTML = ''; vung.appendChild(el('p', { class: 'dang-tai', text: 'Đang tải…' }));
+    return layDuLieu().then(function (kq) { vung.innerHTML = ''; ve(kq); }).catch(function (e) {
+      vung.innerHTML = ''; vung.appendChild(el('p', { class: 'loi', role: 'alert', text: e.message }));
+      vung.appendChild(el('div', { class: 'hang-nut' }, [el('button', { type: 'button', class: 'nut nut-phu', text: 'Thử lại', onclick: function () { taiVaVe(vung, layDuLieu, ve); } })]));
+      if (!e.ma) console.error(e);
+    });
+  }
+
   // Nút có trạng thái bận trong khi chờ Promise.
   function ban(nut, promise) { nut.setAttribute('aria-busy', 'true'); nut.disabled = true; return promise.finally(function () { nut.removeAttribute('aria-busy'); nut.disabled = false; }); }
 
-  return { el: el, thongBao: thongBao, moTamTruot: moTamTruot, dongTamTruot: dongTamTruot, veBang: veBang, veBieuMau: veBieuMau, apLoi: apLoi, oSo: oSo, nhanTrangThai: nhanTrangThai, hienThi: hienThi, ban: ban };
+  return { el: el, thongBao: thongBao, moTamTruot: moTamTruot, dongTamTruot: dongTamTruot, veBang: veBang, veBieuMau: veBieuMau, apLoi: apLoi, oSo: oSo, nhanTrangThai: nhanTrangThai, hienThi: hienThi, ban: ban,
+    homNay: homNay, ngayVN: ngayVN, gioVN: gioVN, so: so, truong: truong, datLoiTruong: datLoiTruong, oChon: oChon, bangThe: bangThe, rong: rong, hoiLyDo: hoiLyDo, taiVaVe: taiVaVe, saoChep: saoChep };
 })();

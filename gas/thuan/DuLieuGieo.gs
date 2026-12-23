@@ -68,6 +68,18 @@ var DuLieuGieo = (function () {
   ].map(function (r) { return { maDonViDo: r[0], tenDonViDo: r[1], kyHieu: r[2], nhomDonViDo: r[3], loaiDuLieu: r[4], heDoLuong: 'Quy ước thống kê', tinhTrangApDung: 'Đang áp dụng' }; });
 
   function ky(ma, ten, loai, tu, den, han, hienTai) { return { maKy: ma, tenKy: ten, loaiKy: loai, nam: 2026, tuNgay: tu, denNgay: den, hanChot: han, apDungCho: 'Cả hai', laKyHienTai: !!hienTai }; }
+  // Mọi kỳ báo cáo của một năm: 12 tháng, 4 quý, 6 tháng, 9 tháng, năm. Hạn chốt ngày 20 của tháng cuối kỳ (kỳ năm: 20/11), như HTTD 2.0.
+  function kyCuaNam(nam) {
+    var ds = [], hai = function (n) { return (n < 10 ? '0' : '') + n; };
+    function them(ma, ten, loai, tu, den, hanThang) {
+      var cuoi = new Date(Date.UTC(nam, den, 0)).getUTCDate();
+      ds.push(ky(ma + '-' + nam, ten, loai, nam + '-' + hai(tu) + '-01', nam + '-' + hai(den) + '-' + cuoi, nam + '-' + hai(hanThang || den) + '-20'));
+    }
+    for (var t = 1; t <= 12; t++) them('T' + hai(t), 'Tháng ' + t + '/' + nam, 'Tháng', t, t);
+    ['I', 'II', 'III', 'IV'].forEach(function (la, i) { them('Q' + (i + 1), 'Quý ' + la + '/' + nam, 'Quý', i * 3 + 1, i * 3 + 3); });
+    them('6T', '6 tháng đầu năm ' + nam, '6 tháng', 1, 6); them('9T', '9 tháng năm ' + nam, '9 tháng', 1, 9); them('N', 'Năm ' + nam, 'Năm', 1, 12, 11);
+    return ds;
+  }
   var DM_KyBaoCao = [
     ky('6T-2026', '6 tháng đầu năm 2026', '6 tháng', '2026-01-01', '2026-06-30', '2026-06-20'),
     ky('T07-2026', 'Tháng 7/2026', 'Tháng', '2026-07-01', '2026-07-31', '2026-07-20'),
@@ -118,6 +130,8 @@ var DuLieuGieo = (function () {
     ['mauTinNhac', 'Kính gửi {donVi}, {tenDonViKy} đề nghị đơn vị cung cấp: {danhSach} (phục vụ {tieuDeViec}, theo {soKyHieuVBGoc}). Hạn gửi: {han}. Trân trọng cảm ơn.', 'Mẫu tin nhắn đôn đốc'],
     ['mauTinNhacQuaHan', 'Đến nay {tenDonViKy} chưa nhận được, mong đơn vị gửi sớm để kịp tổng hợp.', 'Câu thêm khi quá hạn'],
     ['gioiHanThuMoiNgay', '90', 'Dừng gửi email khi vượt số thư này trong ngày (hạn mức Google 100)'],
+    ['batEmail', 'Không', 'Gửi email cho người dùng: nhắc hạn 07:30, trả lại báo cáo, yêu cầu gửi lại số liệu (Có/Không)'],
+    ['duongDanWeb', 'https://drgrevolution-creator.github.io/httd3/', 'Đường dẫn webapp, ghi ở cuối email'],
     ['phienBan', '3.0.0-gd1', 'Phiên bản hệ thống']
   ].map(function (r) { return { khoa: r[0], giaTri: r[1], moTa: r[2] }; });
 
@@ -134,6 +148,7 @@ var DuLieuGieo = (function () {
   }
 
   return {
+    kyCuaNam: kyCuaNam,
     BANG: { DM_LoaiGiaTri: DM_LoaiGiaTri, DM_BoChiTieu: DM_BoChiTieu, DM_DonVi: DM_DonVi, DM_LinhVuc: DM_LinhVuc, DM_TrangThai: DM_TrangThai, DM_MucDo: DM_MucDo, DM_DonViDo: DM_DonViDo, DM_KyBaoCao: DM_KyBaoCao, DM_ChuongTrinh: DM_ChuongTrinh, CauHinh: CauHinh },
     cauTruc: cauTruc
   };

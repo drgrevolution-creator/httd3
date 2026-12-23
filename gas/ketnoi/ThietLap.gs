@@ -92,6 +92,16 @@ var ThietLap = (function () {
     return dong.length;
   }
 
+  // Thêm các dòng có khóa chính chưa có trong bảng.
+  function _boSung(tenBang, ds) {
+    if (KhoDuLieu.kiemTieuDe(tenBang)) return 0;
+    var kc = SoDo.khoaChinh(tenBang), co = {};
+    KhoDuLieu.docBang(tenBang, { baoGomXoaMem: true }).forEach(function (r) { co[r[kc]] = 1; });
+    var them = ds.filter(function (r) { return !co[r[kc]]; });
+    if (them.length) KhoDuLieu.ghiLo(tenBang, { them: them }, null, 'bổ sung khi thiết lập lại');
+    return them.length;
+  }
+
   // Thiết lập lần đầu. tuyChon = {emailQuanTri, hoTenQuanTri}.
   function thietLapLanDau(tuyChon) {
     var emailQT = String((tuyChon && tuyChon.emailQuanTri) || _props().getProperty('EMAIL_QUAN_TRI') || '').trim().toLowerCase();
@@ -114,6 +124,9 @@ var ThietLap = (function () {
     // 3. Gieo danh mục
     Object.keys(DuLieuGieo.BANG).forEach(function (t) { var n = _gieo(t, DuLieuGieo.BANG[t]); if (n) baoCao.push('Gieo ' + t + ': ' + n + ' dòng'); });
     var nCT = _gieo('DM_CauTruc', DuLieuGieo.cauTruc()); if (nCT) baoCao.push('Gieo DM_CauTruc: ' + nCT + ' dòng');
+    // 3a. Bản cập nhật có thêm cấu hình, năm mới cần thêm kỳ báo cáo: bổ sung dòng còn thiếu, không đè dòng đã có
+    var nam = Number(KhoDuLieu.bayGioIso().slice(0, 4));
+    [['CauHinh', DuLieuGieo.BANG.CauHinh], ['DM_KyBaoCao', DuLieuGieo.kyCuaNam(nam).concat(DuLieuGieo.kyCuaNam(nam + 1))]].forEach(function (x) { var n = _boSung(x[0], x[1]); if (n) baoCao.push('Bổ sung ' + x[0] + ': ' + n + ' dòng'); });
     // 3b. File hộp chờ Claude (đợt 2d): ngoài ba file dữ liệu, không sao lưu đêm. ID gửi Claude trong phiên chat, KHÔNG ghi vào kho mã.
     var hc = HopChoGas.thietLap(goc);
     baoCao.push('File ' + HopChoGas.TEN_FILE + ': ' + hc.id);
@@ -155,7 +168,7 @@ var ThietLap = (function () {
     var cacTrigger = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
     if (cacTrigger.indexOf('saoLuuHangDem') < 0) thieu.push('trigger saoLuuHangDem');
     if (cacTrigger.indexOf('kiemTraToanVenHangDem') < 0) thieu.push('trigger kiemTraToanVenHangDem');
-    if (cacTrigger.indexOf('xuLyHopCho') < 0) thieu.push('trigger xuLyHopCho');
+    ['xuLyHopCho', 'capNhatTomTatHangSang', 'guiNhacHanHangSang'].forEach(function (f) { if (cacTrigger.indexOf(f) < 0) thieu.push('trigger ' + f); });
     return { thieu: thieu };
   }
 

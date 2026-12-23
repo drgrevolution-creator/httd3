@@ -7,6 +7,9 @@ HTTD3.app = (function () {
     '#/hom-nay': { ten: 'Hôm nay', bieuTuong: '🏠', vaiTro: ['*'], ve: veHomNay },
     '#/viec-cua-toi': { ten: 'Việc của tôi', bieuTuong: '✅', vaiTro: ['QUANTRI', 'CHUYENVIEN'], ve: function (goc) { return HTTD3.viecCuaToi.ve(goc, trangThai); } },
     '#/nhiem-vu': { ten: 'Nhiệm vụ', bieuTuong: '📋', vaiTro: ['*'], ve: function (goc) { return HTTD3.nhiemVu.ve(goc, trangThai); } },
+    '#/bao-cao-ky': { ten: 'Báo cáo kỳ', bieuTuong: '📝', vaiTro: ['QUANTRI', 'CHUYENVIEN', 'DONVI'], ve: function (goc) { return HTTD3.baoCaoKy.ve(goc, trangThai); } },
+    '#/duyet': { ten: 'Duyệt, tổng hợp', bieuTuong: '☑️', vaiTro: ['QUANTRI', 'KIEMDUYET', 'CHUYENVIEN', 'LANHDAO'], ve: function (goc) { return HTTD3.duyet.ve(goc, trangThai); } },
+    '#/can-nhac': { ten: 'Cần nhắc', tenKhac: 'Cần cung cấp', bieuTuong: '🔔', vaiTro: ['QUANTRI', 'CHUYENVIEN', 'DONVI'], ve: function (goc) { return HTTD3.canNhac.ve(goc, trangThai); } },
     '#/chi-tieu': { ten: 'Chỉ tiêu', bieuTuong: '📊', vaiTro: ['*'], ve: function (goc) { return HTTD3.chiTieu.ve(goc, trangThai); } },
     '#/danh-muc': { ten: 'Danh mục', bieuTuong: '📚', vaiTro: ['QUANTRI'], ve: function (goc) { return HTTD3.danhMuc ? HTTD3.danhMuc.ve(goc, trangThai) : veDangXay(goc, 'Danh mục'); } },
     '#/nhat-ky': { ten: 'Nhật ký', bieuTuong: '🧾', vaiTro: ['QUANTRI', 'KIEMDUYET'], ve: function (goc) { return HTTD3.danhMuc && HTTD3.danhMuc.veNhatKy ? HTTD3.danhMuc.veNhatKy(goc, trangThai) : veDangXay(goc, 'Nhật ký'); } },
@@ -43,15 +46,33 @@ HTTD3.app = (function () {
     }).catch(function (e) { the.querySelector('.dang-tai').textContent = 'Không đọc được sức khỏe hệ thống: ' + e.message; });
   }
 
+  // Bốn mục ở thanh dưới trên điện thoại, theo vai trò chính.
+  function mucUuTien() {
+    var v = trangThai.vaiTro, co = function (x) { return v.indexOf(x) >= 0; };
+    if (co('CHUYENVIEN')) return ['#/hom-nay', '#/viec-cua-toi', '#/nhiem-vu', '#/can-nhac'];
+    if (co('QUANTRI')) return ['#/hom-nay', '#/nhiem-vu', '#/duyet', '#/can-nhac'];
+    if (co('DONVI')) return ['#/hom-nay', '#/bao-cao-ky', '#/so-lieu-ky', '#/nhiem-vu'];
+    if (co('KIEMDUYET')) return ['#/hom-nay', '#/duyet', '#/nhiem-vu', '#/chi-tieu'];
+    return ['#/hom-nay', '#/duyet', '#/nhiem-vu', '#/theo-doi-chi-tieu'];
+  }
   // Vẽ thanh điều hướng theo vai trò.
   function veDieuHuong() {
     var nav = document.getElementById('dieu-huong'); nav.innerHTML = '';
     nav.appendChild(el('div', { class: 'ten-he-thong', text: 'HTTD 3.0' }));
-    Object.keys(TUYEN).forEach(function (h) {
-      var t = TUYEN[h]; if (!coQuyen(t) || t.anMenu) return;
-      var ten = (h === '#/quan-tri' && !laQT()) ? t.tenKhac : t.ten;
-      nav.appendChild(el('a', { href: h, 'data-test': 'menu-' + h.slice(2), 'aria-current': location.hash === h ? 'page' : null }, [el('span', { class: 'bieu-tuong', 'aria-hidden': 'true', text: t.bieuTuong }), el('span', { text: ten })]));
+    // Điện thoại: bốn mục hay dùng nhất của vai trò nằm ở thanh dưới, phần còn lại trong "Thêm" (ẩn/hiện bằng CSS; máy tính hiện đủ).
+    var co = Object.keys(TUYEN).filter(function (h) { return coQuyen(TUYEN[h]) && !TUYEN[h].anMenu; }), uuTien = mucUuTien().filter(function (h) { return co.indexOf(h) >= 0; });
+    co.forEach(function (h) { if (uuTien.length < 4 && uuTien.indexOf(h) < 0) uuTien.push(h); });
+    var chinh = uuTien.slice(0, 4), phu = co.length > 5 ? co.filter(function (h) { return chinh.indexOf(h) < 0; }) : [];
+    function tenMuc(h) { var chuTri = laQT() || (h === '#/can-nhac' && trangThai.vaiTro.indexOf('CHUYENVIEN') >= 0); return TUYEN[h].tenKhac && !chuTri ? TUYEN[h].tenKhac : TUYEN[h].ten; }
+    co.forEach(function (h) {
+      var t = TUYEN[h], laPhu = phu.indexOf(h) >= 0;
+      nav.appendChild(el('a', { href: h, class: laPhu ? 'muc-phu' : null, 'data-test': 'menu-' + h.slice(2), 'aria-current': location.hash === h ? 'page' : null }, [el('span', { class: 'bieu-tuong', 'aria-hidden': 'true', text: t.bieuTuong }), el('span', { text: tenMuc(h) })]));
     });
+    if (phu.length) nav.appendChild(el('button', { type: 'button', class: 'nut-them', 'data-test': 'nut-muc-khac', 'aria-current': phu.indexOf(location.hash) >= 0 ? 'page' : null, onclick: function () {
+      ui.moTamTruot('Mục khác', el('nav', { class: 'menu-them', 'data-test': 'menu-them', 'aria-label': 'Mục khác' }, phu.map(function (h) {
+        return el('a', { href: h, 'data-test': 'them-' + h.slice(2), 'aria-current': location.hash === h ? 'page' : null, onclick: function () { ui.dongTamTruot(); } }, [el('span', { class: 'bieu-tuong', 'aria-hidden': 'true', text: TUYEN[h].bieuTuong }), el('span', { text: tenMuc(h) })]);
+      })));
+    } }, [el('span', { class: 'bieu-tuong', 'aria-hidden': 'true', text: '☰' }), el('span', { text: 'Thêm' })]));
     nav.hidden = false;
   }
 

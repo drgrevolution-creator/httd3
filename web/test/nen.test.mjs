@@ -38,3 +38,19 @@ test('nền: nhiệm vụ chờ xác nhận không hiện nút Cập nhật ti�
     assert.equal(await page.locator('[data-test="nut-cap-nhat"], [data-test="nut-ket-thuc"]').count(), 0);
   } finally { await dong(); }
 });
+
+test('điện thoại: thanh dưới có tối đa 4 mục và nút Thêm; Thêm mở các mục còn lại; máy tính hiện đủ, không có nút Thêm', async () => {
+  const { page, url, dong } = await moi({ width: 360, height: 740 });
+  try {
+    await dangNhapMatKhau(page, url); await page.waitForSelector('[data-test="dieu-huong"]:not([hidden])');
+    assert.equal(await page.locator('.dieu-huong a:visible').count(), 4);
+    await page.click('[data-test="nut-muc-khac"]'); await page.waitForSelector('[data-test="menu-them"]');
+    await page.click('[data-test="menu-them"] [data-test="them-danh-muc"]');
+    await page.waitForSelector('[data-test="man-danh-muc"]');
+    assert.equal(await page.isVisible('[data-test="menu-them"]'), false);
+    assert.equal(await page.getAttribute('[data-test="nut-muc-khac"]', 'aria-current'), 'page', 'đang ở mục nằm trong Thêm');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    assert.equal(await page.isVisible('[data-test="nut-muc-khac"]'), false);
+    assert.ok(await page.locator('.dieu-huong a:visible').count() >= 8);
+  } finally { await dong(); }
+});

@@ -10,6 +10,9 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { taiThuan } = require('../../gas/test/_moiTruong.js');
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Module kết nối chạy nguyên bản trong máy chủ giả, và các module thuần chúng dùng.
+const MODULE_KET_NOI = ['NhiemVuGas', 'ThuGas', 'BaoCaoGas', 'NhacHanGas'];
+const THUAN = ['SoDo', 'Bang', 'ThoiGian', 'MaSo', 'NhiemVuThuan', 'BaoCaoThuan', 'NhacHanThuan'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 export function khoiDong({ cong = 0 } = {}) {
@@ -186,9 +189,21 @@ export function khoiDong({ cong = 0 } = {}) {
       return { soThem: maThem.length, soSua: (lo.sua || []).length, maThem };
     }
   };
-  const nvCtx = vm.createContext({ KhoDuLieu: khoGia, NhiemVuThuan: T.NhiemVuThuan, SoDo, Bang });
-  vm.runInContext(fs.readFileSync(path.join(WEB, '..', 'gas', 'ketnoi', 'NhiemVuGas.gs'), 'utf8'), nvCtx, { filename: 'NhiemVuGas.gs' });
-  Object.assign(handlers, nvCtx.NhiemVuGas.HANDLERS);
+  // Thêm một module kết nối mới: chỉ cần thêm tên vào MODULE_KET_NOI.
+  Object.assign(khoGia, {
+    docCauHinh: () => Object.fromEntries(kho.CauHinh.map((c) => [c.khoa, c.giaTri])),
+    maThoiGian: (bang) => SoDo.BANG[bang].tienToMa + '-' + Date.now() + '-' + Math.random().toString(16).slice(2, 6),
+    themNhieuThang: (bang, ds) => { for (const r of ds) { const kc = SoDo.khoaChinh(bang); kho[bang].push({ tinhTrang: 'Hoạt động', taoLuc: gio(), ...r, [kc]: r[kc] || khoGia.maThoiGian(bang) }); } return ds.length; },
+    docCuoi: (bang, n) => kho[bang].slice(-n),
+    ghiNhatKy: (o) => ghiNK(o.phien, o.hanhDong, o.bang, o.ma, o.truoc, o.sau, o.canCu)
+  });
+  const thu = [], props = {};
+  const nvCtx = vm.createContext(Object.assign({ KhoDuLieu: khoGia, console,
+    MailApp: { sendEmail: (toi, tieuDe, noiDung) => thu.push({ toi, tieuDe, noiDung }), getRemainingDailyQuota: () => 100 },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v); } }) }
+  }, Object.fromEntries(THUAN.map((t) => [t, T[t]]))));
+  for (const f of MODULE_KET_NOI) vm.runInContext(fs.readFileSync(path.join(WEB, '..', 'gas', 'ketnoi', f + '.gs'), 'utf8'), nvCtx, { filename: f + '.gs' });
+  for (const f of MODULE_KET_NOI) if (nvCtx[f].HANDLERS) Object.assign(handlers, nvCtx[f].HANDLERS);
   const NAM_TRUONG = ['khaiNiemPhuongPhapTinh', 'phanToChuYeu', 'kyCongBo', 'nguonSoLieu', 'coQuanChuTriThuThap', 'coQuanPhoiHopThuThap'];
   const layPhien = (ma) => (ma === 'het' ? { hetHanLuc: '2020-01-01T00:00:00+07:00', trangThaiPhien: 'hoatDong', vaiTro: [] } : phien[ma] || null);
 
@@ -207,5 +222,5 @@ export function khoiDong({ cong = 0 } = {}) {
     if (!f.startsWith(WEB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('404'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
   });
-  return new Promise((resolve) => server.listen(cong, '127.0.0.1', () => resolve({ url: 'http://127.0.0.1:' + server.address().port, kho, goiThang: (action, d) => handlers[action](d, { maNguoiDung: 'ND-0001', email: 'nap-san@test', vaiTro: ['QUANTRI'] }), dung: () => new Promise((r) => server.close(r)) })));
+  return new Promise((resolve) => server.listen(cong, '127.0.0.1', () => resolve({ url: 'http://127.0.0.1:' + server.address().port, kho, thu, goiThang: (action, d) => handlers[action](d, { maNguoiDung: 'ND-0001', email: 'nap-san@test', vaiTro: ['QUANTRI'] }), dung: () => new Promise((r) => server.close(r)) })));
 }

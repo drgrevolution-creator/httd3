@@ -15,7 +15,7 @@ test('đăng nhập mật khẩu sai rồi đúng, vào màn Hôm nay trên đi�
     assert.ok(await page.evaluate(() => !!localStorage.getItem('httd3.phien')));
     const nav = await page.locator('[data-test="dieu-huong"]').boundingBox();
     assert.ok(nav && nav.y > 600, 'thanh điều hướng phải nằm dưới cùng, y=' + (nav && nav.y));
-    assert.ok(await page.isVisible('text=Danh mục'), 'QUANTRI thấy mục Danh mục');
+    await page.click('[data-test="nut-muc-khac"]'); assert.ok(await page.isVisible('[data-test="them-danh-muc"]'), 'QUANTRI thấy mục Danh mục trong Thêm');
   } finally { await dong(); }
 });
 

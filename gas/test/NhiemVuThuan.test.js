@@ -196,6 +196,13 @@ test('nhiệm vụ: viecCuaToi — của mình, chưa kết thúc, sắp theo h�
   assert.equal(kq.ds[0]._quaHan, true); assert.equal(kq.ds[2]._nhanKy, 'Quý IV/2026'); assert.equal(kq.ds[2]._quaHan, false);
 });
 
+test('mọi module dùng chung trong web/js/thuan đều giống hệt bản gas/thuan', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const goc = path.join(__dirname, '..', '..'), ds = fs.readdirSync(path.join(goc, 'web', 'js', 'thuan'));
+  assert.ok(ds.includes('BaoCaoThuan.js'));
+  for (const f of ds) assert.equal(fs.readFileSync(path.join(goc, 'web', 'js', 'thuan', f), 'utf8'), fs.readFileSync(path.join(goc, 'gas', 'thuan', f.replace(/\.js$/, '.gs')), 'utf8'), f);
+});
+
 test('nhiệm vụ: bản chép cho trình duyệt (web/js/thuan/NhiemVuThuan.js) giống hệt bản Apps Script — chạy npm run dong-bo-thuan sau khi sửa', () => {
   const fs = require('node:fs'), path = require('node:path'), goc = path.join(__dirname, '..', '..');
   const a = fs.readFileSync(path.join(goc, 'gas', 'thuan', 'NhiemVuThuan.gs'), 'utf8');
@@ -302,4 +309,12 @@ test('2d: viecCuaToi — đếm và đánh dấu việc đang chờ xác nhận'
   const vc = j(N.viecCuaToi(ds, { maNguoiDung: 'ND-0001' }, '2026-12-01', T.DuLieuGieo.BANG.DM_TrangThai));
   assert.equal(vc.choXacNhan, 1);
   assert.deepEqual(vc.ds.map((x) => [x.maNhiemVu, x._choXacNhan]), [['NV-2026-0001', false], ['NV-2026-0002', true]]);
+});
+
+test('Việc của tôi: nhiệm vụ định kỳ đã báo cáo kỳ này không còn "đến hạn"', () => {
+  const ds = [{ maNhiemVu: 'NV-1', chuyenVien: 'ND-1', chuKyHan: 'Quý', trangThai: 'DANG_THUC_HIEN' }, { maNhiemVu: 'NV-2', chuyenVien: 'ND-1', chuKyHan: 'Quý', trangThai: 'DANG_THUC_HIEN' }];
+  const vc = NhiemVuThuan.viecCuaToi(ds, { maNguoiDung: 'ND-1' }, '2026-12-30', [], ['NV-1']);
+  assert.equal(vc.denHan3, 1);
+  assert.equal(vc.ds.find((n) => n.maNhiemVu === 'NV-1')._daBaoCaoKy, true);
+  assert.equal(vc.ds[vc.ds.length - 1].maNhiemVu, 'NV-1', 'việc đã báo cáo xếp sau');
 });

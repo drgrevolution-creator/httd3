@@ -4,7 +4,7 @@
 var LichDem = (function () {
   // Tham chiếu LƯỜI tới KhoDuLieu: Apps Script nạp file theo thứ tự tên, KhoDuLieu có thể chưa tồn tại lúc file này nạp.
   function _loi(ma, thongBao, chiTiet) { return KhoDuLieu._loi(ma, thongBao, chiTiet); }
-  var TEN_HAM_SAO_LUU = 'saoLuuHangDem', TEN_HAM_TOAN_VEN = 'kiemTraToanVenHangDem', TEN_HAM_HOP_CHO = 'xuLyHopCho';
+  var TEN_HAM_SAO_LUU = 'saoLuuHangDem', TEN_HAM_TOAN_VEN = 'kiemTraToanVenHangDem', TEN_HAM_HOP_CHO = 'xuLyHopCho', TEN_HAM_TOM_TAT = 'capNhatTomTatHangSang', TEN_HAM_NHAC_HAN = 'guiNhacHanHangSang';
 
   function _props() { return PropertiesService.getScriptProperties(); }
   function _thuMuc(khoa) {
@@ -73,14 +73,16 @@ var LichDem = (function () {
     return { soLech: lech.length, lech: lech.slice(0, 50) };
   }
 
-  // Xóa trigger cũ của các hàm rồi tạo lại: sao lưu 01:00, toàn vẹn 02:00 hằng ngày; hộp chờ Claude mỗi 5 phút (đợt 2d).
+  // Xóa trigger cũ của các hàm rồi tạo lại: sao lưu 01:00, toàn vẹn 02:00, tóm tắt cho Claude 06:00, nhắc hạn 07:30; hộp chờ Claude mỗi 5 phút.
   function caiDatLich() {
-    var ten = [TEN_HAM_SAO_LUU, TEN_HAM_TOAN_VEN, TEN_HAM_HOP_CHO];
+    var ten = [TEN_HAM_SAO_LUU, TEN_HAM_TOAN_VEN, TEN_HAM_HOP_CHO, TEN_HAM_TOM_TAT, TEN_HAM_NHAC_HAN];
     ScriptApp.getProjectTriggers().forEach(function (t) { if (ten.indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
     ScriptApp.newTrigger(TEN_HAM_SAO_LUU).timeBased().everyDays(1).atHour(1).create();
     ScriptApp.newTrigger(TEN_HAM_TOAN_VEN).timeBased().everyDays(1).atHour(2).create();
     ScriptApp.newTrigger(TEN_HAM_HOP_CHO).timeBased().everyMinutes(5).create();
-    return { daCai: [TEN_HAM_SAO_LUU + ' 01:00', TEN_HAM_TOAN_VEN + ' 02:00', TEN_HAM_HOP_CHO + ' mỗi 5 phút'] };
+    ScriptApp.newTrigger(TEN_HAM_TOM_TAT).timeBased().everyDays(1).atHour(6).create();
+    ScriptApp.newTrigger(TEN_HAM_NHAC_HAN).timeBased().everyDays(1).atHour(7).nearMinute(30).create();
+    return { daCai: [TEN_HAM_SAO_LUU + ' 01:00', TEN_HAM_TOAN_VEN + ' 02:00', TEN_HAM_HOP_CHO + ' mỗi 5 phút', TEN_HAM_TOM_TAT + ' 06:00', TEN_HAM_NHAC_HAN + ' 07:30'] };
   }
 
   // Quản trị chạy tay một việc theo lịch.
@@ -89,7 +91,9 @@ var LichDem = (function () {
     if (d.ten === 'toanVen') return kiemTraToanVenHangDem();
     if (d.ten === 'caiDatLich') return caiDatLich();
     if (d.ten === 'hopCho') return HopChoGas.xuLyHopCho();
-    throw _loi('DU_LIEU_KHONG_HOP_LE', 'ten phải là saoLuu, toanVen, caiDatLich hoặc hopCho');
+    if (d.ten === 'tomTat') return NhacHanGas.capNhatTomTat();
+    if (d.ten === 'nhacHan') return NhacHanGas.guiNhacHan();
+    throw _loi('DU_LIEU_KHONG_HOP_LE', 'ten phải là saoLuu, toanVen, caiDatLich, hopCho, tomTat hoặc nhacHan');
   }
 
   var HANDLERS = { 'lich.chayNgay': chayNgay };

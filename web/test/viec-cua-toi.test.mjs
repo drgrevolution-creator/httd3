@@ -13,7 +13,7 @@ const DONG = [
 ];
 const giaTri = (page, t) => page.textContent(`[data-test="${t}"] .gia-tri`);
 
-test('Việc của tôi: đếm quá hạn, đến hạn 3 ngày; bấm ô lọc danh sách; ô đợt sau ghi rõ', async () => {
+test('Việc của tôi: đếm quá hạn, đến hạn 3 ngày; bấm ô lọc danh sách', async () => {
   const { page, url, dong, mc } = await moi({ width: 390, height: 800 });
   try {
     assert.equal(mc.goiThang('nhiemVu.nhap', { vanBan: VB, dong: DONG, cheDo: 'ghi' }).soThem, 5);
@@ -27,7 +27,7 @@ test('Việc của tôi: đếm quá hạn, đến hạn 3 ngày; bấm ô lọc
     assert.equal(await page.locator('[data-test="ds-viec"] [data-ma]').count(), 1);
     assert.match(await page.textContent('[data-test="ds-viec"]'), /Việc đã quá hạn/);
     assert.equal((await page.textContent('[data-test="o-cho-xac-nhan"] .gia-tri')).trim(), '0', 'đợt 2d: ô Chờ xác nhận có số');
-    assert.match(await page.textContent('[data-test="o-can-nhac"]'), /Có ở đợt 2/);
+    assert.equal((await page.textContent('[data-test="o-can-nhac"] .gia-tri')).trim(), '0', 'đợt 2c: ô Cần nhắc có số');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     // Bấm một việc → mở chi tiết nhiệm vụ.
     await page.click('[data-test="ds-viec"] [data-ma]');

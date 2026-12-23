@@ -34,7 +34,17 @@ var PhanQuyen = (function () {
     'nhiemVu.ketThuc': ['QUANTRI', 'CHUYENVIEN'],
     'nhiemVu.moLai': ['QUANTRI', 'CHUYENVIEN'],
     'nhiemVu.xacNhan': ['QUANTRI', 'CHUYENVIEN'],
-    'nhiemVu.xacNhanPhieu': ['QUANTRI', 'CHUYENVIEN']
+    'nhiemVu.xacNhanPhieu': ['QUANTRI', 'CHUYENVIEN'],
+    // Đợt 2b: báo cáo tiến độ theo kỳ (người gửi phải đại diện đơn vị — kiểm ở BaoCaoGas)
+    'baoCao.doc': ['@'],
+    'baoCao.gui': ['QUANTRI', 'CHUYENVIEN', 'DONVI'],
+    'baoCao.duyet': ['QUANTRI', 'KIEMDUYET'],
+    'baoCao.lichSu': ['@'],
+    // Đợt 2c: yêu cầu đầu vào, cần nhắc
+    'dauVao.doc': ['QUANTRI', 'CHUYENVIEN', 'DONVI'],
+    'dauVao.luu': ['QUANTRI', 'CHUYENVIEN'],
+    'dauVao.danhDau': ['QUANTRI', 'CHUYENVIEN'],
+    'dauVao.xoa': ['QUANTRI', 'CHUYENVIEN']
   };
 
   // Action có trong bảng không.

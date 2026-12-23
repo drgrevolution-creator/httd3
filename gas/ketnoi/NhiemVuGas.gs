@@ -78,7 +78,10 @@ var NhiemVuGas = (function () {
       ds = ds.filter(function (n) { return n.trangThaiXacNhan !== 'cho_xac_nhan' && n.trangThaiXacNhan !== 'bo'; });
       ds = ds.filter(function (n) { return cua.indexOf(n.coQuanChuTri) >= 0 || _mang(n.coQuanPhoiHop).some(function (m) { return cua.indexOf(m) >= 0; }); });
     }
-    return { nhiemVu: ds, danhMuc: _danhMuc(), toi: { maNguoiDung: phien.maNguoiDung, email: phien.email || '', vaiTro: vt, gioiHanLinhVuc: _gioiHan(phien) } };
+    // Số đầu vào cần nhắc của các việc người này phụ trách (ô "Cần nhắc" ở Việc của tôi).
+    var cuaToi = ds.filter(function (n) { return n.chuyenVien && n.chuyenVien === phien.maNguoiDung; }), soCanNhac = !cuaToi.length ? 0 : NhacHanThuan.nhomCanNhac(KhoDuLieu.docBang('YeuCauDauVao'), cuaToi,
+      { donVi: [], trangThai: KhoDuLieu.docBang('DM_TrangThai'), vanBan: [], homNay: _homNay(), soNgay: Number(KhoDuLieu.docCauHinh().soNgayNhacHan) || 7 }).reduce(function (a, g) { return a + g.muc.length; }, 0);
+    return { nhiemVu: ds, danhMuc: _danhMuc(), soCanNhac: soCanNhac, daBaoCaoKy: BaoCaoThuan.daBaoCaoKy(ds, KhoDuLieu.docBang('BaoCaoNhiemVu'), KhoDuLieu.docBang('DM_KyBaoCao'), _homNay()), toi: { maNguoiDung: phien.maNguoiDung, email: phien.email || '', vaiTro: vt, gioiHanLinhVuc: _gioiHan(phien) } };
   }
 
   // nhiemVu.luu({banGhi, maNhiemVu?, canCu}): thêm (không có mã) hoặc sửa một nhiệm vụ, cùng bộ kiểm tra với nhập file.
@@ -268,5 +271,5 @@ var NhiemVuGas = (function () {
 
   var HANDLERS = { 'nhiemVu.doc': doc, 'nhiemVu.luu': luu, 'nhiemVu.nhap': nhap, 'nhiemVu.capNhatTienDo': capNhatTienDo, 'nhiemVu.ketThuc': ketThuc, 'nhiemVu.moLai': moLai,
     'nhiemVu.xacNhan': xacNhan, 'nhiemVu.xacNhanPhieu': xacNhanPhieu };
-  return { HANDLERS: HANDLERS };
+  return { HANDLERS: HANDLERS, gioiHan: _gioiHan, layNhiemVu: _layNhiemVu };
 })();

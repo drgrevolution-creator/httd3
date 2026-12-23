@@ -36,7 +36,7 @@ async function moVaNap(viewport) {
     assert.equal(kq.soThem, d.dong.length, ma);
   }
   await dangNhapMatKhau(ctx.page, ctx.url); await ctx.page.waitForSelector('[data-test="man-hom-nay"]');
-  await ctx.page.click('[data-test="menu-chi-tieu"]'); await ctx.page.waitForSelector('[data-test="man-chi-tieu"]');
+  try { await ctx.page.goto(ctx.url + '/#/chi-tieu'); await ctx.page.waitForSelector('[data-test="man-chi-tieu"]'); } catch (e) { await ctx.dong(); throw e; }
   return ctx;
 }
 const chonBo = async (page, ma) => { await page.click(`[data-test="chon-bo-${ma}"]`); await page.waitForSelector(`[data-test="cay-chi-tieu"][data-bo="${ma}"] tr[data-ma]`); };

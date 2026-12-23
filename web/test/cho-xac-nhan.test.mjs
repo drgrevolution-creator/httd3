@@ -32,7 +32,7 @@ test('chờ xác nhận: ô số ở Việc của tôi, lọc ở màn Nhiệm v
     assert.equal((await page.textContent('[data-test="o-cho-xac-nhan"] .gia-tri')).trim(), '3');
     await page.click('[data-test="o-cho-xac-nhan"]');
     assert.equal(await page.locator('[data-test="ds-viec"] [data-ma]').count(), 3);
-    assert.match(await page.textContent('[data-test="o-can-nhac"]'), /Có ở đợt 2c/);
+    assert.equal((await page.textContent('[data-test="o-can-nhac"] .gia-tri')).trim(), '0');
 
     await page.goto(url + '/#/nhiem-vu'); await page.waitForSelector('[data-test="ds-nhiem-vu"] [data-ma]');
     await page.selectOption('[data-test="loc-xac-nhan"]', 'cho');

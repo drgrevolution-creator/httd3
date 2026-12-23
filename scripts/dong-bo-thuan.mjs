@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const GOC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MODULE = ['NhiemVuThuan'];
+const MODULE = ['NhiemVuThuan', 'BaoCaoThuan', 'NhacHanThuan'];
 
 fs.mkdirSync(path.join(GOC, 'web', 'js', 'thuan'), { recursive: true });
 for (const ten of MODULE) {

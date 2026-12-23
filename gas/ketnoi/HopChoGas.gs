@@ -257,7 +257,10 @@ var HopChoGas = (function () {
     return { soPhieu: ketQua.length, ketQua: ketQua, danhMuc: canDM };
   }
 
-  return { TEN_FILE: TEN_FILE, KHOA_ID: KHOA_ID, KHOA_CO_DANH_MUC: KHOA_CO_DANH_MUC, PHIEN_CLAUDE: PHIEN_CLAUDE, TOI_DA_MOI_LAN: TOI_DA_MOI_LAN,
+  // Sheet phụ trong file hộp chờ (TomTat), có hai dòng tiêu đề.
+  function sheetPhu(ten, cot, tenCot) { return _sheetTieuDe(_ss(), ten, cot, tenCot); }
+
+  return { TEN_FILE: TEN_FILE, sheetPhu: sheetPhu, KHOA_ID: KHOA_ID, KHOA_CO_DANH_MUC: KHOA_CO_DANH_MUC, PHIEN_CLAUDE: PHIEN_CLAUDE, TOI_DA_MOI_LAN: TOI_DA_MOI_LAN,
     thietLap: thietLap, ghiDanhMuc: ghiDanhMuc, xuLyHopCho: xuLyHopCho };
 })();
 

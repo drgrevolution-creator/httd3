@@ -327,8 +327,9 @@ var NhiemVuThuan = (function () {
   function _congNgay(iso, n) { var t = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) + n * 864e5); return t.getUTCFullYear() + '-' + _dem(t.getUTCMonth() + 1) + '-' + _dem(t.getUTCDate()); }
 
   // Việc của tôi: nhiệm vụ mình phụ trách (mã người dùng hoặc email), chưa kết thúc, không ngừng theo dõi; sắp theo hạn hiện hành.
-  function viecCuaToi(dsNhiemVu, toi, homNay, dsTrangThai) {
-    var ketThuc = {};
+  // daBaoCaoKy: mã các nhiệm vụ định kỳ mà chủ trì đã báo cáo kỳ này (nhiemVu.doc trả) — không tính là đến hạn, xếp cuối.
+  function viecCuaToi(dsNhiemVu, toi, homNay, dsTrangThai, daBaoCaoKy) {
+    var ketThuc = {}, daBC = {}; (daBaoCaoKy || []).forEach(function (m) { daBC[m] = 1; });
     (dsTrangThai && dsTrangThai.length ? dsTrangThai : [{ maTrangThai: 'HOAN_THANH', yNghiaQuanLy: 'Kết thúc' }, { maTrangThai: 'HUY', yNghiaQuanLy: 'Kết thúc' }])
       .forEach(function (t) { if (t.yNghiaQuanLy === 'Kết thúc') ketThuc[t.maTrangThai] = 1; });
     var email = _chuan(toi && toi.email), het3 = _congNgay(homNay, 3);
@@ -340,11 +341,12 @@ var NhiemVuThuan = (function () {
       Object.keys(n).forEach(function (k) { o[k] = n[k]; });
       o._han = h.han; o._nhanKy = h.nhanKy; o._dinhKy = h.dinhKy;
       o._quaHan = !h.dinhKy && !!h.han && h.han < homNay;
-      o._denHan = !!h.han && h.han >= homNay && h.han <= het3;
+      o._daBaoCaoKy = h.dinhKy && !!daBC[n.maNhiemVu];
+      o._denHan = !o._daBaoCaoKy && !!h.han && h.han >= homNay && h.han <= het3;
       o._choXacNhan = n.trangThaiXacNhan === 'cho_xac_nhan';
       return o;
     });
-    ds.sort(function (a, b) { return (a._han || '9999') < (b._han || '9999') ? -1 : (a._han || '9999') > (b._han || '9999') ? 1 : 0; });
+    ds.sort(function (a, b) { if (a._daBaoCaoKy !== b._daBaoCaoKy) return a._daBaoCaoKy ? 1 : -1; return (a._han || '9999') < (b._han || '9999') ? -1 : (a._han || '9999') > (b._han || '9999') ? 1 : 0; });
     return { ds: ds, quaHan: ds.filter(function (x) { return x._quaHan; }).length, denHan3: ds.filter(function (x) { return x._denHan; }).length,
       choXacNhan: ds.filter(function (x) { return x._choXacNhan; }).length };
   }

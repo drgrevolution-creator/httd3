@@ -241,11 +241,11 @@ HTTD3.nhiemVu = (function () {
       choXacNhan(n) ? null : dongTT('Ghi chú của Claude', n.ghiChuClaude),
       choXacNhan(n) ? null : dongTT('Mã phiếu Claude', n.maPhieuClaude)
     ].forEach(function (d) { if (d) khung.appendChild(d); });
-    var vungTT = el('div', { class: 'vung-thao-tac' });
+    var vungTT = el('div', { class: 'vung-thao-tac' }), vungDV = el('div');
     if (choXacNhan(n)) khung.appendChild(veXacNhan(n, khung, vungTT));
     if (!coTheSua(n)) {
       if (duocGiao()) khung.appendChild(el('p', { class: 'goi-y', text: 'Nhiệm vụ thuộc lĩnh vực ngoài phạm vi bạn phụ trách: chỉ xem.' }));
-      return;
+      veDauVao(vungDV, n, khung, false); return;
     }
     var nut = [el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-sua', text: '✏️ Sửa', onclick: function () { moBieuMau(n.nguon === 'THUONG_XUYEN' ? 'THUONG_XUYEN' : 'KE_HOACH', n); } })];
     if (choXacNhan(n)) { /* chưa xác nhận: chỉ Sửa, Xác nhận hoặc Bỏ */ }
@@ -255,6 +255,13 @@ HTTD3.nhiemVu = (function () {
     } else nut.push(el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-mo-lai', text: 'Mở lại', onclick: function () { veMoLai(vungTT, n, khung); } }));
     khung.appendChild(el('div', { class: 'hang-nut' }, nut));
     khung.appendChild(vungTT);
+    veDauVao(vungDV, n, khung, !ket);
+  }
+  // Đầu vào cần từ đơn vị (đợt 2c): tải riêng, chỉ với vai được xem và nhiệm vụ đã xác nhận.
+  function veDauVao(vung, n, khung, suaDuoc) {
+    if (choXacNhan(n) || !(duocGiao() || vaiTro().indexOf('DONVI') >= 0)) return;
+    khung.appendChild(vung);
+    HTTD3.canNhac.veTrongNhiemVu(vung, n.maNhiemVu, suaDuoc, function () { moChiTiet(n.maNhiemVu); });
   }
 
   // Khối "chờ xác nhận" của nhiệm vụ do Claude tạo (đợt 2d): ghi chú Claude, mã phiếu; nút Xác nhận / Bỏ / Xác nhận cả phiếu nếu có quyền.
