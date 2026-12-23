@@ -32,7 +32,7 @@ Màn **☑️ Duyệt, tổng hợp**. Mỗi báo cáo của đơn vị có hai 
 - **Duyệt**: nếu là báo cáo của đơn vị chủ trì ở kỳ mới nhất, trạng thái và kết quả được chép sang nhiệm vụ. Đơn vị báo "Hoàn thành" và được duyệt thì nhiệm vụ một lần kết thúc; nhiệm vụ định kỳ vẫn theo dõi tiếp.
 - **Trả lại…**: phải ghi lý do. Đơn vị thấy lý do ngay trên báo cáo, và nhận email nếu quản trị đã bật email.
 
-Có thể chọn nhiều báo cáo rồi duyệt một lần. Duyệt nhầm thì trả lại được, đơn vị gửi lại bản mới.
+Có thể chọn nhiều báo cáo rồi duyệt một lần. Duyệt nhầm thì trả lại được, đơn vị gửi lại bản mới. Đơn vị vừa gửi lại bản khác trong lúc bạn đang xem thì hệ thống chưa xử lý bản đó và hiện bản mới để bạn đọc lại.
 
 ## 5. Lãnh đạo
 

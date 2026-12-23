@@ -72,7 +72,7 @@ HTTD3.quanTri = (function () {
     function chay() { chayDot(daChon(), []); }
     // Chạy các đợt còn lại, ghi thêm vào kq. Đợt mất phản hồi thì có thể máy chủ đã đổi mật khẩu: nêu tên để đặt lại, không đoán.
     function chayDot(ma, kq) {
-      var tong = kq.length + ma.length, oChu = el('textarea', { readonly: true, rows: Math.min(14, tong + 1), 'data-test': 'ds-mat-khau-tam', 'aria-label': 'Danh sách mật khẩu tạm' }), tinDot = el('p', { 'aria-live': 'polite' }), duoi = el('div'), xongHan = false;
+      var tong = kq.length + ma.length, oChu = el('textarea', { class: 'o-nhap ds-mat-khau', readonly: true, rows: Math.min(14, tong + 1), 'data-test': 'ds-mat-khau-tam', 'aria-label': 'Danh sách mật khẩu tạm' }), tinDot = el('p', { 'aria-live': 'polite' }), duoi = el('div'), xongHan = false;
       var nutChep = el('button', { type: 'button', class: 'nut nut-chinh', text: 'Sao chép danh sách', onclick: function () { ui.saoChep(oChu.value, 'Đã sao chép ' + kq.length + ' mật khẩu tạm'); } });
       var nutDong = el('button', { type: 'button', class: 'nut nut-phu', text: 'Đã ghi lại, đóng', onclick: function () { ketThuc(); ui.dongTamTruot(); } });
       function ketThuc() { xongHan = true; ui.datChuaLuu(null); }

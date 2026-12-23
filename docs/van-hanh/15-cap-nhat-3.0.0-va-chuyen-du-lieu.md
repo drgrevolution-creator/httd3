@@ -24,7 +24,7 @@ Các bước đánh dấu 👤 chỉ Mr. Nobody làm được, vì cần tài kh
 
 1. Vào **⚙️ Quản trị → Mở màn chuyển dữ liệu**.
 2. Mở file Google Sheets của HTTD 2.0, sao chép cả đường dẫn trên thanh địa chỉ, dán vào ô **Đường dẫn file HTTD 2.0**, bấm **Dùng file này**. Hệ thống chỉ đọc file này, không sửa.
-3. Mục **Dọn dữ liệu thử**: bấm **Xem danh sách và dọn**, xem kỹ danh sách rồi mới xác nhận.
+3. Mục **Dọn dữ liệu thử**: bấm **Xem danh sách và dọn**, xem kỹ danh sách rồi mới xác nhận. Nếu trước đó đã nhập thử số liệu hoặc phân công chỉ tiêu trong 3.0, thẻ này hiện số dòng và ô "Dọn cả … dòng số liệu, phân công". Đánh dấu ô đó khi các số ấy chỉ là số thử; nếu không, dòng đã có trong 3.0 được giữ lại và bước tương ứng báo **Lệch**.
 4. Bấm **Chạy thử (không ghi)**. So cột số dòng nguồn với trang tính "1. So bang chay thu" trong file `ra-soat-truoc-khi-chuyen-HTTD2.xlsx` (Claude gửi trong phiên chat; file nội bộ, không để trong kho công khai). Số lớn hơn là bình thường nếu file 2.0 đã có thêm dữ liệu. Có dòng "lỗi" thì mở **Chi tiết**, sửa trong file 2.0, chạy thử lại.
 5. Cũng trong file đó, rà ba trang tính còn lại **trước ngày chuyển**: việc đã xong mà chưa kết thúc, việc nhiều đơn vị chủ trì, việc có hạn 31/12/2026.
 
@@ -33,7 +33,7 @@ Các bước đánh dấu 👤 chỉ Mr. Nobody làm được, vì cần tài kh
 > **Chỉ chuyển thật khi đã ngừng nhập ở HTTD 2.0.** Dòng nào đã chuyển thì lần chạy sau giữ bản trong 3.0, không lấy lại thay đổi mới bên 2.0. Màn hình có báo số dòng "đã sửa sau khi chuyển".
 
 1. Trong Drive, bấm phải file HTTD 2.0 → **Chia sẻ**: chuyển mọi người khác về quyền **Người xem**. Nếu web app 2.0 còn mở, vào Apps Script của 2.0 → **Manage deployments** → **Archive**.
-2. Bấm **Chuyển tất cả**. Hệ thống tự sao lưu rồi chạy 14 bước, mất vài phút. Giữ trang mở. Dừng giữa chừng thì bấm lại, không bị ghi trùng.
+2. Bấm **Chuyển tất cả**. Hệ thống tự sao lưu rồi chạy 14 bước, mất vài phút. Sao lưu hỏng file nào thì dừng ngay, chưa chuyển gì, và báo tên file. Giữ trang mở. Dừng giữa chừng thì bấm lại, không bị ghi trùng.
 3. Mọi bước phải là **Đạt**. Bước **Lệch** có dòng chưa chuyển được, bấm **Chi tiết** để xem lý do.
 4. Vào **📋 Nhiệm vụ** và **🔢 Số liệu kỳ**, so ngẫu nhiên năm nhiệm vụ, ba số liệu với file cũ.
 
@@ -43,6 +43,7 @@ Các bước đánh dấu 👤 chỉ Mr. Nobody làm được, vì cần tài kh
 - **Trạng thái chuyển đúng như bản cũ.** Việc có ô Kết quả ghi "Hoàn thành" nhưng trạng thái vẫn "Chưa triển khai" thì sang 3.0 vẫn là chưa triển khai. Việc nào đã xong thì mở ra bấm **Kết thúc**.
 - **Việc có hạn 31/12/2026** chưa kết thúc sẽ hiện "Quá hạn" từ ngày 01/01/2027. Trước ngày chuyển nên kết thúc việc đã xong, lùi hạn việc còn làm tiếp.
 - Ba kế hoạch KH92, KHDTI, KHNQ57 trong 2.0 chưa có số ký hiệu và ngày ban hành. Bổ sung ở **📚 Danh mục → Văn bản** để báo cáo in đúng.
+- **Tài khoản cũ không ghi đúng "Hoạt động"** thì sang 3.0 ở trạng thái Khóa. Mở lại ở Quản trị → Người dùng nếu vẫn dùng.
 - **Email thử nghiệm không được chuyển.** Tài khoản đơn vị chưa có email; điền email thật khi có.
 
 ## Phần D. Mở cho các đơn vị 👤

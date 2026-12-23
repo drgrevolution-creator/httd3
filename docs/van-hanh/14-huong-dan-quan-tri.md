@@ -6,7 +6,7 @@ Vào **⚙️ Quản trị → Người dùng**.
 
 - **Thêm người dùng**: tên đăng nhập, họ tên, vai trò, đơn vị đại diện. Tài khoản đơn vị bắt buộc có đơn vị đại diện; chuyên viên cần **Lĩnh vực phụ trách**. Hệ thống hiện mật khẩu tạm **một lần duy nhất**.
 - **Email**: chỉ điền địa chỉ thật, đúng người. Ai giữ hộp thư đó sẽ đăng nhập được bằng Google và nhận thư nhắc.
-- **Đặt mật khẩu tạm hàng loạt**: dùng khi mới mở hệ thống. Mặc định chọn sẵn người chưa đăng nhập lần nào. Chạy xong, bấm **Sao chép danh sách**, dán vào Excel, gửi riêng từng người rồi xóa file. Đóng tấm danh sách là không xem lại được; lỡ đóng thì đặt lại.
+- **Đặt mật khẩu tạm hàng loạt**: dùng khi mới mở hệ thống. Mặc định chọn sẵn người chưa đăng nhập lần nào. Chạy xong, bấm **Sao chép danh sách**, dán vào Excel, gửi riêng từng người rồi xóa file. Đóng tấm danh sách là không xem lại được; lỡ đóng thì đặt lại. Danh sách hiện dần theo từng đợt; mất mạng giữa chừng thì phần đã xong vẫn còn, các tài khoản "chưa rõ đã đổi hay chưa" được nêu tên, bấm **Đặt tiếp … người còn lại**.
 - **Khóa tài khoản** khi người dùng chuyển công tác, không xóa. Đổi vai trò hay khóa có hiệu lực ngay, kể cả với phiên đang mở.
 
 | Vai trò | Dùng cho |
@@ -28,11 +28,12 @@ Vào **📚 Danh mục → Cấu hình chung**. Các dòng hay dùng:
 | `batEmail` | Gửi thư cho người dùng: nhắc hạn 07:30, trả lại báo cáo, yêu cầu gửi lại số liệu | Không |
 | `soNgayNhacHan` | Bắt đầu nhắc trước hạn mấy ngày | 7 |
 | `chiTinhSoLieuDaDuyet` | "Có": tổng hợp chỉ tính báo cáo đã duyệt | Không |
+| `phoiHopPhaiBaoCao` | "Có": đơn vị phối hợp cũng phải gửi báo cáo kỳ. "Không": chỉ đơn vị chủ trì | Có |
 | `kyHienTai` | Mã kỳ mặc định khi mở màn báo cáo (ví dụ `Q1-2027`). Kỳ này đã qua 15 ngày thì hệ thống tự chọn quý hiện tại | Q4-2026 |
 | `noiNhanBaoCao` | Nơi nhận in cuối báo cáo Word | |
-| `gioiHanThuMoiNgay` | Dừng gửi khi đạt số thư này (Gmail miễn phí cho 100 thư/ngày) | 90 |
+| `gioiHanThuMoiNgay` | Dừng gửi khi đạt số thư này (Gmail miễn phí cho 100 thư/ngày); 0 là không gửi thư nào | 90 |
 
-**Bật email** chỉ sau khi đã điền email thật cho người dùng: đổi `batEmail` thành `Có`. Mỗi người nhận tối đa một thư nhắc mỗi ngày, vào các mốc trước hạn 7, 3, 1, 0 ngày và quá hạn 1, 3, 10, 17… ngày.
+**Bật email** chỉ sau khi đã điền email thật cho người dùng: đổi `batEmail` thành `Có`. Mỗi người nhận tối đa một thư nhắc mỗi ngày, vào các mốc trước hạn 7, 3, 1, 0 ngày và quá hạn 1, 3, 10, 17… ngày. Khi `batEmail` là `Không`, quản trị vẫn nhận cảnh báo sao lưu hỏng hoặc dữ liệu lệch.
 
 ## 3. Các lịch chạy tự động
 
@@ -50,7 +51,7 @@ Thẻ **Sức khỏe hệ thống** ở màn Quản trị cho biết lần sao l
 
 - **Mỗi tuần**: nhìn thẻ Sức khỏe hệ thống. Sao lưu gần nhất phải là hôm nay hoặc hôm qua.
 - **Đầu quý**: kiểm tra Danh mục → Kỳ báo cáo có quý mới và đúng hạn chốt (mặc định ngày 20 của tháng cuối quý). Hạn khác thì sửa ngay ở đó.
-- **Cuối năm**: chạy lại hàm `chayThietLapLanDau` trong Apps Script (an toàn, chỉ thêm phần thiếu) để có đủ kỳ của năm sau nữa.
+- **Cuối năm**: từ tháng 11 hệ thống tự thêm kỳ báo cáo của năm sau mỗi đêm. Đầu tháng 12 mở Danh mục → Kỳ báo cáo xem đã có đủ chưa; thiếu thì chạy lại hàm `chayThietLapLanDau` trong Apps Script (an toàn, chỉ thêm phần thiếu).
 - **Mỗi năm một lần**: thử khôi phục một bản sao lưu theo mục 5.
 
 ## 5. Khôi phục từ bản sao lưu

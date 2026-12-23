@@ -33,12 +33,12 @@ Tài liệu này để phiên làm việc sau (Claude hoặc người khác) n�
 | Kho riêng tư `httd3-rieng` lưu `data/rieng/` (8 file) | Xong 30/11/2026 | Xem mục 6 |
 | **Giai đoạn 2a — Giao nhiệm vụ**: nhập kế hoạch từ file (Claude lập, hệ thống xem trước rồi ghi), biểu mẫu nhiệm vụ kế hoạch / việc phát sinh, cập nhật tiến độ, kết thúc, mở lại, màn **📋 Nhiệm vụ**, **✅ Việc của tôi**, script `nhiem_vu_mau.py` | Đã gộp, đã đẩy (01/12) | Hướng dẫn: tài liệu 10. Nghiệm thu: tài liệu 09 |
 | **Đợt 2d — Cổng Claude: hộp chờ trên Google Sheets**: file `HTTD3_HopThuClaude` (sheet `HopCho`, `DanhMuc`), lịch 5 phút, nhiệm vụ do Claude tạo ở trạng thái chờ xác nhận, nút Xác nhận / Bỏ / Xác nhận tất cả phiếu; chặn chữ thành công thức khi ghi Sheets; `NhiemVu` thêm 2 cột | Đã gộp, đã đẩy (05/12); giao diện đã lên GitHub Pages | Hướng dẫn và nghiệm thu: tài liệu 11 |
-| **Bản 3.0.0 — hoàn thiện để vận hành (giai đoạn 2b, 2c, 3, 4, 5)**: báo cáo kỳ, duyệt, tổng hợp; đầu vào, cần nhắc, email; số liệu chỉ tiêu, theo dõi ngưỡng, gộp chỉ tiêu chuẩn; minh chứng, báo cáo Word, dán từ Claude, Hôm nay; chuyển dữ liệu HTTD 2.0, mật khẩu tạm hàng loạt | Mr. Nobody cho phép bỏ bước duyệt (23/12). @@TRANGTHAI@@ | Thiết kế: `2026-12-23-httd3-hoan-thien-van-hanh-design.md`. Hướng dẫn: tài liệu 12–16 |
+| **Bản 3.0.0 — hoàn thiện để vận hành (giai đoạn 2b, 2c, 3, 4, 5)**: báo cáo kỳ, duyệt, tổng hợp; đầu vào, cần nhắc, email; số liệu chỉ tiêu, theo dõi ngưỡng, gộp chỉ tiêu chuẩn; minh chứng, báo cáo Word, dán từ Claude, Hôm nay; chuyển dữ liệu HTTD 2.0, mật khẩu tạm hàng loạt | Mr. Nobody cho phép bỏ bước duyệt (23/12). Đã gộp, đã đẩy (23/12). Máy chủ Apps Script **chưa** cập nhật: chờ Mr. Nobody làm tài liệu 15 phần A | Thiết kế: `2026-12-23-httd3-hoan-thien-van-hanh-design.md`. Hướng dẫn: tài liệu 12–16 |
 | Mr. Nobody duyệt tử số/mẫu số TU-699 (174 chỉ tiêu) | Xong 29/11/2026 | File nội bộ `tu-mau-TU-699-da-duyet.xlsx` |
 | Mr. Nobody duyệt ghép: TT148 điểm 1; TU-699 điểm 0,88–1; tám điều chỉnh | Xong 29/11/2026 | Kết quả: `bang-ghep.xlsx`, 152 chỉ tiêu chuẩn, 339 dòng |
 | Gỡ email cá nhân khỏi lịch sử commit đã công khai | Đã viết lại lịch sử và đẩy (có sự đồng ý) | Còn bước phía GitHub, xem mục 3 |
 
-@@KIEMTHU@@
+**Kiểm thử bản 3.0.0 (23/12/2026):** Node 295/295; giao diện 84/84 (Playwright, 20 file); Python 32/32. Chạy cục bộ 14 bước chuyển đổi trên bản chép dữ liệu HTTD 2.0: 14/14 bước Đạt, chạy lần hai không thêm, không sửa dòng nào, kiểm tra toàn vẹn 0 lỗi. Hai lượt soát độc lập (máy chủ, giao diện) đã xong; mọi lỗi nghiêm trọng và quan trọng đã sửa, mỗi lỗi có test.
 
 ## 3. Việc đang dở và bước tiếp theo
 
@@ -118,6 +118,16 @@ Phần công khai của các điều chỉnh nằm trong `BO_CAP_TT148` (`script
 | Báo cáo tuần tính từ thứ Bảy đến thứ Sáu; người ký, ngày để trống | Đổi `ngayDauTuan` trong Cấu hình chung |
 | Chuyển đổi: giữ mã cũ, không chuyển email thử, nhiệm vụ nhiều chủ trì lấy đơn vị ghi đầu | Rà theo file nội bộ, sửa trên màn Nhiệm vụ |
 | Nhật ký chỉ đọc 3.000 dòng cuối khi không lọc mã; phiên hết hạn và kết quả toàn vẹn quá 90 ngày bị xóa mỗi đêm | Xem dữ liệu cũ ngay trong file `HTTD3_NhatKy` |
+| Đơn vị phối hợp cũng phải gửi báo cáo kỳ (`phoiHopPhaiBaoCao` = Có) | Đổi thành Không trong Cấu hình chung |
+| Dấu phẩy là dấu thập phân: "12,345" là 12,345; riêng "…,000" là số nghìn | Ô nhập luôn hiện "Hệ thống hiểu là…"; sửa `docSo` trong `SoLieuThuan` |
+| Chỉ tiêu phần trăm trên 100%, hoặc tử số lớn hơn mẫu số, phải ghi giải thích | Sửa `kiemSoLieu` trong `SoLieuThuan` |
+| Báo cáo đã gửi mà không sửa gì thì không cho gửi lại (bản bị trả lại vẫn cho) | Sửa một điều kiện trong `web/js/bao-cao-ky.js` |
+| File Excel nhập số liệu mang mã kỳ; khác kỳ đang chọn thì chặn | Tải biểu mẫu mới của đúng kỳ |
+| Còn nội dung chưa gửi thì hỏi trước khi rời màn, đổi kỳ, đóng trang | Bỏ `ui.datChuaLuu` ở màn tương ứng |
+| Người khác đăng nhập khi phiên trước hết hạn thì bỏ thao tác dở của người trước | Người trước làm lại thao tác; không gửi nhầm tên |
+| Chuyển đổi: sao lưu hỏng một file thì dừng; số nhập trước ở 3.0 khác 2.0 thì báo Lệch và giữ bản 3.0 | Dọn số liệu nhập trước ở màn Chuyển dữ liệu rồi chạy lại hai bước Phân công, Số liệu |
+| Chuyển đổi: tài khoản không ghi đúng "Hoạt động" thì Khóa; nhật ký cũ về mật khẩu, PIN không chép giá trị | Mở lại ở Quản trị; nội dung gốc vẫn ở file 2.0 |
+| Tắt email vẫn gửi cảnh báo sao lưu, toàn vẹn cho quản trị; `gioiHanThuMoiNgay` = 0 là không gửi thư nào | Đổi trong Cấu hình chung |
 | Giai đoạn 6 làm sau ngày chuyển | Bảng đã có sẵn, làm thêm bất kỳ lúc nào |
 
 ## 5. Quy tắc bắt buộc
@@ -296,7 +306,17 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 - Xóa hẳn dòng gốc trong sheet `HopCho` rồi ghi lại cùng mã vẫn báo N10; sắp xếp lại sheet có thể đổi dòng nào được coi là dòng gốc.
 - Phiếu không có `maNgoai` mà nhập hai lần (với hai mã phiếu) thì tạo trùng nhiệm vụ. Phiên chat nên luôn ghi `maNgoai`.
 
-@@SOAT3@@
+**Bản 3.0.0 (hai lượt soát 23/12/2026, lỗi nhỏ để lại):**
+- Mất phản hồi sau khi máy chủ đã ghi rồi bấm gửi lại có thể tạo trùng yêu cầu đầu vào, minh chứng. Cách tránh: tải lại trang, xem đã có chưa rồi mới gửi lại.
+- `baoCao.gui` đọc bảng nhiều lần trong lúc giữ khóa; nhiều đơn vị gửi cùng phút ngày hạn chốt có thể gặp "Hệ thống đang bận". Bấm lại là được.
+- Chi tiết nhiệm vụ: đang gõ dở ô Cập nhật tiến độ mà bấm "Đã nhận" ở một đầu vào thì mất phần đang gõ.
+- Dán lại cùng một hợp đồng Claude không có `maNgoai` thì tạo trùng nhiệm vụ (đều ở trạng thái chờ xác nhận, bỏ được).
+- Tài khoản vừa DONVI vừa LANHDAO thấy đầu vào còn nợ của đơn vị khác kèm nút; bấm thì máy chủ từ chối.
+- Đơn vị mở nhiệm vụ đã hủy: khối minh chứng báo "của đơn vị khác".
+- Chuyên viên mở được báo cáo toàn xã do người khác lập.
+- Số lần gõ sai mật khẩu tăng ngoài khóa ghi, nên gõ sai đồng thời có thể đếm thiếu.
+- Bàn phím: phím Tab chạy ra sau tấm trượt; ô báo lỗi chưa có `aria-invalid`.
+- Chưa đánh giá được: Safari, iPhone, Firefox thật; trình đọc màn hình.
 
 **Giao diện, tài liệu, vận hành:**
 - Màn Ghép theo bảng:
