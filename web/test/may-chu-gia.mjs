@@ -12,8 +12,8 @@ const { taiThuan } = require('../../gas/test/_moiTruong.js');
 const { taoDichVuGia } = require('../../gas/test/_gia.js');
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Module kết nối chạy nguyên bản trong máy chủ giả, và các module thuần chúng dùng.
-const MODULE_KET_NOI = ['NhiemVuGas', 'ThuGas', 'BaoCaoGas', 'NhacHanGas', 'SoLieuGas', 'MinhChungGas', 'SinhBaoCaoGas', 'TongQuanGas', 'HopChoGas'];
-const THUAN = ['SoDo', 'Bang', 'ThoiGian', 'MaSo', 'NhiemVuThuan', 'BaoCaoThuan', 'NhacHanThuan', 'SoLieuThuan', 'MinhChungThuan', 'SinhBaoCaoThuan', 'HopChoThuan'];
+const MODULE_KET_NOI = ['NhiemVuGas', 'ThuGas', 'BaoCaoGas', 'NhacHanGas', 'SoLieuGas', 'MinhChungGas', 'SinhBaoCaoGas', 'TongQuanGas', 'HopChoGas', 'ChuyenDoiGas'];
+const THUAN = ['SoDo', 'Bang', 'ThoiGian', 'MaSo', 'NhiemVuThuan', 'BaoCaoThuan', 'NhacHanThuan', 'SoLieuThuan', 'MinhChungThuan', 'SinhBaoCaoThuan', 'HopChoThuan', 'BoChiTieu', 'ChuyenDoiThuan'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 export function khoiDong({ cong = 0 } = {}) {
@@ -41,7 +41,7 @@ export function khoiDong({ cong = 0 } = {}) {
   const them = (bang, r, p, canCu) => {
     const b = SoDo.BANG[bang], kc = SoDo.khoaChinh(bang);
     for (const c of b.cot) if ((r[c.khoa] === undefined || r[c.khoa] === '') && c.macDinh !== undefined) r[c.khoa] = c.macDinh;
-    if (b.dinhDangMa !== 'TU_NHAP') { dem[b.tienToMa] = (dem[b.tienToMa] || 0) + 1; r[kc] = T.MaSo.sinh(bang, { soHienTai: dem[b.tienToMa] - 1, nam: 2026, namHienTai: 2026 }).ma; }
+    if (b.dinhDangMa !== 'TU_NHAP' && !r[kc]) { dem[b.tienToMa] = (dem[b.tienToMa] || 0) + 1; r[kc] = T.MaSo.sinh(bang, { soHienTai: dem[b.tienToMa] - 1, nam: 2026, namHienTai: 2026 }).ma; }
     else if (kho[bang].some((x) => x[kc] === r[kc])) loi('DU_LIEU_KHONG_HOP_LE', 'Mã ' + r[kc] + ' đã tồn tại');
     Object.assign(r, { taoLuc: gio(), taoBoi: p?.email || 'he-thong', capNhatLuc: gio(), capNhatBoi: p?.email || 'he-thong', tinhTrang: 'Hoạt động' });
     const kt = Bang.kiemTra(bang, r, { thamChieu: thamChieuCua(bang) });
@@ -90,6 +90,7 @@ export function khoiDong({ cong = 0 } = {}) {
     'nguoiDung.them': (d, p) => { const r = { ...d.banGhi, matKhau: 'Tam' + Math.floor(Math.random() * 90000 + 10000) + 'x', batBuocDoiMatKhau: true, soLanSai: 0, trangThai: 'Hoạt động' }; if (kho.DM_NguoiDung.some((u) => u.tenDangNhap === r.tenDangNhap)) loi('DU_LIEU_KHONG_HOP_LE', 'Tên đăng nhập đã có người dùng'); them('DM_NguoiDung', r, p, d.canCu); return { nguoiDung: anND(r), matKhauTam: r.matKhau }; },
     'nguoiDung.sua': (d, p) => anND(sua('DM_NguoiDung', d.ma, d.thayDoi, p, d.canCu || 'quản trị sửa')),
     'nguoiDung.datLaiMatKhau': (d, p) => { const u = timND((x) => x.maNguoiDung === d.ma); u.matKhau = 'Moi' + Math.floor(Math.random() * 90000 + 10000) + 'y'; u.batBuocDoiMatKhau = true; ghiNK(p, 'DAT_LAI_MAT_KHAU', 'DM_NguoiDung', d.ma); return { matKhauTam: u.matKhau }; },
+    'nguoiDung.datLaiHangLoat': (d, p) => ({ ds: d.ds.map((ma) => { const u = timND((x) => x.maNguoiDung === ma); return { maNguoiDung: ma, tenDangNhap: u.tenDangNhap, hoTen: u.hoTen, donVi: u.danhSachDonVi.join(', '), matKhauTam: handlers['nguoiDung.datLaiMatKhau']({ ma }, p).matKhauTam }; }) }),
     'nhatKy.doc': (d) => kho.NhatKy.filter((r) => (!d.bang || r.bang === d.bang) && (!d.ma || String(r.ma) === String(d.ma))).sort((a, b) => b.thoiGian.localeCompare(a.thoiGian)).slice(0, d.gioiHan || 200),
     'lich.chayNgay': (d) => ({ daChay: d.ten, luc: gio() }),
     // Giai đoạn 1b — bộ chỉ tiêu: cùng luồng với gas/ketnoi/ChiTieuGas.gs, dùng BoChiTieu thật.
@@ -180,7 +181,8 @@ export function khoiDong({ cong = 0 } = {}) {
     _loi: (ma, thongBao, chiTiet) => { const e = new Error(thongBao); e.ma = ma; e.thongBao = thongBao; if (chiTiet) e.chiTiet = chiTiet; return e; },
     khoa: (fn) => fn(),
     bayGioIso: gio,
-    docBang: (bang) => kho[bang].filter((r) => r.tinhTrang !== 'Xóa mềm'),
+    docBang: (bang, tc) => kho[bang].filter((r) => tc?.baoGomXoaMem || r.tinhTrang !== 'Xóa mềm'),
+    _xoaCache: () => {},
     timDong: (bang, ma) => kho[bang].find((r) => String(r[SoDo.khoaChinh(bang)]) === String(ma)) || null,
     themDong: (bang, r, p, canCu) => them(bang, { ...r }, p, canCu),
     capNhatDong: (bang, ma, td, p, canCu) => sua(bang, ma, { ...td }, p, canCu),
@@ -195,12 +197,13 @@ export function khoiDong({ cong = 0 } = {}) {
     docCauHinh: () => Object.fromEntries(kho.CauHinh.map((c) => [c.khoa, c.giaTri])),
     maThoiGian: (bang) => SoDo.BANG[bang].tienToMa + '-' + Date.now() + '-' + Math.random().toString(16).slice(2, 6),
     themNhieuThang: (bang, ds) => { for (const r of ds) { const kc = SoDo.khoaChinh(bang); kho[bang].push({ tinhTrang: 'Hoạt động', taoLuc: gio(), ...r, [kc]: r[kc] || khoGia.maThoiGian(bang) }); } return ds.length; },
+    themDongThang: (bang, r) => khoGia.themNhieuThang(bang, [r]),
     docCuoi: (bang, n) => kho[bang].slice(-n),
     ghiNhatKy: (o) => ghiNK(o.phien, o.hanhDong, o.bang, o.ma, o.truoc, o.sau, o.canCu)
   });
   const thu = [], props = {}, gia = taoDichVuGia();   // Drive, Utilities giả dùng chung với test của lớp kết nối
   props.ID_THU_MUC_MINH_CHUNG = gia.G.DriveApp.createFolder('MinhChung').getId();
-  const nvCtx = vm.createContext(Object.assign({ KhoDuLieu: khoGia, console, DriveApp: gia.G.DriveApp, Utilities: gia.G.Utilities,
+  const nvCtx = vm.createContext(Object.assign({ KhoDuLieu: khoGia, console, DriveApp: gia.G.DriveApp, Utilities: gia.G.Utilities, SpreadsheetApp: gia.G.SpreadsheetApp,
     MailApp: { sendEmail: (toi, tieuDe, noiDung) => thu.push({ toi, tieuDe, noiDung }), getRemainingDailyQuota: () => 100 },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v); } }) }
   }, Object.fromEntries(THUAN.map((t) => [t, T[t]]))));
@@ -224,5 +227,5 @@ export function khoiDong({ cong = 0 } = {}) {
     if (!f.startsWith(WEB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('404'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
   });
-  return new Promise((resolve) => server.listen(cong, '127.0.0.1', () => resolve({ url: 'http://127.0.0.1:' + server.address().port, kho, thu, goiThang: (action, d) => handlers[action](d, { maNguoiDung: 'ND-0001', email: 'nap-san@test', vaiTro: ['QUANTRI'] }), dung: () => new Promise((r) => server.close(r)) })));
+  return new Promise((resolve) => server.listen(cong, '127.0.0.1', () => resolve({ url: 'http://127.0.0.1:' + server.address().port, kho, thu, gia, T, goiThang: (action, d) => handlers[action](d, { maNguoiDung: 'ND-0001', email: 'nap-san@test', vaiTro: ['QUANTRI'] }), dung: () => new Promise((r) => server.close(r)) })));
 }

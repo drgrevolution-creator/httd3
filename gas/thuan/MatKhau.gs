@@ -15,8 +15,15 @@ var MatKhau = (function () {
   }
 
   // So sánh mật khẩu nhập với băm đã lưu.
-  function khop(matKhau, muoiHex, bamLuu, sha256Hex) {
-    return bam(matKhau, muoiHex, sha256Hex) === bamLuu;
+  // phienBan = 1: băm chuyển từ HTTD 2.0 (không có mã nguồn để biết chắc công thức) → thử các công thức SHA-256 có muối thường gặp.
+  function khop(matKhau, muoiHex, bamLuu, sha256Hex, phienBan) {
+    if (!bamLuu) return false;
+    return Number(phienBan) === 1 ? _khopCu(String(matKhau), String(muoiHex || ''), String(bamLuu).toLowerCase(), sha256Hex) : bam(matKhau, muoiHex, sha256Hex) === bamLuu;
+  }
+  function _khopCu(mk, muoi, bamLuu, sha256Hex) {
+    if (['', ':', '::', '|', '$'].some(function (n) { return sha256Hex(muoi + n + mk) === bamLuu || sha256Hex(mk + n + muoi) === bamLuu; })) return true;
+    var h = mk; for (var i = 0; i < 1000; i++) h = sha256Hex(h + muoi);
+    return h === bamLuu;
   }
 
   // Sau lần sai thứ soLanSaiMoi: trả {khoaDen} (ISO +07:00) nếu đủ ngưỡng, ngược lại null.

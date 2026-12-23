@@ -100,7 +100,7 @@ var XacThuc = (function () {
     if (!nd) { KhoDuLieu.ghiNhatKy({ hanhDong: 'DANG_NHAP_SAI', bang: 'DM_NguoiDung', ma: ten, canCu: 'không có tài khoản' }); throw _loi('KHONG_CO_QUYEN', SAI_DANG_NHAP); }
     if (nd.khoaDen && ThoiGian.truoc(gio, nd.khoaDen)) throw _loi('KHONG_CO_QUYEN', 'Tài khoản bị khóa đến ' + nd.khoaDen.slice(11, 16) + ' do nhập sai nhiều lần');
     // Tài khoản chưa có mật khẩu cũng báo chung một câu, để không lộ tài khoản nào tồn tại.
-    if (!nd.matKhauBam || !MatKhau.khop(d.matKhau, nd.muoi, nd.matKhauBam, sha256Hex)) {
+    if (!nd.matKhauBam || !MatKhau.khop(d.matKhau, nd.muoi, nd.matKhauBam, sha256Hex, nd.phienBanBam)) {
       var sai = (Number(nd.soLanSai) || 0) + 1, k = MatKhau.tinhKhoa(sai, gio);
       KhoDuLieu.capNhatDong('DM_NguoiDung', nd.maNguoiDung, { soLanSai: sai, khoaDen: k.khoaDen || '' }, null, 'sai mật khẩu lần ' + sai, { hanhDong: 'DANG_NHAP_SAI' });
       throw _loi('KHONG_CO_QUYEN', k.khoaDen ? 'Sai ' + sai + ' lần, tài khoản bị khóa 15 phút' : SAI_DANG_NHAP);
@@ -120,7 +120,7 @@ var XacThuc = (function () {
   function doiMatKhau(d, phien) {
     var nd = KhoDuLieu.timDong('DM_NguoiDung', phien.maNguoiDung);
     if (!nd) throw _loi('KHONG_TIM_THAY', 'Không tìm thấy tài khoản');
-    if (nd.matKhauBam && !MatKhau.khop(d.matKhauCu || '', nd.muoi, nd.matKhauBam, sha256Hex)) throw _loi('KHONG_CO_QUYEN', 'Mật khẩu cũ không đúng');
+    if (nd.matKhauBam && !MatKhau.khop(d.matKhauCu || '', nd.muoi, nd.matKhauBam, sha256Hex, nd.phienBanBam)) throw _loi('KHONG_CO_QUYEN', 'Mật khẩu cũ không đúng');
     var yc = MatKhau.datYeuCau(d.matKhauMoi);
     if (!yc.hopLe) throw _loi('DU_LIEU_KHONG_HOP_LE', yc.loi.join('; '));
     var muoi = ngauNhienHex32();

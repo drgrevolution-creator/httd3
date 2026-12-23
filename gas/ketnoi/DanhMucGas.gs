@@ -66,6 +66,16 @@ var DanhMucGas = (function () {
     return Bang.anCotNhayCam('DM_NguoiDung', kq);
   }
   function nguoiDungDatLaiMatKhau(d, phien) { return { matKhauTam: XacThuc.datMatKhauTam(d.ma, phien, d.lyDo) }; }
+  // nguoiDung.datLaiHangLoat({ds:[maNguoiDung]}): đặt mật khẩu tạm cho nhiều người, mỗi lần tối đa 10 (mỗi mật khẩu băm 5.000 vòng;
+  // giao diện tự chia đợt). Mật khẩu tạm chỉ trả về một lần, không lưu, không ghi nhật ký.
+  function nguoiDungDatLaiHangLoat(d, phien) {
+    var ds = (d && d.ds) || [];
+    if (!Array.isArray(ds) || !ds.length) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Chưa chọn người dùng nào');
+    if (ds.length > 10) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Mỗi lần đặt lại tối đa 10 người dùng');
+    if (ds.indexOf(phien.maNguoiDung) >= 0) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Không đặt lại mật khẩu của chính mình ở đây');
+    var nd = ds.map(function (ma) { var u = KhoDuLieu.timDong('DM_NguoiDung', ma); if (!u) throw _loi('KHONG_TIM_THAY', 'Không tìm thấy người dùng ' + ma); return u; });
+    return { ds: nd.map(function (u) { return { maNguoiDung: u.maNguoiDung, tenDangNhap: u.tenDangNhap, hoTen: u.hoTen, donVi: (u.danhSachDonVi || []).join(', '), matKhauTam: XacThuc.datMatKhauTam(u.maNguoiDung, phien, 'đặt lại mật khẩu hàng loạt') }; }) };
+  }
 
   // Nhật ký mới nhất trước, lọc theo bảng và mã nếu có.
   function nhatKyDoc(d) {
@@ -80,7 +90,7 @@ var DanhMucGas = (function () {
 
   var HANDLERS = {
     'danhMuc.doc': danhMucDoc, 'danhMuc.them': danhMucThem, 'danhMuc.sua': danhMucSua, 'danhMuc.ngung': danhMucNgung,
-    'nguoiDung.doc': nguoiDungDoc, 'nguoiDung.them': nguoiDungThem, 'nguoiDung.sua': nguoiDungSua, 'nguoiDung.datLaiMatKhau': nguoiDungDatLaiMatKhau,
+    'nguoiDung.doc': nguoiDungDoc, 'nguoiDung.them': nguoiDungThem, 'nguoiDung.sua': nguoiDungSua, 'nguoiDung.datLaiMatKhau': nguoiDungDatLaiMatKhau, 'nguoiDung.datLaiHangLoat': nguoiDungDatLaiHangLoat,
     'nhatKy.doc': nhatKyDoc
   };
   return { HANDLERS: HANDLERS };

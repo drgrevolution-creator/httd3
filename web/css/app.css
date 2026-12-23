@@ -292,3 +292,10 @@ a.nut-lien-ket { display: inline-flex; align-items: center; }
 .o-soan { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: var(--font-size-sm); }
 /* Điện thoại: thông báo nằm dưới dòng tiêu đề để không che nút Đóng của tấm trượt. */
 @media (max-width: 768px) { .thong-bao { top: 68px; } }
+
+/* Chuyển dữ liệu, đặt mật khẩu tạm hàng loạt (giai đoạn 5) */
+.nut-trong-bang { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.tin-tien-do { margin: 12px 0; }
+.ds-chon { list-style: none; margin: 0 0 12px; padding: 0; }
+.ds-chon label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.ds-chon input { width: 20px; height: 20px; flex: none; }

@@ -18,6 +18,7 @@ var PhanQuyen = (function () {
     'nguoiDung.them': ['QUANTRI'],
     'nguoiDung.sua': ['QUANTRI'],
     'nguoiDung.datLaiMatKhau': ['QUANTRI'],
+    'nguoiDung.datLaiHangLoat': ['QUANTRI'],
     'nhatKy.doc': ['QUANTRI', 'KIEMDUYET'],
     'lich.chayNgay': ['QUANTRI'],
     // Giai đoạn 1b: bộ chỉ tiêu
@@ -67,7 +68,13 @@ var PhanQuyen = (function () {
     'sinhBaoCao.luu': ['@'],
     'sinhBaoCao.xoa': ['@'],
     'tongQuan.doc': ['@'],
-    'claude.nhap': ['QUANTRI', 'CHUYENVIEN']
+    'claude.nhap': ['QUANTRI', 'CHUYENVIEN'],
+    // Chuyển dữ liệu một lần từ HTTD 2.0 (giai đoạn 5).
+    'chuyenDoi.doc': ['QUANTRI'],
+    'chuyenDoi.datNguon': ['QUANTRI'],
+    'chuyenDoi.thuTatCa': ['QUANTRI'],
+    'chuyenDoi.chay': ['QUANTRI'],
+    'chuyenDoi.donThu': ['QUANTRI']
   };
 
   // Action có trong bảng không.

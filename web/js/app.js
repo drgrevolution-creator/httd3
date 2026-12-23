@@ -19,6 +19,7 @@ HTTD3.app = (function () {
     '#/quan-tri': { ten: 'Quản trị', tenKhac: 'Tài khoản', bieuTuong: '⚙️', vaiTro: ['*'], ve: function (goc) { return HTTD3.quanTri.ve(goc, trangThai); } },
     // Không hiện trên thanh điều hướng: mở từ màn Bộ chỉ tiêu (nút "Nhập từ file", "Ghép theo bảng") hoặc gõ đường dẫn.
     '#/nhiem-vu/nhap': { ten: 'Nhập nhiệm vụ', bieuTuong: '📥', vaiTro: ['QUANTRI', 'CHUYENVIEN'], anMenu: true, ve: function (goc) { return HTTD3.nhapNhiemVu.ve(goc, trangThai); } },
+    '#/quan-tri/chuyen-doi': { ten: 'Chuyển dữ liệu', bieuTuong: '🚚', vaiTro: ['QUANTRI'], anMenu: true, ve: function (goc) { return HTTD3.chuyenDoi.ve(goc, trangThai); } },
     '#/chi-tieu/nhap': { ten: 'Nhập bộ chỉ tiêu', bieuTuong: '📥', vaiTro: ['QUANTRI'], anMenu: true, ve: function (goc) { return HTTD3.nhapChiTieu.ve(goc, trangThai); } },
     '#/chi-tieu/ghep-bang': { ten: 'Ghép theo bảng', bieuTuong: '🔗', vaiTro: ['QUANTRI'], anMenu: true, ve: function (goc) { return HTTD3.ghepBang.ve(goc, trangThai); } }
   };

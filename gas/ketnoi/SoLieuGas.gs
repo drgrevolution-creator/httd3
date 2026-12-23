@@ -198,5 +198,5 @@ var SoLieuGas = (function () {
   }
 
   var HANDLERS = { 'soLieu.doc': doc, 'soLieu.gui': gui, 'soLieu.yeuCauGuiLai': yeuCauGuiLai, 'soLieu.lichSu': lichSu, 'soLieu.luuPhanCong': luuPhanCong, 'soLieu.ngungPhanCong': ngungPhanCong, 'soLieu.theoDoi': theoDoi, 'chiTieu.gop': gop };
-  return { HANDLERS: HANDLERS };
+  return { HANDLERS: HANDLERS, ghiTongHop: _ghiTongHop };
 })();

@@ -32,6 +32,8 @@ HTTD3.quanTri = (function () {
     if (nd.batBuocDoiMatKhau) goc.appendChild(el('div', { class: 'the', 'data-test': 'nhac-doi-mat-khau' }, [el('strong', { text: 'Bạn đang dùng mật khẩu tạm. ' }), 'Hãy đổi mật khẩu ngay bên dưới.']));
     if (laQT && HTTD3.quanTri.veNguoiDung) goc.appendChild(HTTD3.quanTri.veNguoiDung(trangThai));
     if (laQT && HTTD3.quanTri.veSucKhoe) goc.appendChild(HTTD3.quanTri.veSucKhoe(trangThai));
+    if (laQT) goc.appendChild(el('section', { class: 'the' }, [el('h2', { text: 'Chuyển dữ liệu từ HTTD 2.0' }), el('p', { class: 'phu', text: 'Làm một lần trước khi vận hành: nhiệm vụ, chỉ tiêu, số liệu, tài khoản, nhật ký cũ.' }),
+      el('div', { class: 'hang-nut' }, [el('a', { href: '#/quan-tri/chuyen-doi', class: 'nut nut-phu', 'data-test': 'mo-chuyen-doi', text: 'Mở màn chuyển dữ liệu' })])]));
     goc.appendChild(theDoiMatKhau(nd));
     goc.appendChild(el('section', { class: 'the' }, [el('h2', { text: 'Phiên làm việc' }), el('p', { class: 'phu', text: 'Phiên hết hạn sau 12 giờ kể từ lúc đăng nhập.' }), el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-dang-xuat', text: 'Đăng xuất', onclick: function () { HTTD3.app.dangXuat(); } })]));
   }
@@ -55,16 +57,42 @@ HTTD3.quanTri = (function () {
     ui.moTamTruot('Mật khẩu tạm', khung, { test: 'tam-truot-mat-khau-tam', khongDongKhiBamNen: true });
   }
 
+  // Đặt mật khẩu tạm cho nhiều người một lần (khi mới mở hệ thống). Mặc định chọn người chưa đăng nhập lần nào; chạy từng đợt 5 người
+  // vì máy chủ băm mỗi mật khẩu 5.000 vòng. Danh sách chỉ hiện một lần, không lưu ở đâu.
+  function moHangLoat(trangThai, ds, xong) {
+    var toi = (trangThai.nguoiDung || {}).maNguoiDung, chon = ds.filter(function (u) { return u.maNguoiDung !== toi && u.trangThai !== 'Khóa'; });
+    if (!chon.length) return ui.thongBao('Chưa có người dùng nào khác để đặt mật khẩu', 'thuong');
+    var o = chon.map(function (u) { return el('input', { type: 'checkbox', 'data-ma': u.maNguoiDung, checked: !u.lanDangNhapCuoi || null, onchange: dem }); });
+    var nut = el('button', { type: 'button', class: 'nut nut-chinh', 'data-test': 'nut-chay-hang-loat', onclick: chay }), tin = el('p', { 'aria-live': 'polite' }), khung = el('div', {}, [
+      el('p', { text: 'Người được chọn sẽ phải dùng mật khẩu tạm mới và đổi ngay lần đăng nhập đầu; mật khẩu cũ và mọi phiên đang mở của họ hết hiệu lực.' }),
+      el('ul', { class: 'ds-chon' }, chon.map(function (u, i) { return el('li', {}, [el('label', {}, [o[i], ' ' + u.tenDangNhap + ' · ' + u.hoTen + (u.lanDangNhapCuoi ? ' (đã đăng nhập)' : '')])]); })), tin, el('div', { class: 'hang-nut' }, [nut])]);
+    function daChon() { return o.filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-ma'); }); }
+    function dem() { var n = daChon().length; nut.textContent = 'Đặt mật khẩu tạm cho ' + n + ' người'; nut.disabled = !n; }
+    function chay() {
+      var ma = daChon(), kq = [], luot = Promise.resolve(), loi = null; o.forEach(function (x) { x.disabled = true; });
+      for (var i = 0; i < ma.length; i += 5) (function (dot) { luot = luot.then(function () { tin.textContent = 'Đang đặt ' + kq.length + '/' + ma.length + '…'; return api.goiApi('nguoiDung.datLaiHangLoat', { ds: dot }).then(function (r) { kq = kq.concat(r.ds); }); }); })(ma.slice(i, i + 5));
+      // Đứt giữa chừng vẫn phải đưa ra các mật khẩu đã đặt xong, nếu không thì mất hẳn.
+      ui.ban(nut, luot.catch(function (e) { loi = e; }).then(function () { if (!kq.length) { tin.textContent = ''; o.forEach(function (x) { x.disabled = false; }); return ui.thongBao(loi.message, 'loi'); } hienDanhSach(kq, ma.length, loi); xong(); }));
+    }
+    function hienDanhSach(kq, tong, loi) {
+      var chu = kq.map(function (x) { return [x.tenDangNhap, x.hoTen, x.donVi, x.matKhauTam].join('\t'); }).join('\n'), oChu = el('textarea', { readonly: true, rows: Math.min(14, kq.length + 1), 'data-test': 'ds-mat-khau-tam', 'aria-label': 'Danh sách mật khẩu tạm' }); oChu.value = chu;
+      ui.moTamTruot('Mật khẩu tạm của ' + kq.length + ' người', el('div', {}, [loi ? el('p', { class: 'loi', role: 'alert', text: 'Mới đặt được ' + kq.length + '/' + tong + ': ' + loi.message + '. Ghi lại danh sách này rồi làm tiếp với người còn lại.' }) : null,
+        el('p', { text: 'Danh sách chỉ hiện một lần. Sao chép rồi dán vào Excel (4 cột: tên đăng nhập, họ tên, đơn vị, mật khẩu tạm), gửi riêng cho từng người và xóa file sau khi gửi xong.' }), oChu,
+        el('div', { class: 'hang-nut' }, [el('button', { type: 'button', class: 'nut nut-chinh', text: 'Sao chép danh sách', onclick: function () { ui.saoChep(chu, 'Đã sao chép ' + kq.length + ' mật khẩu tạm'); } }), el('button', { type: 'button', class: 'nut nut-phu', text: 'Đã ghi lại, đóng', onclick: function () { ui.dongTamTruot(); } })])]), { test: 'tam-ds-mat-khau', khongDongKhiBamNen: true });
+    }
+    ui.moTamTruot('Đặt mật khẩu tạm hàng loạt', khung, { test: 'tam-hang-loat' }); dem();
+  }
+
   // Thẻ Người dùng với bảng, thêm, sửa, đặt lại mật khẩu, khóa/mở.
   HTTD3.quanTri.veNguoiDung = function (trangThai) {
     var sd = HTTD3.danhMuc.soDoBang(trangThai, 'DM_NguoiDung');
     var vung = el('div', { 'data-test': 'vung-nguoi-dung' }, [el('p', { class: 'dang-tai', text: 'Đang tải…' })]);
     var nutThem = el('button', { type: 'button', class: 'nut nut-chinh', 'data-test': 'nut-them-nguoi-dung', text: '+ Thêm người dùng', onclick: function () { moBieuMauNguoiDung(null); } });
-    var the = el('section', { class: 'the' }, [el('div', { class: 'dau-muc' }, [el('h2', { text: 'Người dùng' }), nutThem]), vung]);
-    var thamChieu = {};
+    var the = el('section', { class: 'the' }, [el('div', { class: 'dau-muc' }, [el('h2', { text: 'Người dùng' }), el('span', { class: 'hang-nut' }, [el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-dat-lai-hang-loat', text: 'Đặt mật khẩu tạm hàng loạt', onclick: function () { moHangLoat(trangThai, ds, tai); } }), nutThem])]), vung]);
+    var thamChieu = {}, ds = [];
     function tai() {
       return Promise.all([api.goiApi('nguoiDung.doc'), HTTD3.danhMuc.napThamChieu(trangThai, sd)]).then(function (kq) {
-        thamChieu = kq[1];
+        thamChieu = kq[1]; ds = kq[0];
         var cot = COT_BANG.map(function (k) { return sd.cot.find(function (c) { return c.khoa === k; }); }).filter(Boolean);
         vung.innerHTML = '';
         var b = ui.veBang({ cot: cot, dong: kq[0], khoaChinh: 'maNguoiDung', thamChieu: thamChieu, khiBamDong: function (r) { moBieuMauNguoiDung(r); } });

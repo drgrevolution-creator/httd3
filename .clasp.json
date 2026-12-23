@@ -5,6 +5,7 @@
     "thuan/Bang.gs",
     "thuan/BaoCaoThuan.gs",
     "thuan/BoChiTieu.gs",
+    "thuan/ChuyenDoiThuan.gs",
     "thuan/DieuPhoi.gs",
     "thuan/DuLieuGieo.gs",
     "thuan/HopChoThuan.gs",
@@ -36,6 +37,7 @@
     "ketnoi/MinhChungGas.gs",
     "ketnoi/SinhBaoCaoGas.gs",
     "ketnoi/TongQuanGas.gs",
+    "ketnoi/ChuyenDoiGas.gs",
     "ketnoi/ThietLap.gs",
     "Main.gs"
   ]

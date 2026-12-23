@@ -137,5 +137,5 @@ var BaoCaoGas = (function () {
   }
 
   var HANDLERS = { 'baoCao.doc': doc, 'baoCao.gui': gui, 'baoCao.duyet': duyet, 'baoCao.lichSu': lichSu };
-  return { HANDLERS: HANDLERS, layKy: layKy, dsKyCua: dsKyCua, chiDonVi: chiDonVi };
+  return { HANDLERS: HANDLERS, tinhTongHop: _tinhTongHop, layKy: layKy, dsKyCua: dsKyCua, chiDonVi: chiDonVi };
 })();

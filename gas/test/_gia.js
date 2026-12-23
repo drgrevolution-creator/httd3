@@ -15,6 +15,7 @@ function taoDichVuGia(tuyChon) {
     // Như Sheets thật (rowCount 5002 sau lần thiết lập): vùng bắt đầu trong lưới mà tràn xuống dưới thì lưới tự nới.
     _noi() { this.sh.maxRows = Math.max(this.sh.maxRows, this.r + this.nr - 1); }
     getValues() { trangThai.docLog.push({ ten: this.sh.name, r: this.r, c: this.c, nr: this.nr, nc: this.nc }); const out = []; for (let i = 0; i < this.nr; i++) { const row = this.sh.rows[this.r - 1 + i] || []; out.push(Array.from({ length: this.nc }, (_, j) => (row[this.c - 1 + j] === undefined ? '' : row[this.c - 1 + j]))); } return out; }
+    getDisplayValues() { return this.getValues().map((r) => r.map((v) => (v === '' || v === undefined ? '' : String(v)))); }
     setValues(vals) {
       // Như Sheets: một ô tối đa 50.000 ký tự.
       for (const hang of vals) for (const v of hang) if (typeof v === 'string' && v.length > 50000) throw new Error('Your input contains more than the maximum of 50000 characters in a single cell.');
@@ -42,7 +43,7 @@ function taoDichVuGia(tuyChon) {
   }
   class Spreadsheet {
     constructor(name) { this.id = id('ss'); this.name = name; this.sheets = [new Sheet(this, 'Sheet1')]; trangThai.files[this.id] = { id: this.id, name, kind: 'ss', ss: this }; }
-    getId() { return this.id; } getName() { return this.name; }
+    getId() { return this.id; } getName() { return this.name; } getSpreadsheetTimeZone() { return 'Asia/Ho_Chi_Minh'; }
     getSheetByName(n) { return this.sheets.find((s) => s.name === n) || null; }
     insertSheet(n) { const s = new Sheet(this, n); this.sheets.push(s); return s; }
     getSheets() { return this.sheets.slice(); }
@@ -68,6 +69,8 @@ function taoDichVuGia(tuyChon) {
     CacheService: { getScriptCache: () => ({ get: (k) => (k in trangThai.cache ? trangThai.cache[k] : null), put: (k, v) => { trangThai.cache[k] = v; }, remove: (k) => { delete trangThai.cache[k]; } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => { if (trangThai.lockHeld) return false; trangThai.lockHeld = true; trangThai.lockCount++; return true; }, releaseLock: () => { if (trangThai.chuaFlush) trangThai.nhaKhoaChuaFlush++; trangThai.lockHeld = false; } }) },
     Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)), getUuid: () => crypto.randomUUID(),
+      // Chỉ hỗ trợ mẫu yyyy-MM-dd'T'HH:mm:ss; ngày trong test tạo theo giờ máy nên múi giờ bỏ qua.
+      formatDate: (d, tz, mau) => { if (mau !== "yyyy-MM-dd'T'HH:mm:ss") throw new Error('Mẫu ngày chưa giả lập: ' + mau); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; },
       newBlob: (bytes, mime, name) => new Blob(bytes, mime, name), base64Encode: (b) => Buffer.from(b).toString('base64'),
       base64Decode: (s) => { if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s) || s.length % 4) throw new Error('Could not decode string.'); return Array.from(Buffer.from(s, 'base64'), (x) => (x > 127 ? x - 256 : x)); } },
     UrlFetchApp: { fetch: (url, o) => { const r = trangThai.fetch(url, o); return { getResponseCode: () => r.code, getContentText: () => r.text }; } },
