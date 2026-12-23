@@ -11,7 +11,7 @@ var ThuGas = (function () {
 
   // Còn gửi được bao nhiêu thư hôm nay.
   function conLai() {
-    var gh = Number(KhoDuLieu.docCauHinh().gioiHanThuMoiNgay) || 90, n = gh - _daGui();
+    var v = String(KhoDuLieu.docCauHinh().gioiHanThuMoiNgay || '').trim(), gh = v === '' || isNaN(Number(v)) ? 90 : Number(v), n = gh - _daGui();
     try { n = Math.min(n, MailApp.getRemainingDailyQuota()); } catch (e) { /* không đọc được hạn mức thì dùng giới hạn cấu hình */ }
     return Math.max(0, n);
   }

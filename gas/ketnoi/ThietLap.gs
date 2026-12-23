@@ -56,10 +56,17 @@ var ThietLap = (function () {
     return { moi: moi };
   }
 
+  // Mở thứ đã có ID. Không mở được thì DỪNG: Google có thể chỉ lỗi tạm thời, tạo file mới sẽ làm hệ thống trỏ sang file trống.
+  function moDaCo(mo, ten, khoa) {
+    try { return mo(); } catch (e) {
+      throw _loi('CHUA_THIET_LAP', 'Không mở được ' + ten + ' đang dùng (' + (e.message || e) + '). Chưa thay đổi gì. Đợi vài phút rồi chạy lại; nếu đã xóa hẳn trên Drive thì xóa thuộc tính ' + khoa + ' ở Project Settings → Script Properties rồi chạy lại');
+    }
+  }
+
   // Tạo hoặc lấy file Sheets theo tên; lưu ID vào Script Properties.
   function _taoFile(tenFile, thuMucGoc) {
     var id = _props().getProperty('ID_' + tenFile), ss;
-    if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+    if (id) ss = moDaCo(function () { return SpreadsheetApp.openById(id); }, 'file ' + tenFile, 'ID_' + tenFile);
     if (!ss) {
       ss = SpreadsheetApp.create(tenFile);
       DriveApp.getFileById(ss.getId()).moveTo(thuMucGoc);
@@ -102,6 +109,9 @@ var ThietLap = (function () {
     return them.length;
   }
 
+  // Thêm các kỳ báo cáo còn thiếu của một năm.
+  function boSungKy(nam) { return _boSung('DM_KyBaoCao', DuLieuGieo.kyCuaNam(nam)); }
+
   // Thiết lập lần đầu. tuyChon = {emailQuanTri, hoTenQuanTri}.
   function thietLapLanDau(tuyChon) {
     var emailQT = String((tuyChon && tuyChon.emailQuanTri) || _props().getProperty('EMAIL_QUAN_TRI') || '').trim().toLowerCase();
@@ -111,7 +121,7 @@ var ThietLap = (function () {
 
     // 1. Thư mục Drive
     var goc; var idGoc = _props().getProperty('ID_THU_MUC_GOC');
-    if (idGoc) { try { goc = DriveApp.getFolderById(idGoc); } catch (e) { goc = null; } }
+    if (idGoc) goc = moDaCo(function () { return DriveApp.getFolderById(idGoc); }, 'thư mục HTTD3', 'ID_THU_MUC_GOC');
     if (!goc) { var it = DriveApp.getRootFolder().getFoldersByName('HTTD3'); goc = it.hasNext() ? it.next() : DriveApp.createFolder('HTTD3'); _props().setProperty('ID_THU_MUC_GOC', goc.getId()); }
     var mc = _thuMucCon(goc, 'MinhChung'), sl = _thuMucCon(goc, 'SaoLuu'), xd = _thuMucCon(goc, 'XuatDuLieu'), ht = _thuMucCon(goc, 'HopThuClaude');
     _props().setProperties({ ID_THU_MUC_MINH_CHUNG: mc.getId(), ID_THU_MUC_SAO_LUU: sl.getId(), ID_THU_MUC_XUAT: xd.getId(), ID_THU_MUC_HOP_THU: ht.getId(),
@@ -126,7 +136,7 @@ var ThietLap = (function () {
     var nCT = _gieo('DM_CauTruc', DuLieuGieo.cauTruc()); if (nCT) baoCao.push('Gieo DM_CauTruc: ' + nCT + ' dòng');
     // 3a. Bản cập nhật có thêm cấu hình, năm mới cần thêm kỳ báo cáo: bổ sung dòng còn thiếu, không đè dòng đã có
     var nam = Number(KhoDuLieu.bayGioIso().slice(0, 4));
-    [['CauHinh', DuLieuGieo.BANG.CauHinh], ['DM_KyBaoCao', DuLieuGieo.kyCuaNam(nam).concat(DuLieuGieo.kyCuaNam(nam + 1))]].forEach(function (x) { var n = _boSung(x[0], x[1]); if (n) baoCao.push('Bổ sung ' + x[0] + ': ' + n + ' dòng'); });
+    [['CauHinh', _boSung('CauHinh', DuLieuGieo.BANG.CauHinh)], ['DM_KyBaoCao', boSungKy(nam) + boSungKy(nam + 1)]].forEach(function (x) { if (x[1]) baoCao.push('Bổ sung ' + x[0] + ': ' + x[1] + ' dòng'); });
     // 3b. File hộp chờ Claude (đợt 2d): ngoài ba file dữ liệu, không sao lưu đêm. ID gửi Claude trong phiên chat, KHÔNG ghi vào kho mã.
     var hc = HopChoGas.thietLap(goc);
     baoCao.push('File ' + HopChoGas.TEN_FILE + ': ' + hc.id);
@@ -172,7 +182,7 @@ var ThietLap = (function () {
     return { thieu: thieu };
   }
 
-  return { thietLapLanDau: thietLapLanDau, kiemTraThietLap: kiemTraThietLap };
+  return { thietLapLanDau: thietLapLanDau, moDaCo: moDaCo, boSungKy: boSungKy, kiemTraThietLap: kiemTraThietLap };
 })();
 
 // Hàm toàn cục để chọn và Run trong trình soạn Apps Script.

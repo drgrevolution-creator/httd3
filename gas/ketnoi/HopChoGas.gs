@@ -41,7 +41,7 @@ var HopChoGas = (function () {
   // Chép DanhMuc lỗi (ví dụ sheet danh mục bị sửa tiêu đề tay) thì không làm hỏng thiết lập: trả cảnh báo, bật cờ để lịch thử lại.
   function thietLap(thuMucGoc) {
     var id = _props().getProperty(KHOA_ID), ss = null, moi = false;
-    if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+    if (id) ss = ThietLap.moDaCo(function () { return SpreadsheetApp.openById(id); }, 'file ' + TEN_FILE, KHOA_ID);
     if (!ss) {
       ss = SpreadsheetApp.create(TEN_FILE); moi = true;
       DriveApp.getFileById(ss.getId()).moveTo(thuMucGoc);

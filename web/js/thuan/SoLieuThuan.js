@@ -10,13 +10,15 @@ var SoLieuThuan = (function () {
   function _tim(ds, khoa, ma) { for (var i = 0; i < (ds || []).length; i++) if (ds[i][khoa] === ma) return ds[i]; return null; }
   function _tron(x) { return Math.round((x + (x < 0 ? -1 : 1) * 1e-9) * 1e4) / 1e4; }
 
-  // Đọc số người dùng nhập: "1.200" và "10,000" là nghìn; "0,8" là không phẩy tám. Trống → ''; không đọc được → null.
+  // Đọc số người dùng nhập theo kiểu Việt Nam: chấm ngăn nghìn ("1.200"), phẩy là thập phân ("0,8", "12,345"). Trống → ''; không đọc được → null.
+  // Phần nguyên bằng 0 thì chấm cũng là thập phân ("0.125"); "10,000" và "1,234,567" là nghìn kiểu Anh vì không ai ghi thập phân như vậy.
   function docSo(v) {
     if (typeof v === 'number') return isFinite(v) ? v : null;
     if (_rong(v)) return '';
     var t = String(v).replace(/\s/g, '');
-    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
-    else if (/^-?\d{1,3}(,\d{3})+$/.test(t)) t = t.replace(/,/g, '');
+    if (/^-?0[.,]\d+$/.test(t)) t = t.replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(,\d{3}){2,}$|^-?\d{1,3},000$/.test(t)) t = t.replace(/,/g, '');
     else t = t.replace(',', '.');
     return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
   }
@@ -45,6 +47,14 @@ var SoLieuThuan = (function () {
     return dv === '%' || /^(phần trăm|PT|PHAN_TRAM)$/i.test(dv) ? 100 : 1;
   }
 
+  function laPhanTram(ct, pc) { var dv = String(donViTinh(ct, pc)).trim(); return /^%/.test(dv) || /^(phần trăm|PT|PHAN_TRAM)$/i.test(dv); }
+  // Phân công nhập thẳng một con số mà giao nhiều đầu mối: "Đầu mối nhập trực tiếp" chỉ cho một đầu mối, phần trăm không cộng dồn được. Đúng → ''.
+  function kiemCachTongHop(pc, ct, dsDonVi) {
+    var so = dauMoi(pc, dsDonVi).length; if (so < 2 || kieuNhap(pc) !== 'GIA_TRI') return '';
+    if (pc.cachTongHop === TRUC_TIEP) return '"' + TRUC_TIEP + '" chỉ dùng khi một đầu mối nhập (nhóm XA). Đang giao ' + so + ' đầu mối: chọn "' + TU_MAU + '" hoặc "' + CONG_DON + '"';
+    return laPhanTram(ct, pc) ? 'Không cộng dồn được phần trăm của ' + so + ' đầu mối: chọn "' + TU_MAU + '"' : '';
+  }
+
   // Kiểm một số liệu nhập → {loi:[{khoa, thongBao}], banGhi:{tuSo, mauSo, giaTri}}.
   function kiemSoLieu(d, pc, ct, dsLoai) {
     var loi = [], b = { tuSo: '', mauSo: '', giaTri: '' };
@@ -63,7 +73,10 @@ var SoLieuThuan = (function () {
         else if (hs === 100 && b.tuSo > b.mauSo && _rong(d.ghiChu)) loi.push({ khoa: 'ghiChu', thongBao: 'Tử số lớn hơn mẫu số: kiểm tra lại, nếu đúng thì giải thích ở Ghi chú' });
         if (b.mauSo > 0) b.giaTri = _tron(b.tuSo / b.mauSo * hs);
       }
-    } else so('giaTri', 'giá trị');
+    } else {
+      so('giaTri', 'giá trị');
+      if (!loi.length && laPhanTram(ct, pc) && b.giaTri > 100 && _rong(d.ghiChu)) loi.push({ khoa: 'ghiChu', thongBao: 'Giá trị ' + String(b.giaTri).replace('.', ',') + '% lớn hơn 100: số lẻ ghi bằng dấu phẩy (ví dụ 85,125); nếu đúng thì giải thích ở Ghi chú' });
+    }
     return { loi: loi, banGhi: b };
   }
 
@@ -136,6 +149,6 @@ var SoLieuThuan = (function () {
     return kq;
   }
 
-  return { TU_MAU: TU_MAU, CONG_DON: CONG_DON, TRUC_TIEP: TRUC_TIEP, DAU_MOI_XA: DAU_MOI_XA, docSo: docSo, nhom: nhom, dauMoi: dauMoi, thuocKy: thuocKy, kieuNhap: kieuNhap, donViTinh: donViTinh, heSo: heSo,
+  return { TU_MAU: TU_MAU, CONG_DON: CONG_DON, TRUC_TIEP: TRUC_TIEP, DAU_MOI_XA: DAU_MOI_XA, docSo: docSo, nhom: nhom, dauMoi: dauMoi, thuocKy: thuocKy, kieuNhap: kieuNhap, kiemCachTongHop: kiemCachTongHop, donViTinh: donViTinh, heSo: heSo,
     kiemSoLieu: kiemSoLieu, tongHop: tongHop, nguong: nguong, danhGia: danhGia, canhBao: canhBao };
 })();

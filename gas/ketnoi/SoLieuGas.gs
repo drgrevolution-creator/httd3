@@ -135,6 +135,7 @@ var SoLieuGas = (function () {
       if (!c || c.tinhTrang === 'Xóa mềm') loi.push({ khoa: 'maChiTieu', thongBao: 'Chọn chỉ tiêu' });
       if (!SoLieuThuan.nhom(hop).length) loi.push({ khoa: 'nhomDauMoiNhap', thongBao: 'Chọn nhóm đầu mối nhập số liệu' });
       if (_rong(hop.cachTongHop)) loi.push({ khoa: 'cachTongHop', thongBao: 'Chọn cách tổng hợp' });
+      else { var sai = SoLieuThuan.kiemCachTongHop(hop, c, _donVi()); if (sai) loi.push({ khoa: 'cachTongHop', thongBao: sai }); }
       if (loi.length) throw _loi('DU_LIEU_KHONG_HOP_LE', loi.map(function (l) { return l.thongBao; }).join('; '), loi);
       if (cu) return { phanCong: _sach(KhoDuLieu.capNhatDong(PC, cu.maPhanCong, b, phien, 'Sửa phân công nhập số liệu')) };
       if (KhoDuLieu.docBang(PC).some(function (p) { return _dangDung(p) && p.maChiTieu === b.maChiTieu; })) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Chỉ tiêu ' + b.maChiTieu + ' đã có phân công; mở phân công đó để sửa', [{ khoa: 'maChiTieu', thongBao: 'Đã có phân công' }]);
@@ -185,6 +186,9 @@ var SoLieuGas = (function () {
       }
       var nDong = doi(DONG, 'maTrongBo', 'maChiTieu').length, dsSL = doi(BANG, 'maBanGhi', 'maChiTieu');
       doi(LICH_SU, 'maBanGhi', 'maChiTieu'); doi(CT, 'maChiTieu', 'chaChiTieu', function (r) { return r.maChiTieu !== d.giu; });
+      // Nhiệm vụ gắn chỉ tiêu bị gộp: đổi sang chỉ tiêu giữ lại, bỏ mã trùng.
+      var dsNV = KhoDuLieu.docBang('NhiemVu').filter(function (n) { return (n.maCDS || []).indexOf(d.bo) >= 0; });
+      if (dsNV.length) KhoDuLieu.ghiLo('NhiemVu', { sua: dsNV.map(function (n) { return { ma: n.maNhiemVu, thayDoi: { maCDS: n.maCDS.map(function (m) { return m === d.bo ? d.giu : m; }).filter(function (m, i, a) { return a.indexOf(m) === i; }) } }; }) }, phien, canCu, { capMa: true });
       var pcGiu = KhoDuLieu.docBang(PC).some(function (p) { return _dangDung(p) && p.maChiTieu === d.giu; }), pcBo = KhoDuLieu.docBang(PC).filter(function (p) { return p.maChiTieu === d.bo; });
       if (pcBo.length) KhoDuLieu.ghiLo(PC, { sua: pcBo.map(function (p, i) { return { ma: p.maPhanCong, thayDoi: pcGiu || i ? { tinhTrang: 'Xóa mềm' } : { maChiTieu: d.giu } }; }) }, phien, canCu, { capMa: true });
       var th = KhoDuLieu.docBang(TH).filter(function (t) { return t.maChiTieu === d.bo; });
@@ -193,7 +197,7 @@ var SoLieuGas = (function () {
       KhoDuLieu.capNhatDong(CT, d.bo, { tinhTrang: 'Xóa mềm' }, phien, canCu, { hanhDong: 'NGUNG' });
       dsSL.forEach(function (s) { theoKy[s.kyBaoCao] = 1; });
       Object.keys(theoKy).forEach(function (k) { _ghiTongHop([d.giu], BaoCaoGas.layKy(k), phien); });
-      return { giu: d.giu, bo: d.bo, dongTrongBo: nDong, soLieu: dsSL.length, phanCong: pcBo.length };
+      return { giu: d.giu, bo: d.bo, dongTrongBo: nDong, soLieu: dsSL.length, phanCong: pcBo.length, nhiemVu: dsNV.length };
     });
   }
 

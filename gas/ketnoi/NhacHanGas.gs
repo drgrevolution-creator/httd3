@@ -28,9 +28,12 @@ var NhacHanGas = (function () {
       trangThai: nc.trangThai.filter(function (t) { return t.apDungChoLoai === 'Yêu cầu đầu vào'; }).map(function (t) { return { maTrangThai: t.maTrangThai, tenTrangThai: t.tenTrangThai }; }),
       canNhac: [], chuaBaoCao: [], nhiemVu: [], toi: { vaiTro: phien.vaiTro || [], danhSachDonVi: cua } };
     if (chiDV) return kq;
-    kq.canNhac = NhacHanThuan.nhomCanNhac(nc.yeuCau, nc.nhiemVu, nc).map(function (g) { g.tin = NhacHanThuan.soanTin(g, nc.cauHinh); return g; });
+    // Chuyên viên chỉ nhắc phần việc trong phạm vi của mình (khớp số ở Hôm nay và quyền ghi Đã nhắc).
+    var pv = NhiemVuGas.phamVi(phien), cuaToi = nc.nhiemVu.filter(pv.thuoc), trong = {}; cuaToi.forEach(function (n) { trong[n.maNhiemVu] = 1; });
+    kq.yeuCau = yc.map(function (y) { y.duocSua = !!trong[y.maNhiemVu]; return y; });
+    kq.canNhac = NhacHanThuan.nhomCanNhac(nc.yeuCau, cuaToi, nc).map(function (g) { g.tin = NhacHanThuan.soanTin(g, nc.cauHinh); return g; });
     var ky = BaoCaoThuan.kyMacDinh(nc.dsKy, nc.homNay, nc.kyHienTai);
-    kq.ky = ky; kq.chuaBaoCao = NhacHanThuan.chuaBaoCao(nc.nhiemVu, nc.baoCao, ky, nc).map(function (x) { return { maDonVi: x.maDonVi, tenVietTat: x.tenVietTat, so: x.so, tin: NhacHanThuan.soanTinBaoCao(x, ky, nc.cauHinh) }; });
+    kq.ky = ky; kq.chuaBaoCao = NhacHanThuan.chuaBaoCao(cuaToi, nc.baoCao, ky, nc).map(function (x) { return { maDonVi: x.maDonVi, tenVietTat: x.tenVietTat, so: x.so, tin: NhacHanThuan.soanTinBaoCao(x, ky, nc.cauHinh) }; });
     var gh = NhiemVuGas.gioiHan(phien);
     kq.nhiemVu = Object.keys(nv).map(function (k) { return nv[k]; }).filter(function (n) { return !BaoCaoThuan.laKetThuc(n.trangThai, nc.trangThai) && (!gh || gh.indexOf(n.linhVucThucHien) >= 0); })
       .map(function (n) { return { maNhiemVu: n.maNhiemVu, tenNhiemVu: n.tenNhiemVu, thoiHanThucHien: n.thoiHanThucHien || '', coQuanChuTri: n.coQuanChuTri || '', coQuanPhoiHop: n.coQuanPhoiHop || [] }; });
@@ -97,9 +100,9 @@ var NhacHanGas = (function () {
     if (!ThuGas.dangBat()) return { soThu: 0, conLai: 0, lyDo: 'Email đang tắt (Cấu hình chung: batEmail)' };
     var p = PropertiesService.getScriptProperties(), hn = _homNay();
     if (p.getProperty(KHOA_NGAY) === hn) return { soThu: 0, conLai: 0, lyDo: 'Hôm nay đã gửi' };
-    p.setProperty(KHOA_NGAY, hn);
     var nc = nguCanh(); nc.nguoiDung = KhoDuLieu.docBang('DM_NguoiDung');
     var ds = NhacHanThuan.soanThu(nc), so = 0;
+    p.setProperty(KHOA_NGAY, hn);   // đánh dấu sau khi soạn xong: đọc dữ liệu lỗi thì chạy lại được trong ngày
     for (var i = 0; i < ds.length && ThuGas.conLai() > 0; i++) if (ThuGas.gui(ds[i].toi, ds[i].tieuDe, ds[i].noiDung).daGui) so++;
     KhoDuLieu.ghiNhatKy({ hanhDong: 'KHAC', bang: 'Email', ma: hn, canCu: 'Nhắc hạn: gửi ' + so + '/' + ds.length + ' thư' });
     return { soThu: so, conLai: ds.length - so, lyDo: '' };

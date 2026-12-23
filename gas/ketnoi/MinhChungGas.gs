@@ -57,8 +57,9 @@ var MinhChungGas = (function () {
   }
 
   // minhChung.dem({loaiDoiTuong, ds:[mã]}) → {dem: {mã: số file}} để hiện số cạnh nút.
-  function dem(d) {
-    var can = {}, ra = {}; (d.ds || []).forEach(function (m) { can[m] = 1; });
+  function dem(d, phien) {
+    var can = {}, ra = {}, chiDV = BaoCaoGas.chiDonVi(phien);
+    (d.ds || []).forEach(function (m) { if (chiDV) { try { _doiTuong(d.loaiDoiTuong, m, phien); } catch (e) { return; } } can[m] = 1; });
     KhoDuLieu.docBang(BANG).forEach(function (m) { if (m.loaiDoiTuong === d.loaiDoiTuong && can[m.maDoiTuong]) ra[m.maDoiTuong] = (ra[m.maDoiTuong] || 0) + 1; });
     return { dem: ra };
   }

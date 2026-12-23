@@ -113,14 +113,14 @@ var KhoDuLieu = (function () {
     return cap.ma[0];
   }
 
-  // Cấp n mã liên tiếp (gọi bên trong khóa). Chưa ghi BoDem: gọi luu() sau khi dữ liệu đã ghi xong, để lô lỗi không làm nhảy số.
-  function _capLoatMa(tenBang, n) {
+  // Cấp n mã liên tiếp (gọi bên trong khóa). maGhiSan: mã đã ghi sẵn ở các dòng khác của cùng lô, mã mới phải lớn hơn. Chưa ghi BoDem: gọi luu() sau khi dữ liệu đã ghi xong, để lô lỗi không làm nhảy số.
+  function _capLoatMa(tenBang, n, maGhiSan) {
     var b = SoDo.BANG[tenBang];
     var sh = _sheet('BoDem'), gt = sh.getLastRow() >= 3 ? sh.getRange(3, 1, sh.getLastRow() - 2, 3).getValues() : [];
     var nam = new Date().getFullYear(), viTri = -1, soHienTai = 0, namLuu = nam;
     for (var i = 0; i < gt.length; i++) if (String(gt[i][0]) === b.tienToMa) { viTri = i + 3; namLuu = Number(gt[i][1]) || nam; soHienTai = Number(gt[i][2]) || 0; break; }
     // Bộ đếm có thể thấp hơn mã thật (lần ghi trước đứt giữa chừng, sheet sửa tay): lấy số lớn hơn giữa bộ đếm và mã đang có.
-    var kc = SoDo.khoaChinh(tenBang), lonNhat = MaSo.soLonNhat(tenBang, docBang(tenBang, { baoGomXoaMem: true }).map(function (r) { return r[kc]; }), nam);
+    var kc = SoDo.khoaChinh(tenBang), lonNhat = MaSo.soLonNhat(tenBang, docBang(tenBang, { baoGomXoaMem: true }).map(function (r) { return r[kc]; }).concat(maGhiSan || []), nam);
     if (b.dinhDangMa === 'NAM-4' && namLuu !== nam) { soHienTai = 0; namLuu = nam; }
     if (lonNhat > soHienTai) soHienTai = lonNhat;
     var ma = [], kq = null;
@@ -212,6 +212,17 @@ var KhoDuLieu = (function () {
     return r;
   }
 
+  // Người thực hiện ghi vào Tạo bởi, Cập nhật bởi: tài khoản chưa có email thì ghi mã người dùng.
+  function nguoiCua(phien) { return (phien && (phien.email || phien.maNguoiDung)) || 'he-thong'; }
+
+  // Kiểm bản ghi sau khi sửa. Ô tham chiếu giữ nguyên giá trị cũ thì không kiểm lại: danh mục có thể đã ngừng mã đó,
+  // không vì thế mà chặn việc sửa các cột khác.
+  function _kiemSua(tenBang, cu, moi, tc) {
+    var kt = Bang.kiemTra(tenBang, moi, { thamChieu: tc });
+    var loi = kt.loi.filter(function (l) { var c = SoDo.cot(tenBang, l.khoa); return !(c && c.thamChieu && JSON.stringify(cu[l.khoa]) === JSON.stringify(moi[l.khoa])); });
+    return { hopLe: !loi.length, loi: loi };
+  }
+
   // Thêm bản ghi có kiểm tra, cấp mã, nhật ký. Trả bản ghi đã ghi.
   function themDong(tenBang, banGhi, phien, canCu) {
     var b = SoDo.BANG[tenBang], kc = SoDo.khoaChinh(tenBang), gio = bayGioIso();
@@ -223,7 +234,7 @@ var KhoDuLieu = (function () {
         if (!MaSo.hopLe(tenBang, String(r[kc] || ''))) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Mã "' + (r[kc] || '') + '" không hợp lệ (2–30 ký tự chữ, số, . _ -)', [{ khoa: kc }]);
         if (timDong(tenBang, r[kc])) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Mã ' + r[kc] + ' đã tồn tại', [{ khoa: kc }]);
       }
-      r.taoLuc = gio; r.taoBoi = (phien && phien.email) || 'he-thong'; r.capNhatLuc = gio; r.capNhatBoi = r.taoBoi; r.tinhTrang = 'Hoạt động';
+      r.taoLuc = gio; r.taoBoi = nguoiCua(phien); r.capNhatLuc = gio; r.capNhatBoi = r.taoBoi; r.tinhTrang = 'Hoạt động';
       var kt = Bang.kiemTra(tenBang, r, { thamChieu: thamChieuCua(tenBang) });
       if (!kt.hopLe) throw _loi('DU_LIEU_KHONG_HOP_LE', kt.loi.map(function (l) { return l.thongBao; }).join('; '), kt.loi);
       var sh = _sheet(tenBang);
@@ -242,9 +253,9 @@ var KhoDuLieu = (function () {
       var cu = timDong(tenBang, ma);
       if (!cu) throw _loi('KHONG_TIM_THAY', 'Không tìm thấy ' + tenBang + ' có mã ' + ma);
       var moi = Object.assign({}, cu, thayDoi);
-      moi[kc] = cu[kc]; moi.taoLuc = cu.taoLuc; moi.taoBoi = cu.taoBoi; moi.capNhatLuc = gio; moi.capNhatBoi = (phien && phien.email) || 'he-thong';
+      moi[kc] = cu[kc]; moi.taoLuc = cu.taoLuc; moi.taoBoi = cu.taoBoi; moi.capNhatLuc = gio; moi.capNhatBoi = nguoiCua(phien);
       delete moi.__dong;
-      var kt = Bang.kiemTra(tenBang, moi, { thamChieu: thamChieuCua(tenBang) });
+      var kt = _kiemSua(tenBang, cu, moi, thamChieuCua(tenBang));
       if (!kt.hopLe) throw _loi('DU_LIEU_KHONG_HOP_LE', kt.loi.map(function (l) { return l.thongBao; }).join('; '), kt.loi);
       _ghiDong(_sheet(tenBang), cu.__dong, tenBang, moi);
       _xoaCache(tenBang);
@@ -270,7 +281,7 @@ var KhoDuLieu = (function () {
   // tuyChon.thamChieuThem = {bang: [mã]} — mã sẽ có trong cùng lần khóa (ví dụ bộ sắp được thêm).
   function ghiLo(tenBang, lo, phien, canCu, tuyChon) {
     var b = SoDo.BANG[tenBang], kc = SoDo.khoaChinh(tenBang), gio = bayGioIso();
-    var nguoi = (phien && phien.email) || 'he-thong';
+    var nguoi = nguoiCua(phien);
     var them = (lo && lo.them) || [], sua = (lo && lo.sua) || [];
     var capMaTuDong = !!(tuyChon && tuyChon.capMa);
     if (!b || (b.dinhDangMa !== 'TU_NHAP' && !capMaTuDong)) throw _loi('LOI_HE_THONG', 'ghiLo chỉ dùng cho bảng tự nhập mã (hoặc truyền tuyChon.capMa): ' + tenBang);
@@ -280,7 +291,7 @@ var KhoDuLieu = (function () {
       var capLo = null, maThem = [];
       if (capMaTuDong && b.dinhDangMa !== 'TU_NHAP') {
         var canCap = them.filter(function (r) { return !r[kc]; }).length, k = 0;
-        capLo = _capLoatMa(tenBang, canCap);
+        capLo = _capLoatMa(tenBang, canCap, them.map(function (r) { return r[kc]; }).filter(Boolean));
         them = them.map(function (r) { var o = Object.assign({}, r); if (!o[kc]) o[kc] = capLo.ma[k++]; return o; });
       }
       maThem = them.map(function (r) { return String(r[kc] || ''); });
@@ -308,7 +319,7 @@ var KhoDuLieu = (function () {
         var moi = Object.assign({}, cu, s.thayDoi);
         moi[kc] = cu[kc]; moi.taoLuc = cu.taoLuc; moi.taoBoi = cu.taoBoi; moi.capNhatLuc = gio; moi.capNhatBoi = nguoi;
         delete moi.__dong;
-        _baoLoi(them.length + i + 1, String(s.ma), Bang.kiemTra(tenBang, moi, { thamChieu: tc }).loi);
+        _baoLoi(them.length + i + 1, String(s.ma), _kiemSua(tenBang, cu, moi, tc).loi);
         capNhat.push({ dong: cu.__dong, banGhi: moi });
         nk.push({ phien: phien, hanhDong: s.hanhDong || 'SUA', bang: tenBang, ma: String(s.ma), truoc: cu, sau: moi, canCu: canCu || '' });
       });
@@ -345,6 +356,6 @@ var KhoDuLieu = (function () {
     var o = {}; docBang('CauHinh').forEach(function (r) { o[r.khoa] = r.giaTri; }); return o;
   }
 
-  return { idFile: idFile, bayGioIso: bayGioIso, khoa: khoa, docBang: docBang, timDong: timDong, thamChieuCua: thamChieuCua, capMa: capMa, maThoiGian: maThoiGian,
+  return { idFile: idFile, bayGioIso: bayGioIso, khoa: khoa, docBang: docBang, timDong: timDong, thamChieuCua: thamChieuCua, capMa: capMa, maThoiGian: maThoiGian, nguoiCua: nguoiCua,
     themDongThang: themDongThang, themNhieuThang: themNhieuThang, docCuoi: docCuoi, xoaDong: xoaDong, ghiNhatKy: ghiNhatKy, themDong: themDong, capNhatDong: capNhatDong, ghiLo: ghiLo, docCauHinh: docCauHinh, kiemTieuDe: kiemTieuDe, _sheet: _sheet, _ss: _ss, _xoaCache: _xoaCache, _loi: _loi };
 })();

@@ -4,6 +4,7 @@
  * Chạy cả trên trình duyệt (bản chép web/js/thuan/BaoCaoThuan.js). Chỉ gọi NhiemVuThuan.
  */
 var BaoCaoThuan = (function () {
+  var DAI_O = 5000, DAI_GHEP = 45000;   // độ dài một ô đơn vị nhập; độ dài ô ghép của mọi đơn vị (ô Sheets tối đa 50.000)
   function _rong(v) { return v === undefined || v === null || String(v).trim() === ''; }
   function _dung(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
   function _tim(ds, khoa, ma) { for (var i = 0; i < (ds || []).length; i++) if (ds[i][khoa] === ma) return ds[i]; return null; }
@@ -63,6 +64,7 @@ var BaoCaoThuan = (function () {
     else loi.push({ khoa: 'phanTram', thongBao: 'Nhập phần trăm hoàn thành (0–100)' });
     if (b.trangThai === 'CHUA_TRIEN_KHAI') { if (!b.ketQua && !b.vuongMac) loi.push({ khoa: 'vuongMac', thongBao: 'Chưa triển khai thì nêu lý do ở ô Vướng mắc' }); }
     else if (!b.ketQua) loi.push({ khoa: 'ketQua', thongBao: 'Ghi kết quả thực hiện trong kỳ' });
+    [['ketQua', 'Kết quả'], ['vuongMac', 'Vướng mắc'], ['sanPham', 'Sản phẩm']].forEach(function (x) { if (b[x[0]].length > DAI_O) loi.push({ khoa: x[0], thongBao: x[1] + ' dài ' + b[x[0]].length + ' ký tự, tối đa 5000: tóm tắt lại, phần chi tiết gửi ở Minh chứng' }); });
     return { loi: loi, banGhi: b };
   }
 
@@ -81,10 +83,10 @@ var BaoCaoThuan = (function () {
     var pt = ct && !_rong(ct.phanTram) ? Number(ct.phanTram) : (so.length ? Math.round(so.reduce(function (a, b) { return a + b; }, 0) / so.length * 100) / 100 : '');
     var tt = ct ? ct.trangThai : !co.length ? '' : co.every(function (b) { return b.trangThai === 'HOAN_THANH'; }) ? 'HOAN_THANH' : 'DANG_THUC_HIEN';
     var coDuyet = function (x) { return cua.some(function (b) { return b.trangThaiDuyet === x; }); };
-    var ghep = function (k) { return co.filter(function (b) { return !_rong(b[k]); }).map(function (b) { return '[' + ten(b.donVi) + '] ' + String(b[k]).trim(); }).join('\n'); };
+    var ghep = function (k) { return co.filter(function (b) { return !_rong(b[k]); }).map(function (b) { return '[' + ten(b.donVi) + '] ' + String(b[k]).trim(); }).join('\n'); }, cat = function (s) { return s.length > DAI_GHEP ? s.slice(0, DAI_GHEP) + '\n… (cắt bớt, xem đủ ở báo cáo của từng đơn vị)' : s; };
     return { loai: 'Nhiệm vụ', ma: nv.maNhiemVu, kyBaoCao: ky.maKy, soDonViPhaiBC: phai.length, soDonViDaBC: phai.filter(function (p) { return theo[p.ma]; }).length,
       donViChuaBC: phai.filter(function (p) { return !theo[p.ma]; }).map(function (p) { return ten(p.ma); }).join(', '), phanTramChung: pt, trangThaiChung: tt,
-      trangThaiDuyet: coDuyet('TRA_LAI') ? 'TRA_LAI' : coDuyet('CHO_DUYET') ? 'CHO_DUYET' : coDuyet('DA_DUYET') ? 'DA_DUYET' : '', ketQuaGhep: ghep('ketQua'), vuongMacGhep: ghep('vuongMac') };
+      trangThaiDuyet: coDuyet('TRA_LAI') ? 'TRA_LAI' : coDuyet('CHO_DUYET') ? 'CHO_DUYET' : coDuyet('DA_DUYET') ? 'DA_DUYET' : '', ketQuaGhep: cat(ghep('ketQua')), vuongMacGhep: cat(ghep('vuongMac')) };
   }
 
   // Thay đổi cần ghi vào nhiệm vụ khi duyệt báo cáo bc; null = không ghi (không phải chủ trì, có báo cáo kỳ sau, nhiệm vụ đã kết thúc).

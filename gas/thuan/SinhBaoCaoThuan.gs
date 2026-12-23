@@ -32,26 +32,29 @@ var SinhBaoCaoThuan = (function () {
 
   // Phân loại nhiệm vụ trong khoảng ngày. Trạng thái lấy theo hiện tại của nhiệm vụ.
   function phanLoai(yc, dl) {
-    var den = yc.denNgay, tu = yc.tuNgay, moc = dl.homNay && dl.homNay < den ? dl.homNay : den, sau = _cuoiKySau(yc.loai, tu, den), ky = {}, daBC = {}, coBC = {};
+    var ngan = ['TUAN', 'THANG', 'TUY_CHON'].indexOf(yc.loai) >= 0, den = yc.denNgay, tu = yc.tuNgay, moc = dl.homNay && dl.homNay < den ? dl.homNay : den, sau = _cuoiKySau(yc.loai, tu, den), ky = {}, daBC = {}, coBC = {};
     (dl.dsKy || []).forEach(function (k) { ky[k.maKy] = k; });
-    var hl = (dl.nhiemVu || []).filter(BaoCaoThuan.coHieuLuc), hoan = [], dinhKy = [], dang = [], ton = [], toi = [], vm = [], con = [];
+    var hl = (dl.nhiemVu || []).filter(BaoCaoThuan.coHieuLuc), hoan = [], sauKy = {}, dinhKy = [], dang = [], ton = [], toi = [], vm = [], con = [];
     BaoCaoThuan.daBaoCaoKy(hl, dl.baoCao, dl.dsKy, moc).forEach(function (m) { daBC[m] = 1; });
     // Báo cáo có giá trị gửi trong khoảng; mỗi nhiệm vụ lấy của chủ trì, không có thì bản mới nhất.
     var trong = (dl.baoCao || []).filter(function (b) { var n = String(b.thoiDiem || '').slice(0, 10); return b.trangThaiDuyet !== 'TRA_LAI' && n >= tu && n <= den; }).sort(function (a, b) { return a.thoiDiem < b.thoiDiem ? 1 : -1; });
     hl.forEach(function (n) {
-      var cua = trong.filter(function (b) { return b.ma === n.maNhiemVu; }), bc = _tim(cua, 'donVi', n.coQuanChuTri) || cua[0], xong = n.trangThai === 'HOAN_THANH', luc = String(n.hoanThanhLuc || '').slice(0, 10);
+      var cua = trong.filter(function (b) { return b.ma === n.maNhiemVu; }), bc = _tim(cua, 'donVi', n.coQuanChuTri) || cua[0], xong = n.trangThai === 'HOAN_THANH', luc = String(n.hoanThanhLuc || '').slice(0, 10), daGiao = _rong(n.ngayGiao) || String(n.ngayGiao).slice(0, 10) <= den;
       if (bc) coBC[n.maNhiemVu] = bc;
       cua.concat(xong ? [] : [n]).forEach(function (x) { if (!_rong(x.vuongMac)) { var c = _mot(x.vuongMac); if (!vm.some(function (v) { return v.chu === c; })) vm.push({ chu: c, n: n }); } });
-      if (xong) { if (luc >= tu && luc <= den) hoan.push(n); return; }
-      if (BaoCaoThuan.laKetThuc(n.trangThai, dl.trangThai)) return;
-      con.push(n);
+      if (xong && luc && luc < tu) return;
+      // Không ghi ngày hoàn thành (dữ liệu cũ): chỉ báo cáo quý trở lên tính. Duyệt muộn nhưng chủ trì đã báo hoàn thành ở kỳ trong khoảng: vẫn là hoàn thành trong kỳ.
+      if (xong && (luc ? luc <= den || (dl.baoCao || []).some(function (b) { var q = ky[b.kyBaoCao]; return b.ma === n.maNhiemVu && b.donVi === n.coQuanChuTri && b.trangThai === 'HOAN_THANH' && b.trangThaiDuyet !== 'TRA_LAI' && q && q.denNgay >= tu && q.denNgay <= den; }) : true)) { if (luc || !ngan) hoan.push(n); return; }
+      if (xong) sauKy[n.maNhiemVu] = luc;   // hoàn thành sau kỳ: đến cuối kỳ vẫn là việc đang làm
+      else if (BaoCaoThuan.laKetThuc(n.trangThai, dl.trangThai)) return;
+      if (daGiao) con.push(n);
       if (bc) (bc.trangThai === 'HOAN_THANH' ? dinhKy : dang).push({ n: n, bc: bc });
       var h = NhiemVuThuan.hanHienHanh(n, moc).han;
       if (!h || daBC[n.maNhiemVu]) return;
       if (h < moc) ton.push({ n: n, han: h, tre: _soNgay(h, moc) }); else if (h <= sau) toi.push({ n: n, han: h });
     });
     var theoHan = function (a, b) { return a.han < b.han ? -1 : a.han > b.han ? 1 : 0; };
-    return { hoanThanh: hoan, dinhKy: dinhKy, dangLam: dang, tonDong: ton.sort(theoHan), kyToi: toi.sort(theoHan), vuongMac: vm, con: con, baoCao: coBC, moc: moc };
+    return { hoanThanh: hoan, dinhKy: dinhKy, dangLam: dang, tonDong: ton.sort(theoHan), kyToi: toi.sort(theoHan), vuongMac: vm, con: con, sauKy: sauKy, baoCao: coBC, moc: moc };
   }
 
   function _tenDV(dl, ma) { var d = _tim(dl.donVi, 'maDonVi', ma); return (d && (d.tenVietTat || d.tenDayDu)) || ma || ''; }
@@ -79,7 +82,7 @@ var SinhBaoCaoThuan = (function () {
   }
 
   function _bangNhiemVu(yc, dl, pl) {
-    var ds = pl.hoanThanh.concat(pl.con).filter(function (n) { return _rong(n.ngayGiao) || n.ngayGiao <= yc.denNgay; }), nhom = {}, thuTu = [], d = [], ky = {};
+    var ds = pl.hoanThanh.concat(pl.con), nhom = {}, thuTu = [], d = [], ky = {};
     if (!ds.length) return ['Không có nhiệm vụ trong phạm vi báo cáo.'];
     (dl.dsKy || []).forEach(function (k) { ky[k.maKy] = k; });
     ds.forEach(function (n) { var k = n.vanBanGiaoNhiemVu || ''; if (!nhom[k]) { nhom[k] = []; thuTu.push(k); } nhom[k].push(n); });
@@ -92,7 +95,7 @@ var SinhBaoCaoThuan = (function () {
         var bc = (dl.baoCao || []).filter(function (b) { var q = ky[b.kyBaoCao]; return b.ma === n.maNhiemVu && b.donVi === n.coQuanChuTri && b.trangThaiDuyet !== 'TRA_LAI' && q && q.denNgay >= yc.tuNgay && q.denNgay <= yc.denNgay; })
           .sort(function (a, b) { return ky[a.kyBaoCao].denNgay < ky[b.kyBaoCao].denNgay ? 1 : -1; })[0] || {};
         var tt = _tim(dl.trangThai, 'maTrangThai', bc.trangThai || n.trangThai), pt = _rong(bc.phanTram) ? n.phanTram : bc.phanTram, h = NhiemVuThuan.hanHienHanh(n, pl.moc);
-        d.push(_dong([j + 1, n.tenNhiemVu, _tenDV(dl, n.coQuanChuTri), h.dinhKy ? h.nhanKy || 'Định kỳ' : _vn(h.han), (tt ? tt.tenTrangThai : '') + (_rong(pt) ? '' : ' ' + _so(pt) + '%'), _cat(bc.ketQua || n.ketQua, 400)]));
+        d.push(_dong([j + 1, n.tenNhiemVu, _tenDV(dl, n.coQuanChuTri), h.dinhKy ? h.nhanKy || 'Định kỳ' : _vn(h.han), pl.sauKy[n.maNhiemVu] ? 'Hoàn thành sau kỳ (' + _vn(pl.sauKy[n.maNhiemVu]) + ')' : (tt ? tt.tenTrangThai : '') + (_rong(pt) ? '' : ' ' + _so(pt) + '%'), _cat(bc.ketQua || n.ketQua, 400)]));
       });
     });
     return d;

@@ -26,6 +26,14 @@ var NhatKy = (function () {
     return r;
   }
 
+  // Giá trị quá dài thì cắt từng ô, vẫn quá thì chỉ giữ tên cột: ô nhật ký không được vượt 50.000 ký tự và luôn là JSON đọc được.
+  var DAI_GIA_TRI = 2000, DAI_O = 45000;
+  function _json(o) {
+    var s = JSON.stringify(o); if (s.length <= DAI_O) return s;
+    var g = {}; Object.keys(o).forEach(function (k) { var c = typeof o[k] === 'string' ? o[k] : JSON.stringify(o[k]); g[k] = c && c.length > DAI_GIA_TRI ? c.slice(0, DAI_GIA_TRI) + '… (cắt bớt, đủ ' + c.length + ' ký tự)' : o[k]; });
+    s = JSON.stringify(g); return s.length <= DAI_O ? s : JSON.stringify({ quaDai: Object.keys(o) });
+  }
+
   /**
    * Dựng dòng nhật ký. o = {phien?, hanhDong, bang, ma, truoc?, sau?, canCu?, bayGioIso}.
    * Không có phiên (việc chạy theo lịch) thì email = 'he-thong'.
@@ -36,14 +44,14 @@ var NhatKy = (function () {
     return {
       thoiGian: o.bayGioIso,
       maNguoiDung: p.maNguoiDung || '',
-      email: p.email || 'he-thong',
+      email: p.email || p.maNguoiDung || 'he-thong',
       vaiTro: JSON.stringify(p.vaiTro || []),
       hanhDong: o.hanhDong,
       bang: o.bang || '',
       ma: o.ma || '',
-      truocKhiSua: o.truoc ? JSON.stringify(kb.truoc) : '',
-      sauKhiSua: o.sau ? JSON.stringify(kb.sau) : '',
-      canCu: o.canCu || ''
+      truocKhiSua: o.truoc ? _json(kb.truoc) : '',
+      sauKhiSua: o.sau ? _json(kb.sau) : '',
+      canCu: String(o.canCu || '').slice(0, 5000)
     };
   }
 

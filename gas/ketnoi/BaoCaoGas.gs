@@ -93,7 +93,8 @@ var BaoCaoGas = (function () {
     });
   }
 
-  // baoCao.duyet({ds:[maBanGhi], quyetDinh:'DUYET'|'TRA_LAI', ghiChu}): chỉ xử lý bản đang chờ duyệt; bản khác báo ở boQua.
+  // baoCao.duyet({ds:[maBanGhi], quyetDinh:'DUYET'|'TRA_LAI', ghiChu, thoiDiem:{maBanGhi: thời điểm của bản đang xem}}): chỉ xử lý bản đang
+  // chờ duyệt; bản khác báo ở boQua. Đơn vị đã gửi lại sau khi người duyệt mở trang thì không xử lý, báo ở daDoi.
   function duyet(d, phien) {
     d = d || {};
     var qd = d.quyetDinh, ghiChu = String(d.ghiChu || '').trim();
@@ -101,20 +102,22 @@ var BaoCaoGas = (function () {
     if (qd === 'TRA_LAI' && !ghiChu) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Trả lại thì phải ghi lý do để đơn vị sửa', [{ khoa: 'ghiChu', thongBao: 'Ghi lý do trả lại' }]);
     if (!Array.isArray(d.ds) || !d.ds.length) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Chưa chọn báo cáo nào');
     var tra = [], kq = KhoDuLieu.khoa(function () {
-      var gio = KhoDuLieu.bayGioIso(), tatCa = KhoDuLieu.docBang(BANG), dsKy = KhoDuLieu.docBang('DM_KyBaoCao'), sua = [], boQua = [], theoKy = {}, dongBo = [], ketThuc = [];
+      var gio = KhoDuLieu.bayGioIso(), tatCa = KhoDuLieu.docBang(BANG), dsKy = KhoDuLieu.docBang('DM_KyBaoCao'), sua = [], boQua = [], daDoi = [], theoKy = {}, dongBo = [], ketThuc = [];
       d.ds.forEach(function (ma) {
         var b = tatCa.filter(function (x) { return x.maBanGhi === ma; })[0];
         if (!b || b.trangThaiDuyet !== 'CHO_DUYET') { boQua.push(ma); return; }
+        if (d.thoiDiem && d.thoiDiem[ma] && d.thoiDiem[ma] !== b.thoiDiem) { daDoi.push(ma); return; }
         sua.push({ ma: ma, thayDoi: { trangThaiDuyet: qd === 'DUYET' ? 'DA_DUYET' : 'TRA_LAI', nguoiDuyet: phien.email || phien.maNguoiDung, thoiDiemDuyet: gio, ghiChuDuyet: ghiChu } });
         (theoKy[b.kyBaoCao] = theoKy[b.kyBaoCao] || []).push(b.ma);
         if (qd === 'TRA_LAI') { tra.push(b); return; }
         var n = KhoDuLieu.timDong('NhiemVu', b.ma), td = n && BaoCaoThuan.dongBo(n, b, tatCa, dsKy, gio);
         if (td) { dongBo.push({ ma: b.ma, thayDoi: td }); if (td.hoanThanhLuc) ketThuc.push(b.ma); }
       });
-      if (sua.length) KhoDuLieu.ghiLo(BANG, { sua: sua }, phien, qd === 'DUYET' ? 'Duyệt báo cáo' : 'Trả lại báo cáo — ' + ghiChu, { capMa: true });
+      // Ghi nhiệm vụ trước: nhiệm vụ không ghi được thì báo cáo vẫn ở Chờ duyệt, sửa xong duyệt lại được.
       if (dongBo.length) KhoDuLieu.ghiLo('NhiemVu', { sua: dongBo }, phien, 'Cập nhật theo báo cáo kỳ đã duyệt', { capMa: true });
+      if (sua.length) KhoDuLieu.ghiLo(BANG, { sua: sua }, phien, qd === 'DUYET' ? 'Duyệt báo cáo' : 'Trả lại báo cáo — ' + ghiChu, { capMa: true });
       Object.keys(theoKy).forEach(function (k) { _tinhTongHop(theoKy[k], layKy(k), phien); });
-      return { soXuLy: sua.length, boQua: boQua, ketThuc: ketThuc, capNhatNhiemVu: dongBo.length };
+      return { soXuLy: sua.length, boQua: boQua, daDoi: daDoi, ketThuc: ketThuc, capNhatNhiemVu: dongBo.length };
     });
     kq.soThu = _thuTraLai(tra, ghiChu);
     return kq;

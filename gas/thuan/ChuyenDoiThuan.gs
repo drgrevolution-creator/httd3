@@ -29,6 +29,9 @@ var ChuyenDoiThuan = (function () {
     CapNhat_TienDo: 'ThoiGian|Loai|Ma|DonViBaoCao|KyBaoCao|TrangThai|PhanTram|KetQua|VuongMac|HoTenNguoiCapNhat|Email|VaiTro|GhiChu|TrangThaiDuyet', NhatKy_HeThong: 'ThoiGian|Email|VaiTro|HanhDong|DoiTuong|TruocKhiSua|SauKhiSua',
     '4_NHATKY': 'Thời điểm|Người thực hiện|Sheet|Ô|Loại thay đổi|Mã chỉ tiêu|Giá trị cũ|Giá trị mới|Căn cứ', CauHinh: 'Khóa|Giá trị'
   };
+  // Sheet nguồn của từng bước, để báo các dòng có dữ liệu mà thiếu mã (cột đầu trống).
+  var NGUON_BUOC = { vanBan: ['1_DM_VANBAN', 'DM_KeHoach'], nguoiDung: ['0A_TAIKHOAN'], chiTieu: ['2_DM_CHITIEU'], phanCong: ['2B_PHANCONG'], nguonQuyDinh: ['3_NGUON_QUYDINH'], soLieu: ['5_SOLIEU'], lichSuSoLieu: ['5X_LICHSU'],
+    nhiemVu: ['DM_NhiemVu'], baoCao: ['BC_NHIEMVU'], lichSuBaoCao: ['BC_NHIEMVU_LICHSU'], nhatKy: ['CapNhat_TienDo', 'NhatKy_HeThong', '4_NHATKY'] };
   var SHEET_BO_CHI_TIEU = ['1_DM_VANBAN', '2_DM_CHITIEU', '2B_PHANCONG', '3_NGUON_QUYDINH', '4_NHATKY', '5_SOLIEU', '5X_LICHSU'];
 
   function _chu(v) { return v === undefined || v === null ? '' : String(v).trim(); }
@@ -53,7 +56,8 @@ var ChuyenDoiThuan = (function () {
 
   // Ma trận ô → danh sách dòng {tên cột: giá trị, __dong}. dsCot: các cột cần đọc (chuỗi cách nhau "|", hoặc một tên); cột đầu dùng để tìm
   // dòng tiêu đề trong 8 dòng đầu (phía trên có thể có dòng tựa). Khớp đúng tên trước, rồi tới tiêu đề bắt đầu bằng tên đó.
-  function docSheet(maTran, dsCot, tenSheet) {
+  // thieuMa (mảng, không bắt buộc): nhận số thứ tự các dòng có dữ liệu mà cột đầu trống.
+  function docSheet(maTran, dsCot, tenSheet, thieuMa) {
     var can = dsCot.split('|');
     for (var i = 0; i < Math.min(8, (maTran || []).length); i++) {
       var td = maTran[i].map(_motDong); if (td.indexOf(can[0]) < 0) continue;
@@ -61,10 +65,20 @@ var ChuyenDoiThuan = (function () {
       var thieu = can.filter(function (c, j) { return viTri[j] < 0; });
       if (thieu.length) throw _loi('Sheet ' + (tenSheet || '') + ' thiếu cột "' + thieu.join('", "') + '"');
       var dau = i;
-      return maTran.slice(i + 1).map(function (r, j) { var o = {}; can.forEach(function (c, x) { var v = r[viTri[x]]; o[c] = v === undefined || v === null ? '' : v; }); o.__dong = dau + 2 + j; return o; })
-        .filter(function (o) { return _chu(o[can[0]]) !== ''; });
+      var ds = maTran.slice(i + 1).map(function (r, j) { var o = {}; can.forEach(function (c, x) { var v = r[viTri[x]]; o[c] = v === undefined || v === null ? '' : v; }); o.__dong = dau + 2 + j; return o; });
+      if (thieuMa) ds.forEach(function (o) { if (!_chu(o[can[0]]) && can.some(function (c) { return !/^(0|false)?$/i.test(_chu(o[c])); })) thieuMa.push(o.__dong); });
+      return ds.filter(function (o) { return _chu(o[can[0]]) !== ''; });
     }
     throw _loi('Sheet ' + (tenSheet || '') + ' không thấy cột "' + can[0] + '"');
+  }
+  // Dòng lặp lại cùng mã trong sheet cũ: giữ dòng đầu; giống hệt thì bỏ qua, khác nội dung thì báo lỗi để xem lại ở HTTD 2.0.
+  function _boTrung(kq, ds, cot) {
+    var co = {}, chu = function (r) { return Object.keys(r).filter(function (k) { return k !== '__dong'; }).map(function (k) { return _chu(r[k]); }).join('|'); };
+    return ds.filter(function (r) {
+      var k = _chuan(r[cot]), t = co[k]; if (!t) { co[k] = r; return true; }
+      if (chu(t) === chu(r)) kq.boQua.push({ ma: _chu(r[cot]), lyDo: 'Dòng ' + r.__dong + ' lặp lại y hệt dòng ' + t.__dong }); else kq.loi.push({ ma: _chu(r[cot]), lyDo: 'Trùng mã với dòng ' + t.__dong + ' nhưng khác nội dung (dòng ' + r.__dong + '), chỉ chuyển dòng đầu' });
+      return false;
+    });
   }
   function _doc(ng, ten) { if (!ng[ten]) throw _loi('Thiếu sheet ' + ten + ' trong file HTTD 2.0'); return docSheet(ng[ten], SHEET[ten], ten); }
 
@@ -86,7 +100,12 @@ var ChuyenDoiThuan = (function () {
   function kyBaoCao(ten, ds) { var k = _chuan(ten); var x = (ds || []).filter(function (r) { return _chuan(r.tenKy) === k || _chuan(r.maKy) === k; })[0]; return x ? x.maKy : null; }
   function trangThai(ten, ds, loai) { var k = _chuan(ten); if (!k) return ''; var x = (ds || []).filter(function (t) { return (!loai || t.apDungChoLoai === loai) && _chuan(t.tenTrangThai) === k; })[0]; return x ? x.maTrangThai : null; }
   function _soVB(v) { return _khongDau(v).toUpperCase().replace(/\s+/g, ''); }
-  function vanBan(so, ds) { var k = _soVB(so); return (k && _conDung(ds).filter(function (v) { return _soVB(v.soKyHieu) === k; })[0]) || null; }
+  // Tìm văn bản theo số ký hiệu. Biết ngày của cả hai bên thì phải cùng năm (số văn bản đánh lại từ đầu mỗi năm).
+  function vanBan(so, ds, ngay) {
+    var k = _soVB(so), nam = _chu(ngay).slice(0, 4), cung = k ? _conDung(ds).filter(function (v) { return _soVB(v.soKyHieu) === k; }) : [];
+    if (!nam) return cung[0] || null;
+    return cung.filter(function (v) { return _chu(v.ngayBanHanh).slice(0, 4) === nam; })[0] || cung.filter(function (v) { return !_chu(v.ngayBanHanh); })[0] || null;
+  }
   function chuKy(tanSuat) { var s = _chuan(tanSuat); return /tháng/.test(s) && /6|sáu/.test(s) ? '6 tháng' : /học kỳ/.test(s) ? '6 tháng' : /tháng/.test(s) ? 'Tháng' : /quý/.test(s) ? 'Quý' : /năm/.test(s) ? 'Năm' : ''; }
   // Chỉ "Hằng tháng/quý/năm" mới là hạn định kỳ; "Thường xuyên", "Quý III/2026" giữ nguyên ở hạn gốc.
   function _chuKyHan(v) { var s = _chuan(v); return /^(hằng|hàng) (tháng|quý|6 tháng|năm)$/.test(s) ? chuKy(s) : ''; }
@@ -111,20 +130,20 @@ var ChuyenDoiThuan = (function () {
         var ma = _chu(r.MaKH), so = _chu(r.SoKyHieu) || ma, co = _tim(d.DM_ChuongTrinh, 'maChuongTrinh', ma);
         return { ma: ma, b: { soKyHieu: so, ngayBanHanh: _ngay(r.NgayBanHanh), capBanHanh: 'Xã', coQuanBanHanh: 'UBND xã Phước Hải', trichYeu: _motDong(r.TrichYeu) || (co && co.tenChuongTrinh) || 'Kế hoạch ' + so, loaiVanBan: 'Kế hoạch', tinhTrangHieuLuc: 'Còn hiệu lực', phamViGiaiDoan: '', ghiChu: 'Mã kế hoạch HTTD 2.0: ' + ma } };
       });
-      var kq = _kq('vanBan', a.concat(b)), trongLo = {};
+      var kq = _kq('vanBan', a.concat(b)), trongLo = [];
       a.concat(b).forEach(function (x) {
-        if (vanBan(x.b.soKyHieu, d.DM_VanBan)) return void _coRoi(kq, x.ma, {}, null);
-        if (trongLo[_soVB(x.b.soKyHieu)]) return void kq.boQua.push({ ma: x.ma, lyDo: 'Trùng số ký hiệu ' + x.b.soKyHieu + ' với dòng phía trên' });
+        if (vanBan(x.b.soKyHieu, d.DM_VanBan, x.b.ngayBanHanh)) return void _coRoi(kq, x.ma, {}, null);
+        if (vanBan(x.b.soKyHieu, trongLo, x.b.ngayBanHanh)) return void kq.boQua.push({ ma: x.ma, lyDo: 'Trùng số ký hiệu ' + x.b.soKyHieu + ' với dòng phía trên' });
         if (x.b.ngayBanHanh === null) { kq.canhBao.push(x.ma + ': không đọc được ngày ban hành, để trống'); x.b.ngayBanHanh = ''; }
-        trongLo[_soVB(x.b.soKyHieu)] = 1; kq.them.push(x.b);
+        trongLo.push(x.b); kq.them.push(x.b);
       });
       return kq;
     },
 
     keHoach: function (ng, d) {
       var ds = _doc(ng, 'DM_KeHoach'), kq = _kq('keHoach', ds);
-      ds.forEach(function (r) {
-        var ma = _chu(r.MaKH), so = _chu(r.SoKyHieu) || ma, vb = vanBan(so, d.DM_VanBan), co = _tim(d.DM_ChuongTrinh, 'maChuongTrinh', ma), ty = _motDong(r.TrichYeu);
+      _boTrung(kq, ds, 'MaKH').forEach(function (r) {
+        var ma = _chu(r.MaKH), so = _chu(r.SoKyHieu) || ma, vb = vanBan(so, d.DM_VanBan, _ngay(r.NgayBanHanh)), co = _tim(d.DM_ChuongTrinh, 'maChuongTrinh', ma), ty = _motDong(r.TrichYeu);
         if (co) { _coRoi(kq, ma, {}, null); if (vb && !_chu(co.vanBanPheDuyet)) kq.sua.push({ ma: ma, thayDoi: { vanBanPheDuyet: vb.maVanBan } }); return; }
         kq.them.push({ maChuongTrinh: ma, tenChuongTrinh: ty || 'Kế hoạch ' + so, capChuongTrinh: 'Xã', linhVucCongTac: linhVuc(r.LinhVuc, d.DM_LinhVuc) || '', coQuanChuTri: 'DV03', vanBanPheDuyet: vb ? vb.maVanBan : '', tinhTrangApDung: 'Đang áp dụng',
           soKyHieu: so, ngayBanHanh: _ngay(r.NgayBanHanh) || '', trichYeu: ty, vbChiDaoGoc: _motDong(r.VBChiDaoGoc) });
@@ -133,18 +152,21 @@ var ChuyenDoiThuan = (function () {
     },
 
     nguoiDung: function (ng, d) {
-      var VAI = { quantri: 'QUANTRI', lanhdao: 'LANHDAO', kiemduyet: 'KIEMDUYET', nhaplieu: 'DONVI', daumoi: 'DONVI', xembaocao: 'LANHDAO', chuyenvien: 'CHUYENVIEN' }, ds = _doc(ng, '0A_TAIKHOAN'), kq = _kq('nguoiDung', ds), soEmail = 0, soTrongMK = 0;
-      ds.forEach(function (r) {
+      var VAI = { quantri: 'QUANTRI', lanhdao: 'LANHDAO', kiemduyet: 'KIEMDUYET', nhaplieu: 'DONVI', daumoi: 'DONVI', xembaocao: 'LANHDAO', chuyenvien: 'CHUYENVIEN' }, ds = _doc(ng, '0A_TAIKHOAN'), kq = _kq('nguoiDung', ds), soEmail = 0, soTrongMK = 0, laTT = [];
+      _boTrung(kq, ds, 'Tên đăng nhập').forEach(function (r) {
         var ten = _chu(r['Tên đăng nhập']), vai = VAI[_khongDau(r['Vai trò']).toLowerCase().replace(/[^a-z]/g, '')], dv = _chu(r['Mã đầu mối']) || donVi(r['Đơn vị (phân hệ nhiệm vụ)'], d.DM_DonVi) || '', co = (d.DM_NguoiDung || []).filter(function (u) { return _chuan(u.tenDangNhap) === _chuan(ten); })[0];
         if (co) return void _coRoi(kq, ten, {}, null);
         if (!vai) return void kq.loi.push({ ma: ten, lyDo: 'Vai trò "' + _chu(r['Vai trò']) + '" không có trong HTTD 3.0' });
         if (vai === 'DONVI' && !_tim(d.DM_DonVi, 'maDonVi', dv)) return void kq.loi.push({ ma: ten, lyDo: 'Không nhận ra đầu mối "' + (dv || 'trống') + '"' });
+        // Chỉ "Hoạt động" mới mở tài khoản; chữ khác (Khoá, Ngừng, trống…) đều khóa để không vô tình mở quyền.
+        var mo = _chuan(r['Trạng thái']) === 'hoạt động'; if (!mo && !/kh(óa|oá)/.test(_chuan(r['Trạng thái']))) laTT.push(ten);
         if (_chu(r.Email)) soEmail++;
         var bam = _chu(r['Mật khẩu (băm']); if (!bam) soTrongMK++;
         kq.them.push({ tenDangNhap: ten, hoTen: _motDong(r['Họ tên']) || ten, email: '', vaiTro: [vai], danhSachDonVi: vai === 'DONVI' ? [dv] : [], linhVucPhuTrach: _motDong(r['Lĩnh vực phụ trách']).split(/[;,]/).map(function (x) { return linhVuc(x, d.DM_LinhVuc); }).filter(Boolean),
-          matKhauBam: bam, muoi: _chu(r['Muối']), phienBanBam: 1, batBuocDoiMatKhau: true, soLanSai: 0, khoaDen: '', trangThai: /khóa/i.test(_chu(r['Trạng thái'])) ? 'Khóa' : 'Hoạt động', ghiChu: 'Chuyển từ HTTD 2.0' });
+          matKhauBam: bam, muoi: _chu(r['Muối']), phienBanBam: 1, batBuocDoiMatKhau: true, soLanSai: 0, khoaDen: '', trangThai: mo ? 'Hoạt động' : 'Khóa', ghiChu: 'Chuyển từ HTTD 2.0' });
       });
       if (soEmail) kq.canhBao.push(soEmail + ' tài khoản có email trong HTTD 2.0: không chuyển, vì đó là email thử nghiệm và ai giữ hộp thư đó sẽ đăng nhập được bằng Google. Điền email thật ở Quản trị → Người dùng.');
+      if (laTT.length) kq.canhBao.push(laTT.length + ' tài khoản có trạng thái không phải "Hoạt động" hay "Khóa", chuyển thành Khóa: ' + laTT.join(', ') + '. Mở lại ở Quản trị → Người dùng nếu cần.');
       if (soTrongMK) kq.canhBao.push(soTrongMK + ' tài khoản chưa có mật khẩu: đặt lại mật khẩu trước khi giao cho đơn vị.');
       return kq;
     },
@@ -161,7 +183,7 @@ var ChuyenDoiThuan = (function () {
 
     chiTieu: function (ng, d) {
       var ds = _doc(ng, '2_DM_CHITIEU'), pc = {}, kq = _kq('chiTieu', ds); _doc(ng, '2B_PHANCONG').forEach(function (r) { pc[_chu(r['Mã chỉ tiêu'])] = r; });
-      ds.forEach(function (r) {
+      _boTrung(kq, ds, 'Mã chỉ tiêu').forEach(function (r) {
         var ma = _chu(r['Mã chỉ tiêu']), dvd = _donViDo(_gach(r['Đơn vị tính']), d.DM_DonViDo), p = pc[ma] || {}, ph = _dsDonVi(r['Đơn vị phối hợp'], d.DM_DonVi), ct = _gach(r['Đơn vị chủ trì tại xã']), maCT = ct ? donVi(ct, d.DM_DonVi) : '', muc = _chu(r['Mức liên quan cấp xã']).toUpperCase().charAt(0);
         if (ct && !maCT) return void kq.loi.push({ ma: ma, lyDo: 'Không nhận ra đơn vị chủ trì "' + ct + '"' });
         if (_gach(r['Đơn vị tính']) && !dvd) return void kq.loi.push({ ma: ma, lyDo: 'Đơn vị đo "' + _chu(r['Đơn vị tính']) + '" chưa có, chạy bước Đơn vị đo trước' });
@@ -178,14 +200,15 @@ var ChuyenDoiThuan = (function () {
 
     phanCong: function (ng, d) {
       var ds = _doc(ng, '2B_PHANCONG'), kq = _kq('phanCong', ds), lech = {};
-      ds.forEach(function (r) {
+      _boTrung(kq, ds, 'Mã chỉ tiêu').forEach(function (r) {
         var ma = _chu(r['Mã chỉ tiêu']), nhom = _chu(r['Nhóm đầu mối nhập']).toUpperCase().split(/[;,]/).map(_chu).filter(function (x) { return ['DV', 'TH', 'AP', 'XA'].indexOf(x) >= 0; }), cach = _motDong(r['Cách tổng hợp']);
-        if (_conDung(d.ChiTieu_PhanCong).some(function (p) { return p.maChiTieu === ma; })) return void _coRoi(kq, ma, {}, null);
         if (!_tim(d.DM_ChiTieu, 'maChiTieu', ma)) return void kq.loi.push({ ma: ma, lyDo: 'Chỉ tiêu ' + ma + ' chưa có trong Danh mục chỉ tiêu' });
         if (!nhom.length) return void kq.loi.push({ ma: ma, lyDo: 'Nhóm đầu mối nhập "' + _chu(r['Nhóm đầu mối nhập']) + '" không đúng' });
         cach = ['Cộng tử số / cộng mẫu số', 'Cộng dồn', 'Đầu mối nhập trực tiếp'].filter(function (c) { return _chuan(c) === _chuan(cach); })[0];
         if (!cach) return void kq.loi.push({ ma: ma, lyDo: 'Cách tổng hợp "' + _chu(r['Cách tổng hợp']) + '" không đúng' });
         var b = { maChiTieu: ma, tenChiTieu: _motDong(r['Tên chỉ tiêu']), nhomDauMoiNhap: nhom, cachTongHop: cach, cauHoiTuSo: _motDong(r['Câu hỏi TỬ SỐ']), cauHoiMauSo: _motDong(r['Câu hỏi MẪU SỐ']), donViTinh: _gach(r['Đơn vị tính']), ghiChuBieuMau: _motDong(r['Ghi chú']) }, cu = _so(r['Số đầu mối phải nộp']);
+        var co = _conDung(d.ChiTieu_PhanCong).filter(function (p) { return p.maChiTieu === ma; })[0]; if (co) return void _coRoi(kq, ma, co, b, ['nhomDauMoiNhap', 'cachTongHop']);
+        var saiCach = SoLieuThuan.kiemCachTongHop(b, _tim(d.DM_ChiTieu, 'maChiTieu', ma), d.DM_DonVi); if (saiCach) return void kq.loi.push({ ma: ma, lyDo: saiCach });
         b.soDauMoiPhaiNop = SoLieuThuan.dauMoi(b, d.DM_DonVi).length;
         if (cu && cu !== b.soDauMoiPhaiNop) { var k = nhom.join(',') + ': HTTD 2.0 là ' + cu + ' đầu mối, HTTD 3.0 là ' + b.soDauMoiPhaiNop; lech[k] = (lech[k] || 0) + 1; }
         kq.them.push(b);
@@ -214,9 +237,9 @@ var ChuyenDoiThuan = (function () {
 
     nhiemVu: function (ng, d) {
       var ds = _doc(ng, 'DM_NhiemVu'), kq = _kq('nhiemVu', ds), nhieuCT = 0, lechTT = [], vbKH = {}, email = {};
-      _doc(ng, 'DM_KeHoach').forEach(function (r) { var v = vanBan(_chu(r.SoKyHieu) || r.MaKH, d.DM_VanBan); if (v) vbKH[_chu(r.MaKH)] = v.maVanBan; });
+      _doc(ng, 'DM_KeHoach').forEach(function (r) { var v = vanBan(_chu(r.SoKyHieu) || r.MaKH, d.DM_VanBan, _ngay(r.NgayBanHanh)); if (v) vbKH[_chu(r.MaKH)] = v.maVanBan; });
       _conDung(d.DM_NguoiDung).forEach(function (u) { if (_chu(u.email)) email[_chu(u.email).toLowerCase()] = u; });
-      ds.forEach(function (r) {
+      _boTrung(kq, ds, 'Ma').forEach(function (r) {
         var ma = _chu(r.Ma), loi = [], lv = linhVuc(r.LinhVuc, d.DM_LinhVuc), ct = _dsDonVi(r.DonViChuTri, d.DM_DonVi), ph = _dsDonVi(r.DonViPhoiHop, d.DM_DonVi), han = _ngay(r.ThoiHan), tt = trangThai(r.TrangThai, d.DM_TrangThai, 'Nhiệm vụ'), kh = _chu(r.MaKH), pt = _so(r.PhanTram), ky = _chu(r.KyBaoCao) ? kyBaoCao(r.KyBaoCao, d.DM_KyBaoCao) : '';
         if (!lv) loi.push('không nhận ra lĩnh vực "' + _chu(r.LinhVuc) + '"');
         if (han === null) loi.push('thời hạn "' + _chu(r.ThoiHan) + '" không phải ngày');
@@ -258,7 +281,7 @@ var ChuyenDoiThuan = (function () {
     // Chỉ ba khóa quy tắc. Email quản trị, kỳ hiện tại, tên cơ quan của HTTD 3.0 giữ nguyên.
     cauHinh: function (ng, d) {
       var KHOA = { SoNgayNhacHan: 'soNgayNhacHan', ChiTinhSoLieuDaDuyet: 'chiTinhSoLieuDaDuyet', NoiNhanBaoCao: 'noiNhanBaoCao' }, ds = _doc(ng, 'CauHinh').filter(function (r) { return KHOA[_chu(r['Khóa'])]; }), kq = _kq('cauHinh', ds);
-      ds.forEach(function (r) { var k = KHOA[_chu(r['Khóa'])], v = _chu(r['Giá trị']), co = _tim(d.CauHinh, 'khoa', k); kq.daCo++; if (co && v && _chu(co.giaTri) !== v) kq.sua.push({ ma: k, thayDoi: { giaTri: v } }); });
+      ds.forEach(function (r) { var k = KHOA[_chu(r['Khóa'])], v = _chu(r['Giá trị']), co = _tim(d.CauHinh, 'khoa', k); kq.daCo++; if (!co || !v || _chu(co.giaTri) === v) return; if ((d.__daChuyen || {}).cauHinh) kq.khac.push(k); else kq.sua.push({ ma: k, thayDoi: { giaTri: v } }); });   // chuyển rồi thì giữ giá trị sửa trong HTTD 3.0
       return kq;
     }
   };
@@ -268,9 +291,18 @@ var ChuyenDoiThuan = (function () {
   // Cắt tên dài ở cuối câu hoặc cuối từ; toàn văn giữ ở Nội dung.
   function _catTen(s) { var c = s.slice(0, DAI_TEN - 1), i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('; ')); return i > 80 ? c.slice(0, i) : c.slice(0, c.lastIndexOf(' ')) + '…'; }
 
+  // Hai dòng nguồn cùng khóa: giống nhau thì bỏ qua, khác thì báo lỗi (chỉ dòng đầu được chuyển). true = đã xử lý.
+  function _lapNguon(kq, ma, trongNguon, khoa, b, cot, moTa) {
+    var t = trongNguon[khoa]; if (!t) { trongNguon[khoa] = { ma: ma, b: Object.assign({}, b) }; return false; }
+    if (cot.every(function (c) { return String(t.b[c]) === String(b[c]); })) kq.boQua.push({ ma: ma, lyDo: 'Lặp lại ' + t.ma }); else kq.loi.push({ ma: ma, lyDo: 'Trùng ' + moTa + ' với ' + t.ma + ': chỉ chuyển dòng đầu, xem lại ở HTTD 2.0' });
+    return true;
+  }
+
   function _soLieu(buoc, ds, d, lichSu) {
-    var kq = _kq(buoc, ds), bang = lichSu ? d.SoLieuChiTieu_LichSu : d.SoLieuChiTieu, maCo = {}, khoaCo = {};
-    var khoa = function (s) { return [s.maChiTieu, s.maDauMoi, s.kyBaoCao].concat(lichSu ? [s.thoiDiemBiThayThe, s.thoiDiemGhiNhan] : []).join('|'); };
+    var kq = _kq(buoc, ds), bang = lichSu ? d.SoLieuChiTieu_LichSu : d.SoLieuChiTieu, maCo = {}, khoaCo = {}, trongNguon = {}, hienHanh = {};
+    var khoaGoc = function (s) { return [s.maChiTieu, s.maDauMoi, s.kyBaoCao].join('|'); };
+    var khoa = function (s) { return khoaGoc(s) + (lichSu ? '|' + [s.thoiDiemBiThayThe, s.thoiDiemGhiNhan, s.tuSo, s.mauSo, s.giaTri].join('|') : ''); };
+    if (lichSu) _conDung(d.SoLieuChiTieu).forEach(function (s) { hienHanh[khoaGoc(s)] = s.maBanGhi; });
     (bang || []).forEach(function (s) { maCo[s.maBanGhi] = 1; if (s.tinhTrang !== 'Xóa mềm') khoaCo[khoa(s)] = s; });
     ds.forEach(function (r) {
       var ct = _chu(r['Mã chỉ tiêu']), ma = _chu(r['Mã bản ghi']) || 'dòng ' + r.__dong, dm = _chu(r['Mã đầu mối']), dv = _tim(d.DM_DonVi, 'maDonVi', dm), ky = kyBaoCao(r['Kỳ báo cáo'], d.DM_KyBaoCao), tu = _so(r['Tử số']), mau = _so(r['Mẫu số']), gt = _so(r['Giá trị']), loi = [];
@@ -283,7 +315,8 @@ var ChuyenDoiThuan = (function () {
       if (loi.length) return void kq.loi.push({ ma: ma, lyDo: loi.join('; ') });
       var cach = _chu(r['Cách nhập']), b = { maBanGhi: ma, maChiTieu: ct, maDauMoi: dm, tenDauMoi: dv.tenVietTat, nhom: dv.nhom, kyBaoCao: ky, ngayChotSoLieu: _ngay(r['Ngày chốt số liệu']) || '', tuSo: tu, mauSo: mau, giaTri: gt, donViTinh: _gach(r['Đơn vị tính']), nguonSoLieu: _motDong(r['Nguồn số liệu']),
         nguoiNhap: _chu(r['Người nhập']), ghiChu: _motDong(r['Ghi chú']), cachNhap: ['Web app', 'Thủ công', 'Biểu mẫu', 'Excel'].indexOf(cach) >= 0 ? cach : 'Thủ công', thoiDiemGhiNhan: _luc(r['Thời điểm ghi nhận']) };
-      if (lichSu) { b.thoiDiemBiThayThe = _luc(r['Thời điểm bị thay thế']); b.biThayTheBoi = _chu(r['Bị thay thế bởi']); b.nguoiThayThe = _chu(r['Người thay thế']); b.lyDo = _motDong(r['Lý do']); }
+      if (lichSu) { b.thoiDiemBiThayThe = _luc(r['Thời điểm bị thay thế']); b.biThayTheBoi = hienHanh[khoaGoc(b)] || ''; b.nguoiThayThe = _chu(r['Người thay thế']); b.lyDo = _motDong(r['Lý do']); }
+      if (_lapNguon(kq, ma, trongNguon, khoa(b), b, ['tuSo', 'mauSo', 'giaTri'], 'số liệu ' + ct + ', ' + dm + ', ' + ky + ' khác số')) return;
       var co = khoaCo[khoa(b)];
       if (co) return void _coRoi(kq, ma, co, b, ['tuSo', 'mauSo', 'giaTri']);
       if (maCo[b.maBanGhi] || !/^SL-\d{6,}$/.test(b.maBanGhi)) delete b.maBanGhi; else maCo[b.maBanGhi] = 1;   // mã đã dùng trong HTTD 3.0 → cấp mã mới
@@ -293,8 +326,10 @@ var ChuyenDoiThuan = (function () {
   }
 
   function _baoCao(buoc, ds, d, lichSu) {
-    var kq = _kq(buoc, ds), bang = lichSu ? d.BaoCaoNhiemVu_LichSu : d.BaoCaoNhiemVu, maCo = {}, khoaCo = {};
-    var khoa = function (s) { return [s.ma, s.donVi, s.kyBaoCao].concat(lichSu ? [s.thoiDiemThayThe, s.thoiDiem] : []).join('|'); };
+    var kq = _kq(buoc, ds), bang = lichSu ? d.BaoCaoNhiemVu_LichSu : d.BaoCaoNhiemVu, maCo = {}, khoaCo = {}, trongNguon = {}, hienHanh = {};
+    var khoaGoc = function (s) { return [s.ma, s.donVi, s.kyBaoCao].join('|'); };
+    var khoa = function (s) { return khoaGoc(s) + (lichSu ? '|' + [s.thoiDiemThayThe, s.thoiDiem, s.trangThai, s.phanTram, _motDong(s.ketQua)].join('|') : ''); };
+    if (lichSu) _conDung(d.BaoCaoNhiemVu).forEach(function (s) { hienHanh[khoaGoc(s)] = s.maBanGhi; });
     (bang || []).forEach(function (s) { maCo[s.maBanGhi] = 1; if (s.tinhTrang !== 'Xóa mềm') khoaCo[khoa(s)] = s; });
     ds.forEach(function (r) {
       var ma = _chu(r.MaBanGhi), nv = _chu(r.Ma), n = _tim(d.NhiemVu, 'maNhiemVu', nv), dv = donVi(r.DonVi, d.DM_DonVi), ky = kyBaoCao(r.KyBaoCao, d.DM_KyBaoCao), tt = trangThai(r.TrangThai, d.DM_TrangThai, 'Nhiệm vụ'), du = trangThai(r.TrangThaiDuyet, d.DM_TrangThai, 'Duyệt'), pt = _so(r.PhanTram), loi = [];
@@ -303,7 +338,8 @@ var ChuyenDoiThuan = (function () {
       if (loi.length) return void kq.loi.push({ ma: ma, lyDo: loi.join('; ') });
       var b = { maBanGhi: ma, donVi: dv, loai: 'Nhiệm vụ', ma: nv, vaiTroDonVi: n.coQuanChuTri === dv ? 'Chủ trì' : 'Phối hợp', kyBaoCao: ky, ngayBaoCao: _ngay(r.NgayBaoCao) || '', trangThai: tt || '', phanTram: pt || 0, ketQua: _chu(r.KetQua), vuongMac: _chu(r.VuongMac), sanPham: _motDong(r.SanPham), nguoiGui: _chu(r.NguoiGui),
         thoiDiem: _luc(r.ThoiDiem), trangThaiDuyet: du || 'CHO_DUYET', nguoiDuyet: _chu(r.NguoiDuyet), thoiDiemDuyet: _luc(r.ThoiDiemDuyet), ghiChuDuyet: _motDong(r.GhiChuDuyet) };
-      if (lichSu) { b.thoiDiemThayThe = _luc(r.ThoiDiemThayThe); b.nguoiThayThe = _chu(r.NguoiThayThe); b.maBanGhiMoi = _chu(r.MaBanGhiMoi); b.lyDo = _motDong(r.LyDo); }
+      if (lichSu) { b.thoiDiemThayThe = _luc(r.ThoiDiemThayThe); b.nguoiThayThe = _chu(r.NguoiThayThe); b.maBanGhiMoi = hienHanh[khoaGoc(b)] || ''; b.lyDo = _motDong(r.LyDo); }
+      if (_lapNguon(kq, ma, trongNguon, khoa(b), b, ['trangThai', 'phanTram', 'ketQua', 'vuongMac'], 'báo cáo ' + nv + ', ' + dv + ', ' + ky + ' khác nội dung')) return;
       var co = khoaCo[khoa(b)];
       if (co) return void _coRoi(kq, ma, co, b, ['trangThai', 'phanTram', 'ketQua']);
       if (maCo[ma] || !/^BC-\d{6,}$/.test(ma)) delete b.maBanGhi; else maCo[ma] = 1;
@@ -316,13 +352,29 @@ var ChuyenDoiThuan = (function () {
   var SHEET_BANG = { '3_NGUON_QUYDINH': 'ChiTieu_TrongBo', '1_DM_VANBAN': 'DM_VanBan', '2_DM_CHITIEU': 'DM_ChiTieu', '2B_PHANCONG': 'ChiTieu_PhanCong', '5_SOLIEU': 'SoLieuChiTieu', '1B_DM_DAUMOI': 'DM_DonVi', DM_NhiemVu: 'NhiemVu', NV: 'NhiemVu', DM_KeHoach: 'DM_ChuongTrinh', KH: 'DM_ChuongTrinh', BC_NHIEMVU: 'BaoCaoNhiemVu', PhanQuyen: 'DM_NguoiDung' };
   function _nk(nguon, r, luc, nguoi, vai, hanhDong, doiTuong, truoc, sau, ghiChu) {
     var hd = _chu(hanhDong), k = _khongDau(hd).toLowerCase().replace(/[^a-z]/g, ''), dt = _chu(doiTuong), m = /^([^:]+):(.*)$/.exec(dt), so = ('00000' + r.__dong).slice(-6);
+    // Dòng về tài khoản, mật khẩu, PIN hoặc chứa chuỗi băm: chỉ giữ ai làm gì lúc nào, không chép giá trị sang.
+    if (/pin|matkhau|taikhoan/.test(k) || /TAIKHOAN|PhanQuyen|NguoiDung/i.test(m ? m[1] : '') || [truoc, sau, ghiChu].some(function (x) { return /[0-9a-f]{64}/i.test(_chu(x)); })) { truoc = ''; sau = '(dữ liệu tài khoản, không chuyển)'; ghiChu = ''; }
     return { maNhatKy: 'NK-HTTD2-' + nguon + '-' + so, thoiGian: _luc(luc), maNguoiDung: '', email: _chu(nguoi), vaiTro: JSON.stringify(_chu(vai) ? [_chu(vai)] : []), hanhDong: HANH_DONG[k] || (/^(sua|danhdau)/.test(k) ? 'SUA' : /^them/.test(k) ? 'THEM' : 'KHAC'), bang: (m && SHEET_BANG[m[1].trim()]) || '', ma: m ? m[2].trim() : dt,
       truocKhiSua: _json(truoc), sauKhiSua: _json(sau), canCu: ['HTTD 2.0: ' + hd, m && !SHEET_BANG[m[1].trim()] ? m[1].trim() : '', _motDong(ghiChu)].filter(Boolean).join(' · ') };
   }
   // Cột nhật ký là JSON: giữ JSON cũ, chữ thường gói thành {giaTri}.
-  function _json(v) { var s = _chu(v); if (!s) return ''; try { var o = JSON.parse(s); if (o && typeof o === 'object') return s; } catch (e) { /* chữ thường */ } return JSON.stringify({ giaTri: s }); }
+  function _json(v) { var s = _chu(v); if (!s) return ''; try { var o = JSON.parse(s); if (o && typeof o === 'object') return s; } catch (e) { /* chữ thường */ } return JSON.stringify({ giaTri: s.length > 20000 ? s.slice(0, 20000) + '… (cắt bớt)' : s }); }
 
-  function keHoach(maBuoc, ng, d) { if (!LAP[maBuoc]) throw _loi('Không có bước chuyển "' + maBuoc + '"'); return LAP[maBuoc](ng, d); }
+  function keHoach(maBuoc, ng, d) {
+    if (!LAP[maBuoc]) throw _loi('Không có bước chuyển "' + maBuoc + '"');
+    var kq = LAP[maBuoc](ng, d), bang = _tim(BUOC, 'ma', maBuoc).bang;
+    (NGUON_BUOC[maBuoc] || []).forEach(function (ten) {
+      var thieu = [], cot = SHEET[ten].split('|')[0]; docSheet(ng[ten], SHEET[ten], ten, thieu); kq.nguon += thieu.length;
+      thieu.forEach(function (n) { (maBuoc === 'nhatKy' ? kq.boQua : kq.loi).push({ ma: 'Sheet ' + ten + ' dòng ' + n, lyDo: 'Có dữ liệu nhưng trống cột "' + cot + '"' }); });
+    });
+    // Dòng không đúng sơ đồ (quá dài, sai kiểu…) đưa vào danh sách lỗi: để lại thì cả bước sẽ bị từ chối khi ghi.
+    if (bang !== 'NhatKy') kq.them = kq.them.filter(function (r, i) {
+      var sai = Bang.kiemTra(bang, Object.assign({}, r, _thieuKhoa(bang, r)), {}).loi; if (!sai.length) return true;
+      kq.loi.push({ ma: r[SoDo.khoaChinh(bang)] || r.soKyHieu || r.tenDangNhap || r.maChiTieu || 'dòng thêm ' + (i + 1), lyDo: sai.map(function (x) { return x.thongBao; }).join('; ') }); return false;
+    });
+    return kq;
+  }
+  function _thieuKhoa(bang, r) { var kc = SoDo.khoaChinh(bang), o = {}; if (!r[kc]) o[kc] = 'TAM'; return o; }
 
   // Áp kế hoạch vào bản sao dữ liệu trong bộ nhớ (chạy thử): bước sau thấy kết quả bước trước. Mã tự sinh dùng mã tạm.
   function apDung(d, bang, kq) {

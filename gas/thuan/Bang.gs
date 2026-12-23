@@ -7,6 +7,8 @@ var Bang = (function () {
   var RE_NGAY = /^\d{4}-\d{2}-\d{2}$/;
   var RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  var TOI_DA_O = 49500;    // một ô Google Sheets chứa tối đa 50.000 ký tự
+
   // Hai dòng tiêu đề của bảng: [khóa cột[], tên hiển thị[]].
   function dongTieuDe(tenBang) {
     var cot = SoDo.BANG[tenBang].cot;
@@ -76,6 +78,8 @@ var Bang = (function () {
       var rong = v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
       if (c.batBuoc && rong) { loi.push({ khoa: c.khoa, thongBao: 'Thiếu "' + c.ten + '"' }); return; }
       if (rong) return;
+      var dai = typeof v === 'string' ? v.length : typeof v === 'object' ? JSON.stringify(v).length : 0;
+      if (dai > TOI_DA_O) { loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" quá dài (' + dai + ' ký tự, tối đa ' + TOI_DA_O + ')' }); return; }
       switch (c.kieu) {
         case 'number': if (typeof v !== 'number' || isNaN(v)) loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" phải là số' }); break;
         case 'date': if (!RE_NGAY.test(String(v))) loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" phải dạng YYYY-MM-DD' }); break;

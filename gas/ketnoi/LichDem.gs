@@ -34,7 +34,8 @@ var LichDem = (function () {
         var f = DriveApp.getFileById(KhoDuLieu.idFile(ten)).makeCopy(dong.tenFileSaoLuu, thuMuc);
         dong.fileId = f.getId();
       } catch (e) { dong.ketQua = 'LOI'; dong.ghiChu = String(e && e.message || e); }
-      KhoDuLieu.themDongThang('SaoLuu', dong);
+      // Ghi sổ sao lưu hỏng (hệ thống đang bận) thì vẫn sao lưu các file còn lại và báo quản trị.
+      try { KhoDuLieu.themDongThang('SaoLuu', dong); } catch (e2) { dong.ketQua = 'LOI'; dong.ghiChu = (dong.ghiChu ? dong.ghiChu + '; ' : '') + 'Không ghi được bảng SaoLuu: ' + (e2.thongBao || e2.message); }
       kq.push(dong);
     });
     // Dọn bản cũ
@@ -55,7 +56,9 @@ var LichDem = (function () {
     var gio = KhoDuLieu.bayGioIso(), hom = ThoiGian.cong(gio, -864e5), cu90 = ThoiGian.cong(gio, -90 * 864e5);
     var soPhien = KhoDuLieu.xoaDong('PhienDangNhap', function (p) { return !p.hetHanLuc || ThoiGian.truoc(p.hetHanLuc, hom); });
     var soTv = KhoDuLieu.xoaDong('KiemTraToanVen', function (r) { return !!r.thoiGian && ThoiGian.truoc(r.thoiGian, cu90); });
-    return { soPhienXoa: soPhien, soToanVenXoa: soTv };
+    // Từ tháng 11 chuẩn bị sẵn kỳ báo cáo của năm sau.
+    var soKy = Number(gio.slice(5, 7)) >= 11 ? ThietLap.boSungKy(Number(gio.slice(0, 4)) + 1) : 0;
+    return { soPhienXoa: soPhien, soToanVenXoa: soTv, soKyThem: soKy };
   }
 
   // Kiểm tra toàn vẹn mọi bảng danh mục và nghiệp vụ; ghi KiemTraToanVen; email nếu lệch.

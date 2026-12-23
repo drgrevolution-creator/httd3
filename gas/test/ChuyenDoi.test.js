@@ -217,3 +217,78 @@ test('đặt mật khẩu tạm hàng loạt: mỗi lần tối đa 10 người,
   assert.throws(() => N({ ds: [qt.maNguoiDung] }, qt), (e) => e.ma === 'DU_LIEU_KHONG_HOP_LE' && /chính mình/.test(e.thongBao)); assert.throws(() => N({ ds: Array(11).fill('ND-0002') }, qt), (e) => /10/.test(e.thongBao)); assert.throws(() => N({ ds: ['ND-9999'] }, qt), (e) => e.ma === 'KHONG_TIM_THAY');
   assert.ok(!JSON.stringify(K.docBang('NhatKy')).includes(d2.matKhauTam)); assert.deepEqual(j(ctx.PhanQuyen.BANG['nguoiDung.datLaiHangLoat']), ['QUANTRI']);
 });
+
+// ----- Lỗi do lần soát độc lập ngày 23/12/2026 tìm ra -----
+const dongSL = (n, ma, dm, tu, mau) => { const r = n['5_SOLIEU'][2].slice(); r[1] = dm; r[6] = tu; r[7] = mau; r[8] = tu / mau * 100; r[15] = ma; return r; };
+
+test('mã cấp mới không trùng mã ghi sẵn của dòng khác trong cùng lô', () => {
+  const { K, qt } = dungGas(); K.themDong('DM_ChiTieu', { maChiTieu: 'CPS-01', tenChiTieu: 'x', chieuDanhGia: 'Càng cao càng tốt' }, qt);
+  const d = (o) => ({ maChiTieu: 'CPS-01', kyBaoCao: 'Q3-2026', ...o }), r = K.ghiLo('SoLieuChiTieu', { them: [d({ maDauMoi: 'DV01' }), d({ maDauMoi: 'DV02', maBanGhi: 'SL-000001' }), d({ maDauMoi: 'DV04', maBanGhi: 'SL-000007' })] }, qt, 'x', { capMa: true });
+  assert.equal(new Set(r.maThem).size, 3); assert.equal(K.docBang('SoLieuChiTieu').find((s) => s.maDauMoi === 'DV01').maBanGhi, 'SL-000008');
+});
+
+test('lịch sử trỏ đúng bản ghi hiện hành cùng chỉ tiêu, đầu mối, kỳ dù bản ghi được cấp mã mới; không có thì để trống', () => {
+  const { ss, K, goi, qt } = dungGas(); goi('datNguon', { nguon: ss.getId() }); ['vanBan', 'donViDo', 'chiTieu', 'phanCong'].forEach((b) => goi('chay', { buoc: b }));
+  K.ghiLo('SoLieuChiTieu', { them: [{ maBanGhi: 'SL-000003', maChiTieu: 'KTS-04', maDauMoi: 'DV03', kyBaoCao: 'Q4-2026', giaTri: 5 }] }, qt, 'x', { capMa: true });
+  goi('chay', { buoc: 'soLieu' }); goi('chay', { buoc: 'lichSuSoLieu' }); const l = K.docBang('SoLieuChiTieu_LichSu')[0], h = K.docBang('SoLieuChiTieu').find((s) => s.maChiTieu === 'CPS-01' && s.maDauMoi === 'DV02');
+  assert.notEqual(h.maBanGhi, 'SL-000003'); assert.equal(l.biThayTheBoi, h.maBanGhi);
+  assert.equal(kh('lichSuSoLieu', { DM_ChiTieu: [{ maChiTieu: 'CPS-01' }] }).them[0].biThayTheBoi, '');
+  const n = nguonThuan(); n.BC_NHIEMVU_LICHSU.push([...n.BC_NHIEMVU[1], '2026-09-29T08:00:00', 'dv04', 'BC-000001', 'Gửi lại']);
+  const NV = [{ maNhiemVu: 'NV02', coQuanChuTri: 'DV04' }]; assert.equal(kh('lichSuBaoCao', { NhiemVu: NV, BaoCaoNhiemVu: [{ maBanGhi: 'BC-000009', ma: 'NV02', donVi: 'DV04', kyBaoCao: 'Q3-2026' }] }, n).them[0].maBanGhiMoi, 'BC-000009');
+});
+
+test('dòng nguồn thiếu mã, trùng khóa khác số, trùng mã đều vào danh sách lỗi; trùng y hệt thì bỏ qua có lý do', () => {
+  const CT = [{ maChiTieu: 'CPS-01' }], n = nguonThuan(); n['5_SOLIEU'].push(['', 'DV05', '', 'DV', 'Quý III/2026', '', 7, 9, 77.8]); let r = kh('soLieu', { DM_ChiTieu: CT }, n);
+  assert.equal(r.nguon, 3); assert.equal(r.them.length, 2); assert.match(r.loi[0].ma, /5_SOLIEU dòng 5/); assert.match(r.loi[0].lyDo, /Mã chỉ tiêu/);
+  const n2 = nguonThuan(); n2['5_SOLIEU'].push(phang([dongSL(nguon(), 'SL-000010', 'DV02', 2, 3)])[0], n2['5_SOLIEU'][3].slice()); r = kh('soLieu', { DM_ChiTieu: CT }, n2);
+  assert.equal(r.them.length, 2); assert.equal(r.loi.length, 1); assert.match(r.loi[0].lyDo, /DV02.*Q3-2026.*khác số/); assert.equal(r.boQua.length, 1); assert.match(r.boQua[0].lyDo, /lặp lại/i);
+  assert.equal(kh('soLieu', { DM_ChiTieu: CT, SoLieuChiTieu: r.them }, n2).loi.length, 1);
+  const n3 = nguonThuan(); n3.DM_NhiemVu.push(n3.DM_NhiemVu[4].slice(), [...n3.DM_NhiemVu[1]]); n3.DM_NhiemVu[6][3] = 'Việc khác hẳn'; r = kh('nhiemVu', { DM_VanBan: [] }, n3);
+  assert.equal(r.them.length, 3); assert.ok(r.loi.some((x) => x.ma === 'NV01' && /trùng mã/i.test(x.lyDo))); assert.ok(r.boQua.some((x) => x.ma === 'NV04'));
+  const n4 = nguonThuan(); n4.CauHinh.push(['', '', '', 'CCHC']); n4.NhatKy_HeThong.push(['', 'a', 'b']); assert.equal(kh('cauHinh', {}, n4).loi.length, 0); r = kh('nhatKy', {}, n4); assert.equal(r.loi.length, 0); assert.equal(r.boQua.length, 1);
+});
+
+test('dòng không đúng sơ đồ bị báo lỗi ngay từ lúc chạy thử, không làm hỏng cả bước khi ghi thật', () => {
+  const { ss, goi, K } = dungGas(); ss.getSheetByName('DM_NhiemVu').rows[1][17] = 'x'.repeat(49900); goi('datNguon', { nguon: ss.getId() });
+  const t = goi('thuTatCa').buoc.find((b) => b.ma === 'nhiemVu'); assert.ok(t.loi.some((x) => x.ma === 'NV01' && /quá dài/.test(x.lyDo)));
+  ['vanBan', 'keHoach', 'nhiemVu'].forEach((b) => goi('chay', { buoc: b })); assert.deepEqual(j(K.docBang('NhiemVu').map((x) => x.maNhiemVu)), ['NV02', 'NV04']);
+});
+
+test('số liệu nhập trước lần chuyển đầu khác HTTD 2.0: biên bản ghi LỆCH cho tới khi dọn; sửa sau khi chuyển thì không', () => {
+  const { ss, K, goi, qt } = dungGas(); goi('datNguon', { nguon: ss.getId() }); ['donViDo', 'chiTieu'].forEach((b) => goi('chay', { buoc: b }));
+  K.ghiLo('ChiTieu_PhanCong', { them: [{ maChiTieu: 'CPS-01', nhomDauMoiNhap: ['DV'], cachTongHop: 'Cộng dồn' }] }, qt, 'x', { capMa: true });
+  K.ghiLo('SoLieuChiTieu', { them: [{ maChiTieu: 'CPS-01', maDauMoi: 'DV02', kyBaoCao: 'Q3-2026', tuSo: 9, mauSo: 9, giaTri: 100 }] }, qt, 'x', { capMa: true });
+  assert.ok(goi('thuTatCa').buoc.find((b) => b.ma === 'soLieu').canhBao.some((c) => /có sẵn.*khác/i.test(c))); assert.equal(goi('doc').soSoLieuTruoc, 2);
+  let r = goi('chay', { buoc: 'soLieu' }); assert.equal(r.ketQua, 'LECH'); assert.equal(goi('chay', { buoc: 'soLieu' }).ketQua, 'LECH'); assert.equal(goi('chay', { buoc: 'phanCong' }).ketQua, 'LECH');
+  assert.ok(goi('donThu', { soLieu: true }).soSoLieu >= 3); for (const b of ['phanCong', 'soLieu']) assert.equal(goi('chay', { buoc: b }).ketQua, 'DAT', b); assert.deepEqual(j(K.docBang('SoLieuChiTieu').map((s) => s.tuSo)).sort(), [1, 3]);
+  const { ss: s2, K: K2, goi: g2, qt: q2 } = dungGas(); g2('datNguon', { nguon: s2.getId() }); ['donViDo', 'chiTieu'].forEach((b) => g2('chay', { buoc: b }));
+  K2.ghiLo('SoLieuChiTieu', { them: [{ maChiTieu: 'CPS-01', maDauMoi: 'DV02', kyBaoCao: 'Q3-2026', tuSo: 9, mauSo: 9, giaTri: 100 }] }, q2, 'x', { capMa: true });
+  assert.equal(g2('donThu', { thu: true, soLieu: true }).soSoLieu, 1); assert.equal(K2.docBang('SoLieuChiTieu').length, 1); g2('donThu', { soLieu: true }); assert.equal(K2.docBang('SoLieuChiTieu').length, 0);
+  assert.equal(g2('chay', { buoc: 'phanCong' }).ketQua, 'DAT'); assert.equal(g2('chay', { buoc: 'soLieu' }).ketQua, 'DAT'); assert.equal(K2.docBang('SoLieuChiTieu').length, 2);
+  K2.capNhatDong('SoLieuChiTieu', K2.docBang('SoLieuChiTieu')[0].maBanGhi, { tuSo: 2 }, q2); r = g2('chay', { buoc: 'soLieu' }); assert.equal(r.ketQua, 'DAT'); assert.equal(r.soKhac, 1);
+  assert.equal(g2('doc').soSoLieuTruoc, 0); assert.throws(() => g2('donThu', { soLieu: true }), (e) => /đã chuyển/i.test(e.thongBao)); assert.equal(K2.docBang('SoLieuChiTieu').length, 2);
+});
+
+test('tài khoản: chỉ trạng thái "Hoạt động" mới mở, mọi cách ghi khác đều Khóa và có cảnh báo', () => {
+  const n = nguonThuan(), D = n['0A_TAIKHOAN']; D[3][6] = 'Khoá'; [['a1', 'Đã khoá'], ['a2', 'Khóa'.normalize('NFD')], ['a3', 'Ngừng sử dụng'], ['a4', ''], ['a5', 'hoạt động '.normalize('NFD')]].forEach(([t, tt], i) => D.push([t, t, 'DAUMOI', 'AP0' + (i + 1), '', '', tt]));
+  const r = kh('nguoiDung', {}, n), tt = Object.fromEntries(r.them.map((u) => [u.tenDangNhap, u.trangThai])); assert.deepEqual([tt.dv02, tt.a1, tt.a2, tt.a3, tt.a4, tt.a5], ['Khóa', 'Khóa', 'Khóa', 'Khóa', 'Khóa', 'Hoạt động']);
+  assert.ok(r.canhBao.some((c) => /trạng thái/i.test(c) && /a3/.test(c) && /a4/.test(c) && !/a1/.test(c)));
+});
+
+test('nhật ký cũ về tài khoản, mật khẩu, PIN: giữ dòng nhưng bỏ giá trị trước, sau', () => {
+  const n = nguonThuan(), b = sha('m1Xacu1234'); n['4_NHATKY'].push(['2026-08-29T08:00:00', 'cv', '0A_TAIKHOAN', 'E3', 'Sửa', 'quantri', b, 'moi', 'PIN 2468']);
+  n.NhatKy_HeThong.push(['06/07/2026 08:00:00', 'x', 'y', 'QuanTri', 'DatPin', 'PhanQuyen:dv02', '', '4321'], ['06/07/2026 08:00:01', 'x', 'y', 'QuanTri', 'Sua', 'DM_NhiemVu:NV01', '', '{"ghiChu":"' + b + '"}']);
+  const s = JSON.stringify(kh('nhatKy', {}, n).them); assert.equal(kh('nhatKy', {}, n).them.length, 7); assert.ok(!s.includes(b)); assert.doesNotMatch(s, /4321|2468/); assert.match(s, /không chuyển/);
+});
+
+test('văn bản trùng số ký hiệu nhưng khác năm ban hành là hai văn bản', () => {
+  const co = [{ maVanBan: 'VB-0001', soKyHieu: '09/KH-UBND', ngayBanHanh: '2025-01-10' }], r = kh('vanBan', { DM_VanBan: co }); assert.ok(r.them.some((v) => v.soKyHieu === '09/KH-UBND' && v.ngayBanHanh === '2026-01-08'));
+  const ca = [...co, { maVanBan: 'VB-0002', soKyHieu: '09/KH-UBND', ngayBanHanh: '2026-01-08' }]; assert.equal(kh('vanBan', { DM_VanBan: ca }).them.length, 4); assert.equal(kh('nhiemVu', { DM_VanBan: ca }).them[0].vanBanGiaoNhiemVu, 'VB-0002');
+  assert.equal(kh('vanBan', { DM_VanBan: [{ maVanBan: 'VB-0001', soKyHieu: '09/KH-UBND', ngayBanHanh: '' }] }).them.length, 4);
+});
+
+test('chạy lại bước cấu hình không đè giá trị đã sửa trong HTTD 3.0; phân công nhập thẳng cho nhiều đầu mối bị báo lỗi', () => {
+  const { ss, K, goi, qt } = dungGas(); goi('datNguon', { nguon: ss.getId() }); goi('chay', { buoc: 'cauHinh' }); K.capNhatDong('CauHinh', 'soNgayNhacHan', { giaTri: '10' }, qt);
+  assert.equal(goi('chay', { buoc: 'cauHinh' }).ketQua, 'DAT'); assert.equal(K.docCauHinh().soNgayNhacHan, '10');
+  const n = nguonThuan(); n['2B_PHANCONG'][3][2] = 'DV'; assert.match(kh('phanCong', { DM_ChiTieu: [{ maChiTieu: 'CPS-01' }, { maChiTieu: 'KTS-04' }] }, n).loi[0].lyDo, /một đầu mối/);
+});
