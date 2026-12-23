@@ -31,7 +31,8 @@ HTTD3.canNhac = (function () {
     con.forEach(function (y) {
       _vung.appendChild(el('article', { class: 'the', 'data-test': 'muc-dau-vao', 'data-ma': y.maYeuCau }, [el('div', { class: 'dau-the' }, [el('h2', { text: y.noiDung }), nhanHan(y.hanCungCap, _d.homNay)]),
         el('p', { class: 'phu', text: 'Phục vụ: ' + y.tenNhiemVu + (y.soKyHieu ? ' (' + y.soKyHieu + ')' : '') + ' · ' + tenDV(_d, y.maDonVi) }),
-        y.trangThai === 'NHAN_CHUA_DAT' ? el('p', { class: 'canh-bao-dong' }, [el('strong', { text: 'Cần bổ sung: ' }), y.ghiChu || '']) : y.ghiChu ? el('p', { class: 'phu', text: y.ghiChu }) : null]));
+        y.trangThai === 'NHAN_CHUA_DAT' ? el('p', { class: 'canh-bao-dong' }, [el('strong', { text: 'Cần bổ sung: ' }), y.ghiChu || '']) : y.ghiChu ? el('p', { class: 'phu', text: y.ghiChu }) : null,
+        HTTD3.minhChung.nutChon('YeuCauDauVao', y.maYeuCau, '📎 Gửi file trả lời', function () { ve(_vung.parentNode); })]));
     });
     if (xong.length) _vung.appendChild(el('p', { class: 'phu', text: 'Đã cung cấp ' + xong.length + ' đầu vào.' }));
   }

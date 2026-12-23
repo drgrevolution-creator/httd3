@@ -76,7 +76,7 @@ window.HTTD3 = window.HTTD3 || {};
         b && b.trangThaiDuyet === 'TRA_LAI' ? el('p', { class: 'canh-bao-dong', 'data-test': 'ly-do-tra-lai' }, [el('strong', { text: 'Cần bổ sung: ' }), b.ghiChuDuyet || '(không ghi lý do)']) : null,
         el('div', { class: 'luoi-truong' }, [ui.truong('Trạng thái', tt, { khoa: 'trangThai', batBuoc: true }), ui.truong('Phần trăm hoàn thành', pt, { khoa: 'phanTram', batBuoc: true })]),
         ui.truong('Kết quả trong kỳ', kq, { khoa: 'ketQua', batBuoc: true }), ui.truong('Vướng mắc, kiến nghị', vm, { khoa: 'vuongMac' }), ui.truong('Sản phẩm (số văn bản, tên tài liệu)', sp, { khoa: 'sanPham' }),
-        el('div', { class: 'hang-nut' }, [nut, b ? el('button', { type: 'button', class: 'nut-lien-ket', text: 'Xem các lần gửi trước', onclick: function () { moLichSu(b, n); } }) : null, b ? el('span', { class: 'phu', text: 'Gửi lúc ' + ui.gioVN(b.thoiDiem) }) : null])
+        el('div', { class: 'hang-nut' }, [nut, HTTD3.minhChung.nut(b ? 'BaoCaoNhiemVu' : 'NhiemVu', b ? b.maBanGhi : ma, n.tenNhiemVu), b ? el('button', { type: 'button', class: 'nut-lien-ket', text: 'Xem các lần gửi trước', onclick: function () { moLichSu(b, n); } }) : null, b ? el('span', { class: 'phu', text: 'Gửi lúc ' + ui.gioVN(b.thoiDiem) }) : null])
       ]);
       tt.addEventListener('change', function () { if (tt.value === 'HOAN_THANH') pt.value = '100'; else if (tt.value === 'CHUA_TRIEN_KHAI') pt.value = '0'; });
       the.form = form; _the.push(the); return form;
@@ -161,6 +161,7 @@ window.HTTD3 = window.HTTD3 || {};
           el('p', { class: 'phu', text: [b.ma, tenDV(_d, b.donVi) + ' (' + String(b.vaiTroDonVi || '').toLowerCase() + ')', 'gửi ' + ui.gioVN(b.thoiDiem)].join(' · ') }),
           el('p', {}, [ui.nhanTrangThai(tenTT(_d, b.trangThai) + (b.phanTram === '' || b.phanTram === undefined ? '' : ' · ' + ui.so(b.phanTram) + '%'), b.trangThai === 'HOAN_THANH' ? 'xanh' : null)]),
           b.ketQua ? el('p', { class: 'noi-dung-chi-tieu', text: b.ketQua }) : null, b.vuongMac ? el('p', { class: 'noi-dung-chi-tieu' }, [el('strong', { text: 'Vướng mắc: ' }), b.vuongMac]) : null, b.sanPham ? el('p', { class: 'phu', text: 'Sản phẩm: ' + b.sanPham }) : null,
+          el('p', { class: 'hang-lien-ket' }, [HTTD3.minhChung.nut('NhiemVu', b.ma, n.tenNhiemVu)]),
           b.ghiChuDuyet ? el('p', { class: 'phu', text: 'Ý kiến: ' + b.ghiChuDuyet }) : null, b.nguoiDuyet ? el('p', { class: 'phu', text: (loai === 'DA_DUYET' ? 'Duyệt ' : 'Trả lại ') + ui.gioVN(b.thoiDiemDuyet) }) : null
         ]));
       });

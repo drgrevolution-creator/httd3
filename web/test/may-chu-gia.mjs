@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { taiThuan } = require('../../gas/test/_moiTruong.js');
+const { taoDichVuGia } = require('../../gas/test/_gia.js');
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Module kết nối chạy nguyên bản trong máy chủ giả, và các module thuần chúng dùng.
-const MODULE_KET_NOI = ['NhiemVuGas', 'ThuGas', 'BaoCaoGas', 'NhacHanGas', 'SoLieuGas'];
-const THUAN = ['SoDo', 'Bang', 'ThoiGian', 'MaSo', 'NhiemVuThuan', 'BaoCaoThuan', 'NhacHanThuan', 'SoLieuThuan'];
+const MODULE_KET_NOI = ['NhiemVuGas', 'ThuGas', 'BaoCaoGas', 'NhacHanGas', 'SoLieuGas', 'MinhChungGas', 'SinhBaoCaoGas', 'TongQuanGas', 'HopChoGas'];
+const THUAN = ['SoDo', 'Bang', 'ThoiGian', 'MaSo', 'NhiemVuThuan', 'BaoCaoThuan', 'NhacHanThuan', 'SoLieuThuan', 'MinhChungThuan', 'SinhBaoCaoThuan', 'HopChoThuan'];
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 export function khoiDong({ cong = 0 } = {}) {
@@ -197,8 +198,9 @@ export function khoiDong({ cong = 0 } = {}) {
     docCuoi: (bang, n) => kho[bang].slice(-n),
     ghiNhatKy: (o) => ghiNK(o.phien, o.hanhDong, o.bang, o.ma, o.truoc, o.sau, o.canCu)
   });
-  const thu = [], props = {};
-  const nvCtx = vm.createContext(Object.assign({ KhoDuLieu: khoGia, console,
+  const thu = [], props = {}, gia = taoDichVuGia();   // Drive, Utilities giả dùng chung với test của lớp kết nối
+  props.ID_THU_MUC_MINH_CHUNG = gia.G.DriveApp.createFolder('MinhChung').getId();
+  const nvCtx = vm.createContext(Object.assign({ KhoDuLieu: khoGia, console, DriveApp: gia.G.DriveApp, Utilities: gia.G.Utilities,
     MailApp: { sendEmail: (toi, tieuDe, noiDung) => thu.push({ toi, tieuDe, noiDung }), getRemainingDailyQuota: () => 100 },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = String(v); } }) }
   }, Object.fromEntries(THUAN.map((t) => [t, T[t]]))));

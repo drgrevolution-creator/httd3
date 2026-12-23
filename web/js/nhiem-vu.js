@@ -91,7 +91,7 @@ HTTD3.nhiemVu = (function () {
       var h = han(n), hn = homNay();
       if (daKetThuc(n)) return false;
       if (_loc.han === 'qua-han' && !quaHan(n, h)) return false;
-      if (_loc.han === 'den-han-7' && !(h.han && h.han >= hn && h.han <= congNgay(hn, 7))) return false;
+      if (_loc.han.indexOf('den-han-') === 0 && !(h.han && h.han >= hn && h.han <= congNgay(hn, Number(_loc.han.slice(8))))) return false;
     }
     if (_loc.tim) { var t = boDau(_loc.tim).trim(); if (boDau(n.tenNhiemVu).indexOf(t) < 0 && boDau(n.maNhiemVu).indexOf(t) < 0) return false; }
     return true;
@@ -130,6 +130,7 @@ HTTD3.nhiemVu = (function () {
     var cu = dau.querySelector('.hang-nut'); if (cu) cu.remove();
     if (duocGiao()) dau.appendChild(el('div', { class: 'hang-nut' }, [
       el('a', { class: 'nut nut-phu', href: '#/nhiem-vu/nhap', 'data-test': 'nut-nhap-file', text: '📥 Nhập từ file' }),
+      el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-dan-claude', text: '🤖 Dán từ Claude', onclick: function () { HTTD3.danClaude.mo({ tenDV: tenDV, sau: lamMoi }); } }),
       el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-them-ke-hoach', text: '➕ Nhiệm vụ kế hoạch', onclick: function () { moBieuMau('KE_HOACH'); } }),
       el('button', { type: 'button', class: 'nut nut-chinh', 'data-test': 'nut-them-phat-sinh', text: '➕ Việc phát sinh', onclick: function () { moBieuMau('THUONG_XUYEN'); } })
     ]));
@@ -167,7 +168,7 @@ HTTD3.nhiemVu = (function () {
       oChon('loc-linh-vuc', 'Mọi lĩnh vực', (dm().linhVuc || []).map(function (l) { return [l.maLinhVuc, l.tenNgan || l.tenLinhVuc || l.maLinhVuc]; }), 'linhVuc'),
       oChon('loc-don-vi', 'Mọi đơn vị', Object.keys(dungDv).map(function (m) { return [m, tenDV(m)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'vi'); }), 'donVi'),
       oChon('loc-nguoi', 'Mọi người phụ trách', tuyNguoi, 'nguoi'),
-      oChon('loc-han', 'Mọi thời hạn', [['qua-han', 'Quá hạn'], ['den-han-7', 'Đến hạn trong 7 ngày']], 'han'),
+      oChon('loc-han', 'Mọi thời hạn', [['qua-han', 'Quá hạn'], ['den-han-3', 'Đến hạn trong 3 ngày'], ['den-han-7', 'Đến hạn trong 7 ngày']], 'han'),
       oChon('loc-xac-nhan', 'Mọi tình trạng xác nhận', [['cho', 'Chờ xác nhận (Claude tạo)']], 'xacNhan')
     ]);
   }
@@ -241,11 +242,12 @@ HTTD3.nhiemVu = (function () {
       choXacNhan(n) ? null : dongTT('Ghi chú của Claude', n.ghiChuClaude),
       choXacNhan(n) ? null : dongTT('Mã phiếu Claude', n.maPhieuClaude)
     ].forEach(function (d) { if (d) khung.appendChild(d); });
-    var vungTT = el('div', { class: 'vung-thao-tac' }), vungDV = el('div');
+    var vungTT = el('div', { class: 'vung-thao-tac' }), vungDV = el('div'), vungMC = el('div');
+    function moLai() { moChiTiet(n.maNhiemVu); }
     if (choXacNhan(n)) khung.appendChild(veXacNhan(n, khung, vungTT));
     if (!coTheSua(n)) {
       if (duocGiao()) khung.appendChild(el('p', { class: 'goi-y', text: 'Nhiệm vụ thuộc lĩnh vực ngoài phạm vi bạn phụ trách: chỉ xem.' }));
-      veDauVao(vungDV, n, khung, false); return;
+      veDauVao(vungDV, n, khung, false); khung.appendChild(vungMC); HTTD3.minhChung.veKhoi(vungMC, 'NhiemVu', n.maNhiemVu, moLai); return;
     }
     var nut = [el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-sua', text: '✏️ Sửa', onclick: function () { moBieuMau(n.nguon === 'THUONG_XUYEN' ? 'THUONG_XUYEN' : 'KE_HOACH', n); } })];
     if (choXacNhan(n)) { /* chưa xác nhận: chỉ Sửa, Xác nhận hoặc Bỏ */ }
@@ -256,6 +258,7 @@ HTTD3.nhiemVu = (function () {
     khung.appendChild(el('div', { class: 'hang-nut' }, nut));
     khung.appendChild(vungTT);
     veDauVao(vungDV, n, khung, !ket);
+    khung.appendChild(vungMC); HTTD3.minhChung.veKhoi(vungMC, 'NhiemVu', n.maNhiemVu, moLai);
   }
   // Đầu vào cần từ đơn vị (đợt 2c): tải riêng, chỉ với vai được xem và nhiệm vụ đã xác nhận.
   function veDauVao(vung, n, khung, suaDuoc) {
@@ -480,6 +483,8 @@ HTTD3.nhiemVu = (function () {
 
   // Mở tấm chi tiết của nhiệm vụ `ma` ngay khi màn Nhiệm vụ tải xong (dùng từ màn Việc của tôi).
   function moKhiVao(ma) { _moSau = ma; }
+  // Đặt bộ lọc trước khi vào màn (từ ô số ở màn Hôm nay): xóa lọc cũ, chỉ giữ lọc truyền vào.
+  function locKhiVao(o) { Object.keys(_loc).forEach(function (k) { _loc[k] = o[k] || ''; }); }
 
-  return { ve: ve, lamMoi: lamMoi, moKhiVao: moKhiVao };
+  return { ve: ve, lamMoi: lamMoi, moKhiVao: moKhiVao, locKhiVao: locKhiVao };
 })();

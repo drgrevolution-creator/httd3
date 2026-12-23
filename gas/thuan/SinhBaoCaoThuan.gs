@@ -85,7 +85,7 @@ var SinhBaoCaoThuan = (function () {
     ds.forEach(function (n) { var k = n.vanBanGiaoNhiemVu || ''; if (!nhom[k]) { nhom[k] = []; thuTu.push(k); } nhom[k].push(n); });
     thuTu.sort(function (a, b) { return (a === '') - (b === '') || (a < b ? -1 : 1); }).forEach(function (k, i) {
       var vb = _tim(dl.vanBan, 'maVanBan', k);
-      d.push('## ' + (i + 1) + '. ' + (vb ? 'Theo ' + vb.soKyHieu + (vb.trichYeu ? ' — ' + _cat(vb.trichYeu, 200) : '') : 'Nhiệm vụ phát sinh, không gắn văn bản giao'));
+      d.push('## ' + (i + 1) + '. ' + (vb ? 'Theo ' + vb.soKyHieu + (vb.ngayBanHanh ? ' ngày ' + _vn(vb.ngayBanHanh) : '') + (vb.trichYeu ? ' (' + _cat(vb.trichYeu, 200) + ')' : '') : 'Nhiệm vụ phát sinh, không gắn văn bản giao'));
       d.push(_dong(['TT', 'Nhiệm vụ', 'Chủ trì', 'Thời hạn', 'Tiến độ', 'Kết quả']));
       nhom[k].forEach(function (n, j) {
         // Kết quả lấy từ báo cáo của chủ trì ở kỳ mới nhất kết thúc trong khoảng; chưa có thì theo nhiệm vụ.
@@ -112,7 +112,7 @@ var SinhBaoCaoThuan = (function () {
   // yc = {loai, tuNgay, denNgay, tenKy, tieuDe, phamVi, khung, kemChiTieu}; dl = {nhiemVu, baoCao, dsKy, donVi, trangThai, vanBan, chiTieu, homNay}. → {tieuDe, noiDung}
   function sinh(yc, dl) {
     var pl = phanLoai(yc, dl), ten = LOAI[yc.loai], khoang = 'từ ngày ' + _vn(yc.tuNgay) + ' đến ngày ' + _vn(yc.denNgay), muc, tenKy = yc.tenKy ? yc.tenKy.charAt(0).toLowerCase() + yc.tenKy.slice(1) : '';
-    var td = yc.tieuDe || (yc.loai === 'TUAN' ? 'Kết quả công tác tuần (' + khoang + ')' : yc.loai === 'THANG' ? 'Kết quả công tác ' + (tenKy || 'tháng ' + yc.denNgay.slice(5, 7) + '/' + yc.denNgay.slice(0, 4)) : 'Kết quả thực hiện nhiệm vụ ' + (tenKy || '(' + khoang + ')')) + (yc.phamVi ? ' — ' + yc.phamVi : '');
+    var td = yc.tieuDe || (yc.loai === 'TUAN' ? 'Kết quả công tác tuần (' + khoang + ')' : yc.loai === 'THANG' ? 'Kết quả công tác ' + (tenKy || 'tháng ' + yc.denNgay.slice(5, 7) + '/' + yc.denNgay.slice(0, 4)) : 'Kết quả thực hiện nhiệm vụ ' + (tenKy || '(' + khoang + ')')) + (yc.phamVi ? ' ' + yc.phamVi : '');
     var ngan = ['TUAN', 'THANG', 'TUY_CHON'].indexOf(yc.loai) >= 0, khung = yc.loai === 'CHUYEN_DE' ? String(yc.khung || '').split(/\r?\n|;/).map(function (s) { return s.replace(/^\s*(?:[-+•]|[IVX]+[.)]|\d+[.)])\s*/, '').trim(); }).filter(Boolean) : [];
     if (khung.length) {
       muc = khung.map(function (k) { return [k, ['[Điền: ' + k.charAt(0).toLowerCase() + k.slice(1) + ']']]; });

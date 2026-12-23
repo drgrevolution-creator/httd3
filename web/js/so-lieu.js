@@ -80,7 +80,7 @@ window.HTTD3 = window.HTTD3 || {};
         s && s.canGuiLai ? el('p', { class: 'canh-bao-dong' }, [el('strong', { text: 'Cần gửi lại: ' }), s.lyDoGuiLai || '']) : null, p.ghiChuBieuMau ? el('p', { class: 'goi-y', text: p.ghiChuBieuMau }) : null,
         tuMau ? el('div', { class: 'luoi-truong' }, [ui.truong(p.cauHoiTuSo || 'Tử số', tu, { khoa: 'tuSo', batBuoc: true }), ui.truong(p.cauHoiMauSo || 'Mẫu số', mau, { khoa: 'mauSo', batBuoc: true })]) : ui.truong((p.cauHoiTuSo || 'Giá trị') + (p.donViTinh ? ' (' + p.donViTinh + ')' : ''), gt, { khoa: 'giaTri', batBuoc: true }),
         tuMau ? kqTinh : null, vungLyDo, them,
-        el('div', { class: 'hang-nut' }, [nut, s ? el('button', { type: 'button', class: 'nut-lien-ket', text: 'Lịch sử', onclick: function () { moLichSu(s, p); } }) : null, s ? el('span', { class: 'phu', text: (s.nguoiNhap ? s.nguoiNhap + ' · ' : '') + ui.gioVN(s.thoiDiemGhiNhan) }) : null])]);
+        el('div', { class: 'hang-nut' }, [nut, s ? HTTD3.minhChung.nut('SoLieuChiTieu', s.maBanGhi, p.tenChiTieu) : null, s ? el('button', { type: 'button', class: 'nut-lien-ket', text: 'Lịch sử', onclick: function () { moLichSu(s, p); } }) : null, s ? el('span', { class: 'phu', text: (s.nguoiNhap ? s.nguoiNhap + ' · ' : '') + ui.gioVN(s.thoiDiemGhiNhan) }) : null])]);
       the.form = form; the.them = them; _the.push(the); if (tuMau && s) tinh(); return form;
     }
     function demSua() { if (!_nutTatCa) return; var n = _the.filter(function (t) { return t.daSua(); }).length; _nutTatCa.hidden = n < 2; _nutTatCa.textContent = 'Gửi ' + n + ' số liệu đã điền'; }

@@ -4,7 +4,7 @@ HTTD3.app = (function () {
   var ui = HTTD3.ui, api = HTTD3.api, el = ui.el;
   var trangThai = { nguoiDung: null, vaiTro: [], soDoDanhMuc: [], cauHinh: {}, daKhoiDong: false };
   var TUYEN = {
-    '#/hom-nay': { ten: 'Hôm nay', bieuTuong: '🏠', vaiTro: ['*'], ve: veHomNay },
+    '#/hom-nay': { ten: 'Hôm nay', bieuTuong: '🏠', vaiTro: ['*'], ve: function (goc) { return HTTD3.homNay.ve(goc, trangThai); } },
     '#/viec-cua-toi': { ten: 'Việc của tôi', bieuTuong: '✅', vaiTro: ['QUANTRI', 'CHUYENVIEN'], ve: function (goc) { return HTTD3.viecCuaToi.ve(goc, trangThai); } },
     '#/nhiem-vu': { ten: 'Nhiệm vụ', bieuTuong: '📋', vaiTro: ['*'], ve: function (goc) { return HTTD3.nhiemVu.ve(goc, trangThai); } },
     '#/bao-cao-ky': { ten: 'Báo cáo kỳ', bieuTuong: '📝', vaiTro: ['QUANTRI', 'CHUYENVIEN', 'DONVI'], ve: function (goc) { return HTTD3.baoCaoKy.ve(goc, trangThai); } },
@@ -13,6 +13,7 @@ HTTD3.app = (function () {
     '#/so-lieu-ky': { ten: 'Số liệu kỳ', bieuTuong: '🔢', vaiTro: ['*'], ve: function (goc) { return HTTD3.soLieuKy.ve(goc, trangThai); } },
     '#/theo-doi-chi-tieu': { ten: 'Theo dõi chỉ tiêu', bieuTuong: '🎯', vaiTro: ['*'], ve: function (goc) { return HTTD3.theoDoiChiTieu.ve(goc, trangThai); } },
     '#/chi-tieu': { ten: 'Bộ chỉ tiêu', bieuTuong: '📊', vaiTro: ['*'], ve: function (goc) { return HTTD3.chiTieu.ve(goc, trangThai); } },
+    '#/bao-cao': { ten: 'Báo cáo', bieuTuong: '📄', vaiTro: ['*'], ve: function (goc) { return HTTD3.baoCao.ve(goc, trangThai); } },
     '#/danh-muc': { ten: 'Danh mục', bieuTuong: '📚', vaiTro: ['QUANTRI'], ve: function (goc) { return HTTD3.danhMuc ? HTTD3.danhMuc.ve(goc, trangThai) : veDangXay(goc, 'Danh mục'); } },
     '#/nhat-ky': { ten: 'Nhật ký', bieuTuong: '🧾', vaiTro: ['QUANTRI', 'KIEMDUYET'], ve: function (goc) { return HTTD3.danhMuc && HTTD3.danhMuc.veNhatKy ? HTTD3.danhMuc.veNhatKy(goc, trangThai) : veDangXay(goc, 'Nhật ký'); } },
     '#/quan-tri': { ten: 'Quản trị', tenKhac: 'Tài khoản', bieuTuong: '⚙️', vaiTro: ['*'], ve: function (goc) { return HTTD3.quanTri.ve(goc, trangThai); } },
@@ -28,25 +29,6 @@ HTTD3.app = (function () {
   function manMacDinh() { return trangThai.vaiTro.indexOf('CHUYENVIEN') >= 0 ? '#/viec-cua-toi' : '#/hom-nay'; }
 
   function veDangXay(goc, ten) { goc.innerHTML = ''; goc.appendChild(el('div', { class: 'rong' }, [el('div', { class: 'bieu-tuong', text: '🚧' }), el('p', { text: ten + ' đang được xây dựng ở tác vụ kế tiếp.' })])); }
-
-  // Màn Hôm nay (giai đoạn 1): lời chào và bốn ô số từ sức khỏe hệ thống.
-  function veHomNay(goc) {
-    goc.innerHTML = '';
-    var nd = trangThai.nguoiDung || {};
-    goc.appendChild(el('div', { class: 'dau-muc', 'data-test': 'man-hom-nay' }, [el('h1', { text: 'Hôm nay' }), el('span', { class: 'phu', text: new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) })]));
-    goc.appendChild(el('p', { text: 'Xin chào ' + (nd.hoTen || '') + '. Giai đoạn 1 đang chạy: danh mục, người dùng, nhật ký, sao lưu.' }));
-    var luoi = el('div', { class: 'luoi-o-so' }, [ui.oSo('Quá hạn', '–', null, 'o-qua-han'), ui.oSo('Đến hạn 3 ngày', '–', null, 'o-den-han'), ui.oSo('Chờ xác nhận', '–', null, 'o-cho-xac-nhan'), ui.oSo('Cần nhắc', '–', null, 'o-can-nhac')]);
-    goc.appendChild(luoi);
-    var the = el('section', { class: 'the', 'data-test': 'the-suc-khoe' }, [el('h2', { text: 'Hệ thống' }), el('p', { class: 'dang-tai', text: 'Đang kiểm tra…' })]);
-    goc.appendChild(the);
-    api.goiApi('heThong.sucKhoe').then(function (sk) {
-      the.innerHTML = ''; the.appendChild(el('h2', { text: 'Hệ thống' }));
-      the.appendChild(el('p', {}, ['Phiên bản ' + sk.phienBan + ' · giờ máy chủ ' + String(sk.gio).replace('T', ' ').slice(0, 16)]));
-      the.appendChild(el('p', {}, ['Sao lưu gần nhất: ', sk.saoLuuCuoi ? ui.nhanTrangThai(String(sk.saoLuuCuoi.thoiGian).slice(0, 16).replace('T', ' ') + ' · ' + sk.saoLuuCuoi.ketQua, sk.saoLuuCuoi.ketQua === 'OK' ? 'xanh' : 'do') : ui.nhanTrangThai('chưa có', 'vang')]));
-      the.appendChild(el('p', {}, ['Toàn vẹn gần nhất: ', sk.toanVenCuoi ? ui.nhanTrangThai(String(sk.toanVenCuoi.thoiGian).slice(0, 16).replace('T', ' ') + ' · ' + sk.toanVenCuoi.ketQua + ' (' + sk.toanVenCuoi.giaTriHienTai + ' lệch)', sk.toanVenCuoi.ketQua === 'DAT' ? 'xanh' : 'do') : ui.nhanTrangThai('chưa có', 'vang')]));
-      if (sk.thieu && sk.thieu.length) the.appendChild(el('p', { class: 'loi', text: 'Thiếu thiết lập: ' + sk.thieu.join(', ') }));
-    }).catch(function (e) { the.querySelector('.dang-tai').textContent = 'Không đọc được sức khỏe hệ thống: ' + e.message; });
-  }
 
   // Bốn mục ở thanh dưới trên điện thoại, theo vai trò chính.
   function mucUuTien() {
@@ -85,7 +67,7 @@ HTTD3.app = (function () {
     if (!trangThai.daKhoiDong) { khoiDong(); return; }
     var h = location.hash || manMacDinh(), t = TUYEN[h];
     if (!t || !coQuyen(t)) { location.hash = manMacDinh(); return; }
-    veDieuHuong(); ui.dongTamTruot();
+    veDieuHuong(); ui.dongTamTruot(); ui.dongTamTruot('tam-xem');
     t.ve(goc);
     window.scrollTo(0, 0);
   }

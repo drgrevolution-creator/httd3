@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 
 export async function moi(viewport = { width: 360, height: 740 }) {
   const mc = await khoiDong();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ env: { ...process.env, LC_ALL: 'C.UTF-8' } });   // tên file tải về có dấu tiếng Việt
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   page.setDefaultTimeout(Number(process.env.HTTD3_CHO_MS) || 8000);
   await page.route(/accounts\.google\.com|fonts\.g(oogleapis|static)\.com/, (r) => r.abort());

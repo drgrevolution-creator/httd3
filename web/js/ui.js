@@ -178,7 +178,8 @@ HTTD3.ui = (function () {
   function hoiLyDo(tieuDe, giaiThich, chuNut, khiGui, testNut) {
     var o = el('textarea', { 'data-test': 'o-ly-do' }), loi = el('p', { class: 'loi', role: 'alert' }), nut = el('button', { type: 'submit', class: 'nut nut-chinh', 'data-test': testNut || 'nut-xac-nhan-ly-do', text: chuNut, disabled: true });
     o.addEventListener('input', function () { nut.disabled = !o.value.trim(); });
-    moTamTruot(tieuDe, el('form', { class: 'bieu-mau', onsubmit: function (ev) { ev.preventDefault(); loi.textContent = ''; ban(nut, khiGui(o.value.trim())).then(function () { dongTamTruot(); }).catch(function (e) { loi.textContent = e.message; }); } },
+    // Xong mà khiGui đã mở tấm khác (ví dụ mở lại chi tiết) thì không đóng nhầm tấm đó.
+    moTamTruot(tieuDe, el('form', { class: 'bieu-mau', onsubmit: function (ev) { ev.preventDefault(); loi.textContent = ''; ban(nut, khiGui(o.value.trim())).then(function () { if (o.isConnected) dongTamTruot(); }).catch(function (e) { loi.textContent = e.message; }); } },
       [giaiThich ? el('p', { class: 'goi-y', text: giaiThich }) : null, truong('Lý do', o, { batBuoc: true }), loi, el('div', { class: 'hang-nut' }, [nut])]), { test: 'tam-ly-do' });
   }
   // Sao chép chữ vào bộ nhớ tạm; trình duyệt cũ hoặc chặn quyền thì dùng cách chọn–sao chép.
