@@ -6,9 +6,12 @@ Hệ thống thống nhất thay thế HTTD 2.0: một cơ sở dữ liệu (ba 
 
 ## Tài liệu
 
-- Bản thiết kế (đã duyệt): `docs/superpowers/specs/2026-11-14-httd3-design.md`
-- Kế hoạch giai đoạn 1: `docs/superpowers/plans/2026-11-15-httd3-giai-doan-1-nen-tang.md`
-- Tài liệu vận hành: `docs/van-hanh/`
+| Bạn là | Đọc |
+|---|---|
+| Đơn vị, trường, ấp | `docs/van-hanh/12-huong-dan-don-vi.md` |
+| Chuyên viên, người kiểm duyệt, lãnh đạo | `docs/van-hanh/13-huong-dan-chuyen-vien-kiem-duyet-lanh-dao.md`, `10-giao-nhiem-vu.md`, `11-hop-cho-claude.md` |
+| Quản trị | `docs/van-hanh/14-huong-dan-quan-tri.md`; cập nhật và chuyển dữ liệu: `15-cap-nhat-3.0.0-va-chuyen-du-lieu.md`; thử: `16-kich-ban-thu-theo-vai.md` |
+| Người bảo trì mã | `ARCHITECTURE.md`, `DATA_SCHEMA.md`, `CHANGELOG.md`, `BAN_GIAO.md`; thiết kế: `docs/superpowers/specs/` |
 
 ## Cấu trúc thư mục
 
@@ -30,6 +33,10 @@ docs/           Thiết kế, kế hoạch, tài liệu vận hành
 2. `docs/van-hanh/02-trien-khai-apps-script.md` — đẩy mã lên Apps Script, chạy thiết lập lần đầu, lấy URL API.
 3. `docs/van-hanh/03-github-pages.md` — bật GitHub Pages cho thư mục `web/`.
 4. `docs/van-hanh/04-nghiem-thu-giai-doan-1.md` — bảng kiểm nghiệm thu.
+
+## Đã chạy bản cũ, cập nhật lên 3.0.0
+
+Làm theo `docs/van-hanh/15-cap-nhat-3.0.0-va-chuyen-du-lieu.md`.
 
 ## Giai đoạn 1b — Bộ chỉ tiêu
 
@@ -55,7 +62,7 @@ npm run test:web   # giao diện (cần Playwright và Chromium)
 npm run test:py    # script chuyển đổi bộ chỉ tiêu (cần Python 3 + openpyxl)
 ```
 
-Không cần cài gói nào: chỉ dùng Node 22 trở lên (giao diện cần thêm Playwright và Chromium).
+Cần Node 22 trở lên.
 
 ## Quy ước mã
 

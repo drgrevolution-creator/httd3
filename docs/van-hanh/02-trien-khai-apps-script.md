@@ -116,6 +116,8 @@ Sau đó dùng theo tài liệu 10 và nghiệm thu theo tài liệu 09.
 
 Sau đó dùng và nghiệm thu theo tài liệu 11.
 
+**Cập nhật lên bản 3.0.0 (23/12/2026):** làm theo tài liệu 15 Phần A. **Phải** chạy lại `chayThietLapLanDau` (bổ sung cấu hình, kỳ báo cáo năm 2027 và hai lịch mới 06:00, 07:30). Nếu chưa cập nhật các đợt trước thì chỉ cần làm một lần này, vì `clasp push` đẩy toàn bộ mã.
+
 ## Sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |
@@ -123,4 +125,4 @@ Sau đó dùng và nghiệm thu theo tài liệu 11.
 | `clasp push` báo `User has not enabled the Apps Script API` | Làm lại Phần 2A bước 3, đợi 1 phút |
 | Chạy hàm báo `CHUA_THIET_LAP` | Chạy `chayThietLapLanDau` trước |
 | Trang web báo "Không kết nối được máy chủ" | URL trong `web/config.js` sai hoặc chưa deploy; thử mở `<URL>?action=heThong.sucKhoe` trên trình duyệt, phải thấy JSON |
-| Email nhắc không gửi | Hạn mức 100 thư/ngày của Gmail; xem sheet `SaoLuu`, `NhatKy` |
+| Email nhắc không gửi | `batEmail` chưa là `Có`; người dùng chưa có email; hoặc hết hạn mức 100 thư/ngày của Gmail |

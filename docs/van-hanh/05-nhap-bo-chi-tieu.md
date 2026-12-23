@@ -135,7 +135,7 @@ Chỉ tiêu được giao theo kế hoạch mà chưa có quy định phương p
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| "Không tải được thư viện đọc Excel" | Mạng chặn `cdnjs.cloudflare.com`; thử mạng khác (4G) rồi chọn lại file |
+| "Không tải được thư viện đọc Excel" | Mạng chập chờn; tải lại trang (Ctrl + F5) rồi chọn lại file |
 | "File không đúng mẫu chuẩn: cần hai sheet Bo và ChiTieu" | Chọn nhầm file, ví dụ chọn `de-xuat-ghep.xlsx`; chỉ nhập file mẫu chuẩn |
 | "File quá lớn để gửi một lần" | Báo Claude. **Không** tự tách một bộ thành nhiều file, vì những dòng không có trong file sẽ bị chuyển "Hết hiệu lực" |
 | Cột Mã gốc hiện `101` thay vì `0101` | File đã bị Excel lưu lại; tải lại file gốc từ GitHub hoặc nhờ Claude gửi lại |

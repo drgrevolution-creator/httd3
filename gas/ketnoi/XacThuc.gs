@@ -150,7 +150,7 @@ var XacThuc = (function () {
 
   // Sức khỏe hệ thống; không ném lỗi khi chưa thiết lập. Không có phiên thì chỉ trả phiên bản, giờ, đã thiết lập hay chưa.
   function sucKhoe(d, phien) {
-    var kq = { phienBan: '3.0.0-gd1', gio: KhoDuLieu.bayGioIso(), daThietLap: true };
+    var kq = { phienBan: '3.0.0', gio: KhoDuLieu.bayGioIso(), daThietLap: true };
     try {
       var ch = KhoDuLieu.docCauHinh(); kq.phienBan = ch.phienBan || kq.phienBan;
       if (!phien) return kq;

@@ -105,29 +105,38 @@ var ChuyenDoiGas = (function () {
 
   function _dsThu() { return KhoDuLieu.docBang('NhiemVu').filter(function (n) { return LA_THU.test(String(n.tenNhiemVu || '').normalize('NFC')); }); }
 
+  // Chỉ tiêu chuẩn thử: tên bắt đầu "[Thử]" và chưa ghép vào bộ chỉ tiêu nào.
+  function _dsChiTieuThu() {
+    var dung = {}; KhoDuLieu.docBang('ChiTieu_TrongBo').forEach(function (t) { if (t.maChiTieu) dung[t.maChiTieu] = 1; });
+    return KhoDuLieu.docBang('DM_ChiTieu').filter(function (c) { return LA_THU.test(String(c.tenChiTieu || '').normalize('NFC')) && !dung[c.maChiTieu]; });
+  }
+
   function doc() {
     var id = _props().getProperty(P_NGUON), idBct = _props().getProperty(P_BO_CHI_TIEU), ss = id ? _mo(id) : null, bct = idBct ? _mo(idBct) : null, cuoi = {};
     KhoDuLieu.docBang('DoiChieuChuyenDoi').forEach(function (r) { var m = /^DC-([A-Za-z]+)-/.exec(r.maDoiChieu); if (m && (!cuoi[m[1]] || cuoi[m[1]].thoiGian <= r.thoiGian)) cuoi[m[1]] = r; });
-    return { coNguon: !!ss, tenNguon: ss ? ss.getName() : '', tenBoChiTieu: bct ? bct.getName() : '', soThu: _dsThu().length,
+    return { coNguon: !!ss, tenNguon: ss ? ss.getName() : '', tenBoChiTieu: bct ? bct.getName() : '', soThu: _dsThu().length, soChiTieuThu: _dsChiTieuThu().length,
       buoc: ChuyenDoiThuan.BUOC.map(function (b) { var r = cuoi[b.ma]; return { ma: b.ma, ten: b.ten, bienBan: r ? { thoiGian: r.thoiGian, nguon: r.nguon, dich: r.dich, ketQua: r.ketQua, chiTiet: r.chiTiet } : null }; }) };
   }
 
-  // chuyenDoi.donThu({thu}): nhiệm vụ tên bắt đầu bằng "[Thử]" cùng báo cáo, yêu cầu, tổng hợp, minh chứng liên quan → Xóa mềm (khôi phục được trong Sheets).
+  // chuyenDoi.donThu({thu}): nhiệm vụ và chỉ tiêu chuẩn tên bắt đầu bằng "[Thử]" cùng báo cáo, yêu cầu, số liệu, phân công, tổng hợp, minh chứng liên quan → Xóa mềm (khôi phục được trong Sheets).
   // Văn bản có trích yếu "[Thử]" cũng dọn nếu không còn nhiệm vụ thật nào dùng.
   function donThu(d, phien) {
     return KhoDuLieu.khoa(function () {
-      ['NhiemVu', 'BaoCaoNhiemVu', 'YeuCauDauVao', 'TongHopNhiemVuKy', 'MinhChung', 'DM_VanBan'].forEach(KhoDuLieu._xoaCache);
-      var nv = {}, dem = 0, viec = [], ds = _dsThu(), doiTuong = {};
+      ['NhiemVu', 'BaoCaoNhiemVu', 'YeuCauDauVao', 'TongHopNhiemVuKy', 'MinhChung', 'DM_VanBan', 'DM_ChiTieu', 'ChiTieu_TrongBo', 'ChiTieu_PhanCong', 'SoLieuChiTieu', 'TongHopChiTieuKy', 'BaoCaoNhiemVu_LichSu', 'SoLieuChiTieu_LichSu'].forEach(KhoDuLieu._xoaCache);
+      var nv = {}, ct = {}, dem = 0, viec = [], ds = _dsThu(), dsCT = _dsChiTieuThu(), doiTuong = {};
+      dsCT.forEach(function (c) { ct[c.maChiTieu] = 1; });
       ds.forEach(function (n) { nv[n.maNhiemVu] = 1; doiTuong['NhiemVu|' + n.maNhiemVu] = 1; });
       function them(bang, loc) { var kc = SoDo.khoaChinh(bang), r = KhoDuLieu.docBang(bang).filter(loc); if (r.length) viec.push({ bang: bang, ma: r.map(function (x) { return x[kc]; }) }); return r; }
       function dem2(bang, loc) { var r = them(bang, loc); dem += r.length; r.forEach(function (x) { doiTuong[bang + '|' + x[SoDo.khoaChinh(bang)]] = 1; }); }
       dem2('BaoCaoNhiemVu', function (r) { return nv[r.ma]; }); dem2('YeuCauDauVao', function (r) { return nv[r.maNhiemVu]; }); dem2('TongHopNhiemVuKy', function (r) { return nv[r.ma]; });
+      dem2('BaoCaoNhiemVu_LichSu', function (r) { return nv[r.ma]; });   // còn bản lịch sử trỏ tới nhiệm vụ đã dọn thì kiểm tra đêm báo lệch mãi
+      ['ChiTieu_PhanCong', 'SoLieuChiTieu', 'SoLieuChiTieu_LichSu', 'TongHopChiTieuKy'].forEach(function (b) { dem2(b, function (r) { return ct[r.maChiTieu]; }); });
       dem2('MinhChung', function (r) { return doiTuong[r.loaiDoiTuong + '|' + r.maDoiTuong]; });
-      them('NhiemVu', function (r) { return nv[r.maNhiemVu]; });
+      them('NhiemVu', function (r) { return nv[r.maNhiemVu]; }); them('DM_ChiTieu', function (r) { return ct[r.maChiTieu]; });
       var dung = {}; KhoDuLieu.docBang('NhiemVu').forEach(function (n) { if (!nv[n.maNhiemVu]) dung[n.vanBanGiaoNhiemVu] = 1; });
       dem2('DM_VanBan', function (v) { return LA_THU.test(String(v.trichYeu || '').normalize('NFC')) && !dung[v.maVanBan]; });
       if (!(d && d.thu)) viec.forEach(function (v) { KhoDuLieu.ghiLo(v.bang, { sua: v.ma.map(function (m) { return { ma: m, thayDoi: { tinhTrang: 'Xóa mềm' }, hanhDong: 'NGUNG' }; }) }, phien, 'Dọn dữ liệu thử trước khi vận hành', { capMa: true }); });
-      return { soNhiemVu: ds.length, soLienQuan: dem, ten: ds.slice(0, TOI_DA).map(function (n) { return n.maNhiemVu + ' ' + n.tenNhiemVu; }) };
+      return { soNhiemVu: ds.length, soChiTieu: dsCT.length, soLienQuan: dem, ten: ds.map(function (n) { return n.maNhiemVu + ' ' + n.tenNhiemVu; }).concat(dsCT.map(function (c) { return c.maChiTieu + ' ' + c.tenChiTieu; })).slice(0, TOI_DA) };
     });
   }
 

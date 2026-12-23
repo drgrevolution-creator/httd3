@@ -132,7 +132,7 @@ var DuLieuGieo = (function () {
     ['gioiHanThuMoiNgay', '90', 'Dừng gửi email khi vượt số thư này trong ngày (hạn mức Google 100)'],
     ['batEmail', 'Không', 'Gửi email cho người dùng: nhắc hạn 07:30, trả lại báo cáo, yêu cầu gửi lại số liệu (Có/Không)'],
     ['duongDanWeb', 'https://drgrevolution-creator.github.io/httd3/', 'Đường dẫn webapp, ghi ở cuối email'],
-    ['phienBan', '3.0.0-gd1', 'Phiên bản hệ thống']
+    ['phienBan', '3.0.0', 'Phiên bản hệ thống']
   ].map(function (r) { return { khoa: r[0], giaTri: r[1], moTa: r[2] }; });
 
   // Sinh nội dung bảng DM_CauTruc từ SoDo (mỗi cột một dòng) để người đọc tra cứu trong Sheets.

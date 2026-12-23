@@ -45,12 +45,16 @@ var DanhMucGas = (function () {
       if (email && String(u.email || '').toLowerCase() === email) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Email đã gắn với tài khoản khác', [{ khoa: 'email' }]);
     });
   }
+  // Tài khoản vai trò Đơn vị mà không có đơn vị đại diện sẽ không thấy dữ liệu nào.
+  function _kiemDonVi(r) {
+    if ((r.vaiTro || []).indexOf('DONVI') >= 0 && !(r.danhSachDonVi || []).length) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Vai trò Đơn vị cần chọn ít nhất một đơn vị đại diện', [{ khoa: 'danhSachDonVi', thongBao: 'Chọn đơn vị mà tài khoản này đại diện' }]);
+  }
   function nguoiDungDoc() { return _anDS('DM_NguoiDung', KhoDuLieu.docBang('DM_NguoiDung')); }
   // Thêm người dùng: sinh mật khẩu tạm, trả về một lần duy nhất.
   function nguoiDungThem(d, phien) {
     return KhoDuLieu.khoa(function () {   // kiểm trùng và ghi trong cùng một khóa: hai quản trị không tạo được trùng tên
     var r = _loc(d.banGhi); r.email = String(r.email || '').trim().toLowerCase(); r.tenDangNhap = String(r.tenDangNhap || '').trim();
-    _kiemTrung(r);
+    _kiemTrung(r); _kiemDonVi(r);
     var tam = XacThuc.taoMatKhauTam(), muoi = XacThuc.ngauNhienHex32();
     r.matKhauBam = MatKhau.bam(tam, muoi, XacThuc.sha256Hex); r.muoi = muoi; r.phienBanBam = 2; r.batBuocDoiMatKhau = true; r.soLanSai = 0; r.trangThai = r.trangThai || 'Hoạt động';
     var nd = KhoDuLieu.themDong('DM_NguoiDung', r, phien, d.canCu);
@@ -60,7 +64,10 @@ var DanhMucGas = (function () {
   function nguoiDungSua(d, phien) {
     var td = _loc(d.thayDoi); delete td.maNguoiDung;
     if (td.email !== undefined) td.email = String(td.email).trim().toLowerCase();
-    var kq = KhoDuLieu.khoa(function () { _kiemTrung(td, d.ma); return KhoDuLieu.capNhatDong('DM_NguoiDung', d.ma, td, phien, d.canCu || 'quản trị sửa'); });
+    var kq = KhoDuLieu.khoa(function () {
+      _kiemTrung(td, d.ma);
+      if (td.vaiTro !== undefined || td.danhSachDonVi !== undefined) _kiemDonVi(Object.assign({}, KhoDuLieu.timDong('DM_NguoiDung', d.ma), td));
+      return KhoDuLieu.capNhatDong('DM_NguoiDung', d.ma, td, phien, d.canCu || 'quản trị sửa'); });
     if (td.trangThai === 'Khóa') XacThuc.thuHoiMoiPhien(d.ma, phien);   // §10: khóa tài khoản thu hồi mọi phiên
     else if (td.vaiTro !== undefined || td.danhSachDonVi !== undefined || td.email !== undefined) XacThuc.capNhatMoiPhien(kq, phien);
     return Bang.anCotNhayCam('DM_NguoiDung', kq);

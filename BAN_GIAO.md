@@ -1,6 +1,6 @@
-# BÀN GIAO — HTTD 3.0 (cập nhật 04/12/2026)
+# BÀN GIAO — HTTD 3.0 (cập nhật 23/12/2026, bản 3.0.0)
 
-Tài liệu này để phiên làm việc sau (Claude hoặc người khác) nắm ngay tình trạng dự án. Đọc hết trước khi làm tiếp. Không chứa mật khẩu, khóa truy cập hay thông tin cá nhân.
+Tài liệu này để phiên làm việc sau (Claude hoặc người khác) nắm ngay tình trạng dự án. Đọc hết trước khi làm tiếp. Tài liệu ổn định đi kèm: `ARCHITECTURE.md` (kiến trúc), `DATA_SCHEMA.md` (cấu trúc bảng, máy sinh), `CHANGELOG.md` (phiên bản). Không chứa mật khẩu, khóa truy cập hay thông tin cá nhân.
 
 ## 1. Mục tiêu
 
@@ -33,39 +33,34 @@ Tài liệu này để phiên làm việc sau (Claude hoặc người khác) n�
 | Kho riêng tư `httd3-rieng` lưu `data/rieng/` (8 file) | Xong 30/11/2026 | Xem mục 6 |
 | **Giai đoạn 2a — Giao nhiệm vụ**: nhập kế hoạch từ file (Claude lập, hệ thống xem trước rồi ghi), biểu mẫu nhiệm vụ kế hoạch / việc phát sinh, cập nhật tiến độ, kết thúc, mở lại, màn **📋 Nhiệm vụ**, **✅ Việc của tôi**, script `nhiem_vu_mau.py` | Đã gộp, đã đẩy (01/12) | Hướng dẫn: tài liệu 10. Nghiệm thu: tài liệu 09 |
 | **Đợt 2d — Cổng Claude: hộp chờ trên Google Sheets**: file `HTTD3_HopThuClaude` (sheet `HopCho`, `DanhMuc`), lịch 5 phút, nhiệm vụ do Claude tạo ở trạng thái chờ xác nhận, nút Xác nhận / Bỏ / Xác nhận tất cả phiếu; chặn chữ thành công thức khi ghi Sheets; `NhiemVu` thêm 2 cột | Đã gộp, đã đẩy (05/12); giao diện đã lên GitHub Pages | Hướng dẫn và nghiệm thu: tài liệu 11 |
+| **Bản 3.0.0 — hoàn thiện để vận hành (giai đoạn 2b, 2c, 3, 4, 5)**: báo cáo kỳ, duyệt, tổng hợp; đầu vào, cần nhắc, email; số liệu chỉ tiêu, theo dõi ngưỡng, gộp chỉ tiêu chuẩn; minh chứng, báo cáo Word, dán từ Claude, Hôm nay; chuyển dữ liệu HTTD 2.0, mật khẩu tạm hàng loạt | Mr. Nobody cho phép bỏ bước duyệt (23/12). @@TRANGTHAI@@ | Thiết kế: `2026-12-23-httd3-hoan-thien-van-hanh-design.md`. Hướng dẫn: tài liệu 12–16 |
 | Mr. Nobody duyệt tử số/mẫu số TU-699 (174 chỉ tiêu) | Xong 29/11/2026 | File nội bộ `tu-mau-TU-699-da-duyet.xlsx` |
 | Mr. Nobody duyệt ghép: TT148 điểm 1; TU-699 điểm 0,88–1; tám điều chỉnh | Xong 29/11/2026 | Kết quả: `bang-ghep.xlsx`, 152 chỉ tiêu chuẩn, 339 dòng |
 | Gỡ email cá nhân khỏi lịch sử commit đã công khai | Đã viết lại lịch sử và đẩy (có sự đồng ý) | Còn bước phía GitHub, xem mục 3 |
 
-Kiểm thử hiện tại trên `main` (máy phiên, sau khi gộp đợt 2d):
-- `npm run test:all`: Apps Script 155/155, giao diện 32/32.
-- `python3 -I scripts/chuyen-doi/test_chuyen_doi.py`: 32/32.
+@@KIEMTHU@@
 
 ## 3. Việc đang dở và bước tiếp theo
 
-**Phía Claude (cần Mr. Nobody đồng ý):**
-1. **Bàn giao cho phiên chat** (tài liệu 11 mục 7): tên sheet, thứ tự cột, phiên bản hợp đồng, danh sách mã đơn vị/lĩnh vực; ID file do Mr. Nobody gửi trong phiên chat.
-2. Khi Mr. Nobody xác nhận GitHub Support đã xử lý xong, xóa bản sao lưu lịch sử `sao-luu-lich-su-truoc-khi-go-email.bundle`. File này nằm trong thư mục tạm của phiên cũ, có thể đã mất khi máy phiên bị thu hồi.
+**Phía Mr. Nobody (theo thứ tự; chi tiết từng bước ở tài liệu 15):**
+1. Cập nhật Apps Script lên 3.0.0: `clasp push`, chạy lại `chayThietLapLanDau`, `chayKiemTraThietLap`, triển khai New version trên deployment đang có.
+2. Quản trị → Mở màn chuyển dữ liệu: dán đường dẫn file HTTD 2.0, dọn dữ liệu thử, chạy thử, so số.
+3. Rà file nội bộ `ra-soat-truoc-khi-chuyen-HTTD2.xlsx` (Claude gửi trong phiên chat): việc đã xong chưa kết thúc, việc nhiều chủ trì, việc hạn 31/12/2026.
+4. Thử theo vai: tài liệu 16.
+5. Ngày chuyển 04/01/2027: khóa sửa ở 2.0, Chuyển tất cả, thử mật khẩu cũ, đặt mật khẩu tạm hàng loạt nếu cần, gửi tài liệu 12 cho đơn vị.
+6. Khi có email thật: điền vào Người dùng, đặt `batEmail` = Có.
+7. Việc cũ tạm hoãn từ 01/12: nhập bốn bộ chỉ tiêu (tài liệu 05) và ghép theo bảng (`bang-ghep.xlsx`). Chỉ tiêu chuyển từ 2.0 dùng được ngay, không phải chờ việc này; sau khi nhập và ghép, dùng nút **Gộp** để nhập hai chỉ tiêu chuẩn trùng nội hàm làm một.
+8. Gửi yêu cầu GitHub Support về lịch sử commit cũ (nội dung Claude đã gửi trong phiên chat) và bật "Keep my email addresses private".
 
-**Phía Mr. Nobody (theo thứ tự):**
-0. **Cập nhật Apps Script cho 2a và 2d (làm chung một lần; đợt 2d đã gộp và đẩy 05/12, mốc kiểm thử 15/12/2026):** theo tài liệu 02 Phần 6, hai đoạn "Cập nhật giai đoạn 2a" và "Cập nhật đợt 2d". Trước đó, chuyển dòng thử `THUYHC0M` trong `DM_LinhVuc` sang "Ngừng" hoặc xóa, để không bị chép sang sheet `DanhMuc` của hộp chờ. **Phải chạy lại `chayThietLapLanDau`** (bảng `NhiemVu` thêm cột, tạo file hộp chờ, lịch 5 phút). Kiểm tra "Lĩnh vực phụ trách" của từng chuyên viên. Gửi ID file `HTTD3_HopThuClaude` cho Claude trong phiên chat. Nghiệm thu theo tài liệu 09 (2a) và 11 (2d).
-1. Cập nhật Apps Script theo tài liệu 02, Phần 6.
-   - Nếu chưa cập nhật từ giai đoạn 1: làm đủ Phần 6, gồm chạy lại `chayThietLapLanDau`, vì 1b và tử/mẫu có thêm bảng, thêm cột.
-   - Riêng lần "Ghép theo bảng": chỉ cần `clasp push` và triển khai phiên bản mới.
-2. Nhập các bộ theo tài liệu 05, mục 2:
-   - `TU-699.xlsx` bản có tử số/mẫu số đã duyệt (Claude gửi ngày 29/11);
-   - `TT13-BNV`, `TT45-BKHCN`, `TT148-XA`, `TT148-TINH`;
-   - `LUAT-TK.xlsx` mới: xem trước phải ra **Sửa 137** nếu đã nhập bản cũ.
-3. Ghép theo bảng theo tài liệu 05, mục 4, với file `bang-ghep.xlsx`. Xem trước phải ra **Tạo mới 152 · Ghép 339 dòng**, không lỗi. *(Mr. Nobody tạm hoãn ngày 01/12/2026.)*
-4. Nghiệm thu theo tài liệu 06, 07, 08. *(Tạm hoãn ngày 01/12/2026.)*
-5. Gửi yêu cầu GitHub Support (nội dung soạn sẵn `yeu-cau-github-support.txt`, Claude đã gửi trong phiên chat) và bật "Keep my email addresses private" trong cài đặt email của GitHub.
+**Chưa kiểm được (không làm được từ phiên Claude trên mây):**
+- Chưa chạy trên Apps Script thật: mọi kiểm thử dùng Google Sheets, Drive, Gmail giả lập. Cần tài liệu 16 để xác nhận trên hệ thống thật.
+- Công thức băm mật khẩu của HTTD 2.0 chưa xác minh (không có mã nguồn). Hệ thống thử các cách ghép muối thường gặp; không khớp thì đặt mật khẩu tạm.
+- Thời gian chạy thật của 14 bước chuyển đổi và của bản sao lưu.
 
 **Phát triển tiếp:**
-- **Giai đoạn 2b — Báo cáo kỳ của đơn vị** và **2c — Nhắc hạn** (2c làm thêm sheet `TomTat` trong file hộp chờ cho lịch Claude đọc — thiết kế 2d mục 4.5) (thiết kế tổng thể, mục 8.1; thiết kế 2a đã chừa chỗ: ô "Chờ xác nhận", "Cần nhắc" ở Việc của tôi; nhiệm vụ định kỳ thôi hiện "đến hạn" khi đơn vị đã báo cáo kỳ). Đi theo đúng quy trình ở mục 5.
-- **Giai đoạn 3 — Chỉ tiêu:** nhập số liệu kỳ, tổng hợp, bảng theo dõi ngưỡng. Phải có chức năng **gộp hai chỉ tiêu chuẩn kèm số liệu** (quyết định 29/11/2026).
-- **Bảo trì:**
-  - nâng phiên bản GitHub Actions (cảnh báo Node 20 bị bỏ);
-  - nâng SheetJS lên 0.20.3, có SRI.
+- **Giai đoạn 6 — Bộ chỉ số**: tự đánh giá DTI, PAR INDEX (bảng `DM_ChiSo`, `ChiSo_TuDanhGia` đã có sẵn), minh chứng theo chỉ số.
+- Sau tuần đầu vận hành: xem thời gian phản hồi, số thư gửi mỗi ngày, phản hồi của đơn vị.
+- Bảo trì: SheetJS 0.20.x khi tải được; bàn giao hợp đồng JSON cho phiên chat (tài liệu 11 mục 7).
 
 ## 4. Các quyết định đã chốt (kèm lý do)
 
@@ -107,6 +102,24 @@ Tám điều chỉnh khi ghép:
 
 Phần công khai của các điều chỉnh nằm trong `BO_CAP_TT148` (`scripts/chuyen-doi/bang_ghep.py`). Phần có TU-699 nằm trong `data/rieng/bo-cap-ghep.json`, gồm đúng hai cặp: `TU-699:82`–`TT148-TINH:T0705` và `TU-699:11`–`TT148-XA:X0209`.
 
+**Quyết định ngày 23/12/2026 — Claude chốt thay, theo yêu cầu "bỏ qua các bước duyệt" (muốn đổi thì nói Claude):**
+
+| Quyết định | Nếu không hợp thì |
+|---|---|
+| Email mặc định tắt (`batEmail` = Không); thư nhắc chỉ vào ngày mốc, mỗi người tối đa một thư mỗi ngày | Đổi trong Cấu hình chung |
+| Báo cáo tính vào tổng hợp ngay khi gửi, chưa cần duyệt | Đặt `chiTinhSoLieuDaDuyet` = Có |
+| Tiến độ chỉ chép sang nhiệm vụ khi duyệt báo cáo của chủ trì ở kỳ mới nhất; "Hoàn thành" được duyệt thì nhiệm vụ một lần kết thúc | Bấm Mở lại; hoặc sửa `BaoCaoThuan` |
+| Phần trăm chung theo chủ trì, chưa có thì trung bình các đơn vị đã gửi | Sửa một hàm trong `BaoCaoThuan` |
+| Hạn chốt kỳ ngày 20 của tháng cuối; kỳ năm 20/11 (như 2.0) | Sửa ở Danh mục → Kỳ báo cáo |
+| Số liệu chỉ tiêu có hiệu lực ngay; số bị "yêu cầu gửi lại" tạm không tính | Nhập lại số hoặc nhờ đơn vị gửi lại |
+| Nhóm XA do Phòng Văn hóa – Xã hội (DV03) nhập; mẫu số 0 thì không có giá trị | Đổi nhóm ở Phân công |
+| Ngưỡng lấy mốc gần nhất chưa qua, trong mốc lấy mức cao nhất | Sửa một hàm trong `SoLieuThuan` |
+| Minh chứng không chia sẻ công khai; file tối đa 10 MB; chỉ người tải lên hoặc quản trị được xóa | File lớn: quản trị kéo vào Drive rồi bấm cập nhật danh sách |
+| Báo cáo tuần tính từ thứ Bảy đến thứ Sáu; người ký, ngày để trống | Đổi `ngayDauTuan` trong Cấu hình chung |
+| Chuyển đổi: giữ mã cũ, không chuyển email thử, nhiệm vụ nhiều chủ trì lấy đơn vị ghi đầu | Rà theo file nội bộ, sửa trên màn Nhiệm vụ |
+| Nhật ký chỉ đọc 3.000 dòng cuối khi không lọc mã; phiên hết hạn và kết quả toàn vẹn quá 90 ngày bị xóa mỗi đêm | Xem dữ liệu cũ ngay trong file `HTTD3_NhatKy` |
+| Giai đoạn 6 làm sau ngày chuyển | Bảng đã có sẵn, làm thêm bất kỳ lúc nào |
+
 ## 5. Quy tắc bắt buộc
 
 Các quy tắc này cũng ghi trong `CLAUDE.md`.
@@ -145,8 +158,8 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 ## 6. File quan trọng và phiên bản
 
 **Phiên bản:**
-- Mã: `main` trên GitHub và máy phiên gồm giai đoạn 2a (commit cuối của mã `17fcbe7`, sau đó là commit cập nhật bàn giao này).
-- Node v22.23.4; Python 3.13.18, openpyxl 3.1.5; SheetJS (`xlsx`) 0.18.5 (tải từ cdnjs); Playwright 1.63.0.
+- Mã: bản 3.0.0, xem `CHANGELOG.md`.
+- Node v22.23.4; Python 3.13.18, openpyxl 3.1.5; SheetJS (`xlsx`) 0.18.5 (lưu trong `web/js/lib/`); Playwright 1.63.0.
 - Apps Script chạy V8, múi giờ `Asia/Ho_Chi_Minh`. Thứ tự nạp file khai trong `.clasp.json` (`filePushOrder`).
 
 **Thiết kế và kế hoạch** (`docs/superpowers/`):
@@ -157,6 +170,7 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 - `specs/2026-11-29-httd3-ghep-theo-bang-design.md` (0.2)
 - `specs/2026-12-01-httd3-gd2a-giao-nhiem-vu-design.md` (0.2, giai đoạn 2a)
 - `specs/2026-12-04-httd3-cong-claude-hop-cho-sheets-design.md` (0.3, đợt 2d)
+- `specs/2026-12-23-httd3-hoan-thien-van-hanh-design.md` (giai đoạn 2b, 2c, 3, 4, 5)
 - `plans/`: kế hoạch tương ứng từng phần.
 
 **Tài liệu vận hành** (`docs/van-hanh/`):
@@ -174,6 +188,11 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 | 09 | Nghiệm thu giai đoạn 2a (giao nhiệm vụ) |
 | 10 | Giao nhiệm vụ: nhập kế hoạch, việc phát sinh, theo dõi tiến độ |
 | 11 | Cổng Claude: hộp chờ trên Google Sheets (hướng dẫn, nghiệm thu, bàn giao cho phiên chat) |
+| 12 | Hướng dẫn cho đơn vị, trường học, ấp |
+| 13 | Hướng dẫn cho chuyên viên, người kiểm duyệt, lãnh đạo |
+| 14 | Hướng dẫn quản trị hệ thống (tài khoản, cấu hình, lịch, khôi phục) |
+| 15 | Cập nhật lên 3.0.0, chuyển dữ liệu từ HTTD 2.0, lịch đến ngày chuyển |
+| 16 | Kịch bản thử theo vai trò |
 
 **Mã nguồn:**
 - **Lớp thuần** `gas/thuan/`:
@@ -188,6 +207,8 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
   - `ChiTieuGas.gs`: `chiTieu.doc`, `chiTiet`, `nhap`, `ghep`, `ghepBang`;
   - `NhiemVuGas.gs` (2a): `nhiemVu.doc`, `luu`, `nhap`, `capNhatTienDo`, `ketThuc`, `moLai`; (2d) `xacNhan`, `xacNhanPhieu`;
   - `HopChoGas.gs` (2d): thiết lập file hộp chờ, lịch `xuLyHopCho` 5 phút, chép `DanhMuc`;
+  - `BaoCaoGas.gs`, `NhacHanGas.gs`, `ThuGas.gs` (3.0.0): báo cáo kỳ, duyệt; đầu vào, nhắc hạn, `TomTat`; gửi thư có hạn mức;
+  - `SoLieuGas.gs`, `MinhChungGas.gs`, `SinhBaoCaoGas.gs`, `TongQuanGas.gs`, `ChuyenDoiGas.gs` (3.0.0); mỗi file đi với một module `…Thuan.gs` cùng tên ở lớp thuần;
   - `ThietLap.gs`, `XacThuc.gs`, `Main.gs`…
 - **Test Node:** `gas/test/*.test.js`. Môi trường giả lập Apps Script: `gas/test/_gia.js`, `_moiTruong.js`.
 - **Giao diện:**
@@ -233,11 +254,8 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 ## 7. Lỗi và vấn đề chưa xử lý (lỗi nhỏ để lại, Mr. Nobody chưa yêu cầu sửa)
 
 **Bảo mật, an toàn:**
-- `heThong.sucKhoe` gọi bằng GET không cần phiên vẫn trả tên file sao lưu, số lệch, danh sách thiếu thiết lập. Nên trả bản rút gọn khi không có phiên.
-- Thông báo "Tài khoản chưa có mật khẩu" để lộ việc tài khoản tồn tại.
-- `taoMatKhauTam` dùng `Math.random` (mật khẩu tạm buộc phải đổi); `MatKhau.khop` không so sánh hằng thời gian.
-- Kiểm tra trùng tên đăng nhập (`_kiemTrung`) nằm ngoài khóa: hai quản trị tạo cùng tên đồng thời có thể lọt.
-- SheetJS tải từ cdnjs chưa có SRI (integrity + crossOrigin).
+- `MatKhau.khop` không so sánh hằng thời gian (khó khai thác qua Apps Script vì mỗi lần gọi mất 1–3 giây).
+- SheetJS 0.18.5 có hai lỗ hổng đã công bố khi mở file độc hại (CVE-2023-30533, CVE-2024-22363); xem `ARCHITECTURE.md` mục 5.
 
 **Dữ liệu, nghiệp vụ:**
 - Ghép theo bảng mới kiểm tra "hết rồi mới ghi" cho từng lô, chưa cho cả hai lô cùng lúc. Lô sau lỗi thì chạy lại cùng file sẽ phục hồi.
@@ -260,24 +278,25 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 - Ô ngày kiểu Date của Excel được đọc thành "6/30/26" → báo L7 khó hiểu. File Claude lập dùng ô chữ nên không gặp; nếu tự sửa file, để ô dạng Text.
 - Nhập lại đặt loại văn bản mặc định "Kế hoạch" trước khi so, nên văn bản đang là "Quyết định" có thể bị đổi âm thầm; xem trước chưa hiện thay đổi của văn bản.
 - Nhắc N4 khi nhập file chỉ so tên trong file; biểu mẫu so với nhiệm vụ đã có của văn bản.
-- `nhiemVu.capNhatTienDo` phía máy chủ vẫn nhận nhiệm vụ đã kết thúc (chỉ giao diện ẩn nút); Mở lại giữ `hoanThanhLuc` và 100%.
 - Việc của tôi ghi "Không hạn" cho nhiệm vụ đã hết kỳ theo dõi, màn Nhiệm vụ ghi "Hết kỳ theo dõi".
 - Chưa phân trang khi trên 500 nhiệm vụ; ô tìm vẽ lại cả danh sách mỗi lần gõ.
-- `BoDem` lưu sau cùng (có từ trước): lỗi giữa chừng có thể cấp lại mã; `themDong` không kiểm mã tự sinh đã có.
 - Xem trước `nhiemVu.nhap` giữ khóa ghi chung tới 30 giây dù chỉ đọc.
-- `linkFile` nhận mọi kiểu URL (nên giới hạn http/https).
 - Thiếu test nhập lại nhiệm vụ đã Kết thúc (đúng theo cấu trúc mã).
 - Đường dẫn cũ `#/hom-nay` (đánh dấu trang) giữ người dùng ở Hôm nay, không vào màn mặc định mới.
 
 **Đợt 2d (soát cuối 04/12/2026, lỗi nhỏ để lại):**
-- Kết thúc (thay vì Bỏ) một nhiệm vụ đang chờ xác nhận giữ nhãn "Chờ xác nhận"; "Xác nhận tất cả phiếu" vẫn đánh dấu xác nhận cho nhiệm vụ đã Hủy; Mở lại nhiệm vụ đã Bỏ cho ra nhiệm vụ đang làm mang cờ "bỏ".
 - Chữ bắt đầu bằng dấu nháy đơn (vd. `'Tháng hành động'`) mất dấu nháy khi ghi.
-- `linkFile` của văn bản chưa giới hạn ở http/https.
 - Sheet `DanhMuc` chưa tính đơn vị "Ngừng" (theo `tinhTrang`) là không hoạt động; lĩnh vực luôn TRUE.
-- Bỏ nhiệm vụ không đổi `YeuCauDauVao` của nó (vẫn CHUA_GUI). **Đợt 2c phải loại nhiệm vụ chờ xác nhận và đã bỏ (và yêu cầu đầu vào của chúng) khỏi nhắc và khỏi `TomTat`.**
-- Tài khoản DONVI thấy nhiệm vụ nháp chờ xác nhận của đơn vị mình.
+- Bỏ nhiệm vụ không đổi `YeuCauDauVao` của nó (vẫn CHUA_GUI); màn Cần nhắc, email và `TomTat` đã tự loại các yêu cầu này.
 - `nhiemVu.xacNhanPhieu` đọc lại cả bảng cho từng nhiệm vụ; `kiemTraThietLap` thiếu ID hộp chờ thì bỏ qua kiểm sheet ba file chính, chưa kiểm sheet của file hộp chờ.
 - Vặt: ký tự BOM viết thẳng trong `HopChoThuan.gs`; `tenFile` nhật ký dùng `nguonPhieu` chưa chuẩn hóa; N10 chưa ánh xạ `viTri` về vị trí trong hợp đồng.
+
+**Hộp chờ Claude (ghi nhận thêm 06/12/2026):**
+- Phiếu báo `LOI_HE_THONG` thì mã phiếu đó không dùng lại được; lập phiếu mới với mã khác.
+- Xóa hẳn dòng gốc trong sheet `HopCho` rồi ghi lại cùng mã vẫn báo N10; sắp xếp lại sheet có thể đổi dòng nào được coi là dòng gốc.
+- Phiếu không có `maNgoai` mà nhập hai lần (với hai mã phiếu) thì tạo trùng nhiệm vụ. Phiên chat nên luôn ghi `maNgoai`.
+
+@@SOAT3@@
 
 **Giao diện, tài liệu, vận hành:**
 - Màn Ghép theo bảng:
@@ -290,13 +309,7 @@ Các quy tắc này cũng ghi trong `CLAUDE.md`.
 - Chỉ sửa sheet Bo thì nút Ghi bị khóa.
 - Bản tối (theo cài đặt máy) vẫn dùng nền sáng cho mục chọn và chip; chip lọc cao 36 px, dưới ngưỡng 44 px.
 - `DM_CauTruc` sửa được trên giao diện nhưng không có tác dụng (nên đặt chỉ đọc), và không làm mới khi chạy lại thiết lập. Sheet `ChiTieu_NguonQuyDinh` còn dữ liệu thì bị giữ mà không cảnh báo.
-- Tài liệu 02 (đoạn "Cập nhật Ghép theo bảng") liệt kê file thay đổi còn thiếu `ketnoi/KhoDuLieu.gs`. Không ảnh hưởng triển khai, vì `clasp push` đẩy tất cả file.
 - README dữ liệu còn câu "Không cần cài gói nào".
 - `KhoDuLieu.gs` còn chú thích cũ "<4 ký tự>"; vòng `daCap` trong `ghiLo` nay thừa. `KIEU_CHU` khai báo trùng ở `KhoDuLieu` và `ThietLap`.
-- Việc đêm:
-  - `kiemTraToanVenHangDem` ghi tối đa 501 dòng bằng 501 lần `setValues`, nên gộp một lần;
-  - chưa dọn `PhienDangNhap` quá hạn;
-  - đọc `NhatKy` nên theo khoảng dòng cuối khi bảng lớn.
 - `kiem-tra-api.mjs` để lại một dòng "THU…" mỗi lần chạy.
 - Vài chi tiết TU-699 (tên chỉ tiêu, mục tiêu STT 4 ">=10", mã TU-699:11, :13, :82, :122) có trong README, tài liệu 05, 06 và thiết kế công khai. Mức nhạy cảm thấp; **Mr. Nobody quyết định có gỡ hay không**.
-- GitHub Actions dùng phiên bản Node 20 sắp bị bỏ, cần nâng.

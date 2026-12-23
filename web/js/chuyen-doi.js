@@ -36,19 +36,21 @@ HTTD3.chuyenDoi = (function () {
     }
 
     // ----- 2. Dọn dữ liệu thử -----
+    function demThu(nv, ct) { return [nv || !ct ? nv + ' nhiệm vụ' : '', ct ? ct + ' chỉ tiêu' : ''].filter(Boolean).join(', '); }
     function theDonThu() {
       var the = el('section', { class: 'the', 'data-test': 'don-thu' });
       function veThe() {
         the.innerHTML = ''; the.appendChild(el('h2', { text: '2. Dọn dữ liệu thử' }));
-        if (!d.soThu) { the.appendChild(el('p', { class: 'phu', text: 'Không còn nhiệm vụ nào có tên bắt đầu bằng "[Thử]".' })); return; }
-        the.appendChild(el('p', { text: d.soThu + ' nhiệm vụ có tên bắt đầu bằng "[Thử]". Nên dọn trước khi giao hệ thống cho các đơn vị.' }));
+        if (!d.soThu && !d.soChiTieuThu) { the.appendChild(el('p', { class: 'phu', text: 'Không còn nhiệm vụ, chỉ tiêu nào có tên bắt đầu bằng "[Thử]".' })); return; }
+        the.appendChild(el('p', { text: demThu(d.soThu, d.soChiTieuThu) + ' có tên bắt đầu bằng "[Thử]". Nên dọn trước khi giao hệ thống cho các đơn vị.' }));
         the.appendChild(el('div', { class: 'hang-nut' }, [nut('nut-xem-thu', 'nut-phu', 'Xem danh sách và dọn', function (ev) { ui.ban(ev.currentTarget, api.goiApi('chuyenDoi.donThu', { thu: true })).then(moTam).catch(function (e) { ui.thongBao(e.message, 'loi'); }); })]));
       }
       function moTam(kq) {
-        ui.moTamTruot('Dọn dữ liệu thử', el('div', {}, [el('p', { text: kq.soNhiemVu + ' nhiệm vụ và ' + kq.soLienQuan + ' mục liên quan (báo cáo, yêu cầu, minh chứng, văn bản thử) sẽ chuyển sang trạng thái Xóa mềm, vẫn còn trong Google Sheets nếu cần lấy lại.' }),
-          el('ul', {}, kq.ten.map(function (t) { return el('li', { text: t }); })), kq.soNhiemVu > kq.ten.length ? el('p', { class: 'phu', text: '… và ' + (kq.soNhiemVu - kq.ten.length) + ' nhiệm vụ nữa' }) : null,
-          el('div', { class: 'hang-nut' }, [nut('nut-don-thu', 'nut-chinh', 'Dọn ' + kq.soNhiemVu + ' nhiệm vụ', function (ev) {
-            ui.ban(ev.currentTarget, api.goiApi('chuyenDoi.donThu', {})).then(function (r) { d.soThu = 0; ui.dongTamTruot(); veThe(); ui.thongBao('Đã dọn ' + r.soNhiemVu + ' nhiệm vụ thử', 'thanh-cong'); }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
+        var tong = kq.soNhiemVu + (kq.soChiTieu || 0);
+        ui.moTamTruot('Dọn dữ liệu thử', el('div', {}, [el('p', { text: demThu(kq.soNhiemVu, kq.soChiTieu) + ' và ' + kq.soLienQuan + ' mục liên quan (báo cáo, yêu cầu, số liệu, minh chứng, văn bản thử) sẽ chuyển sang trạng thái Xóa mềm, vẫn còn trong Google Sheets nếu cần lấy lại.' }),
+          el('ul', {}, kq.ten.map(function (t) { return el('li', { text: t }); })), tong > kq.ten.length ? el('p', { class: 'phu', text: '… và ' + (tong - kq.ten.length) + ' mục nữa' }) : null,
+          el('div', { class: 'hang-nut' }, [nut('nut-don-thu', 'nut-chinh', 'Dọn ' + demThu(kq.soNhiemVu, kq.soChiTieu), function (ev) {
+            ui.ban(ev.currentTarget, api.goiApi('chuyenDoi.donThu', {})).then(function (r) { d.soThu = 0; d.soChiTieuThu = 0; ui.dongTamTruot(); veThe(); ui.thongBao('Đã dọn ' + demThu(r.soNhiemVu, r.soChiTieu) + ' thử', 'thanh-cong'); }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
           })])]), { test: 'tam-don-thu' });
       }
       veThe(); return the;
