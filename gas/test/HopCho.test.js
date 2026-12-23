@@ -102,6 +102,77 @@ test('2d hộp chờ: phiếu lỗi không ghi dữ liệu; mã phiếu dùng l�
   assert.equal(docMoi(ctx, 'NhiemVu').length, 3);
 });
 
+test('nghiệm thu mục 3: ghi lại ở dòng mới mã phiếu đã DA_NHAP → LOI H1, không trả lại mã nhiệm vụ, dòng gốc giữ nguyên', () => {
+  const { ctx } = quanTri();
+  const ma = 'CL-20261213-181600-01';
+  ghiPhieu(ctx, ma, [nv(1), nv(2)]);
+  ctx.HopChoGas.xuLyHopCho();
+  const goc = j(dongCua(ctx, ma)[0]);
+  assert.equal(goc[4], 'DA_NHAP');
+  ghiPhieu(ctx, ma, [nv(3)]);
+  deq(ctx.HopChoGas.xuLyHopCho().ketQua, [{ maPhieu: ma, trangThai: 'LOI' }]);
+  const ds = dongCua(ctx, ma);
+  deq(ds[0], goc, 'dòng gốc bị đổi');
+  assert.equal(ds[1][4], 'LOI'); assert.match(ds[1][7], /H1/); deq(JSON.parse(ds[1][6]), []);
+  assert.equal(docMoi(ctx, 'NhiemVu').length, 2);
+  assert.equal(docMoi(ctx, 'HopThuClaude').length, 1);
+});
+
+test('nghiệm thu mục 3: hai dòng cùng mã chờ trong một lượt → dòng đầu nhập, dòng sau LOI H1', () => {
+  const { ctx } = quanTri();
+  const ma = 'CL-20261213-181600-02';
+  ghiPhieu(ctx, ma, [nv(1)]); ghiPhieu(ctx, ma, [nv(2)]);
+  deq(ctx.HopChoGas.xuLyHopCho().ketQua.map((k) => k.trangThai), ['DA_NHAP', 'LOI']);
+  const ds = dongCua(ctx, ma);
+  assert.match(ds[1][7], /H1/);
+  assert.equal(docMoi(ctx, 'NhiemVu').length, 1);
+});
+
+test('nghiệm thu mục 3: dòng trùng mã mà bước kiểm tra ném lỗi → LOI_HE_THONG, không nhận nhiệm vụ của dòng gốc', () => {
+  const { ctx } = quanTri();
+  const ma = 'CL-20261213-181600-03';
+  ghiPhieu(ctx, ma, [nv(1)]);
+  ctx.HopChoGas.xuLyHopCho();
+  const goc = j(dongCua(ctx, ma)[0]);
+  ghiPhieu(ctx, ma, [nv(2)]);
+  const cu = ctx.HopChoThuan.keHoachPhieu;
+  ctx.HopChoThuan.keHoachPhieu = () => { throw new Error('lỗi thử'); };
+  try { ctx.HopChoGas.xuLyHopCho(); } finally { ctx.HopChoThuan.keHoachPhieu = cu; }
+  const ds = dongCua(ctx, ma);
+  deq(ds[0], goc);
+  assert.equal(ds[1][4], 'LOI'); assert.match(ds[1][7], /LOI_HE_THONG/); deq(JSON.parse(ds[1][6]), []);
+});
+
+test('nghiệm thu mục 3: phiếu gốc LOI_HE_THONG (chưa có nhật ký), ghi lại cùng mã → H1, chưa tạo gì', () => {
+  const { ctx } = quanTri();
+  const ma = 'CL-20261213-181600-04';
+  ghiPhieu(ctx, ma, [nv(1)]);
+  const cu = ctx.HopChoThuan.keHoachPhieu;
+  ctx.HopChoThuan.keHoachPhieu = () => { throw new Error('lỗi thử'); };
+  try { ctx.HopChoGas.xuLyHopCho(); } finally { ctx.HopChoThuan.keHoachPhieu = cu; }
+  assert.match(dongCua(ctx, ma)[0][7], /LOI_HE_THONG/);
+  ghiPhieu(ctx, ma, [nv(1)]);
+  ctx.HopChoGas.xuLyHopCho();
+  assert.match(dongCua(ctx, ma)[1][7], /H1/);
+  assert.equal(docMoi(ctx, 'NhiemVu').length, 0);
+  assert.equal(docMoi(ctx, 'HopThuClaude').length, 0);
+});
+
+test('nghiệm thu mục 3: phiếu gốc CANH_BAO N10 (không ghi được nhật ký), ghi lại cùng mã → H1 chứ không phải N8', () => {
+  const { ctx } = quanTri();
+  const ma = 'CL-20261213-181600-05';
+  ghiPhieu(ctx, ma, [nv(1), nv(2)]);
+  const cu = ctx.KhoDuLieu.themDong;
+  ctx.KhoDuLieu.themDong = function (bang) { if (bang === 'HopThuClaude') throw new Error('lỗi thử'); return cu.apply(this, arguments); };
+  try { ctx.HopChoGas.xuLyHopCho(); } finally { ctx.KhoDuLieu.themDong = cu; }
+  assert.equal(dongCua(ctx, ma)[0][4], 'CANH_BAO');
+  ghiPhieu(ctx, ma, [nv(1), nv(2)]);
+  ctx.HopChoGas.xuLyHopCho();
+  const d = dongCua(ctx, ma)[1];
+  assert.equal(d[4], 'LOI'); assert.match(d[7], /H1/);
+  assert.equal(docMoi(ctx, 'NhiemVu').length, 2);
+});
+
 test('soát C1: lỗi khi ghi nhật ký sau khi đã ghi nhiệm vụ → phiếu hoàn tất CANH_BAO N10 ngay, phiếu sau vẫn chạy', () => {
   const { ctx } = quanTri();
   ghiPhieu(ctx, 'CL-20261204-100000-01', [nv(1), nv(2)]);

@@ -42,3 +42,17 @@
    - an ninh mạng → Công an xã;
    - số hóa hồ sơ thủ tục hành chính → Trung tâm Phục vụ hành chính công.
 10. **Báo cáo trung thực:** mỗi quyết định đưa ra thay Mr. Nobody phải được báo lại kèm "nếu sai thì sao". Chủ động đề xuất cải tiến khi thấy cơ hội.
+
+## Bàn giao giữa các phiên
+- Khi người dùng yêu cầu "lập bàn giao": thực hiện đúng lệnh ở mục 4.2 của docs/ban-giao/HUONG_DAN_BAN_GIAO.md.
+- Khi người dùng yêu cầu "lập bàn giao gấp": thực hiện đúng lệnh ở mục 5 của file đó.
+- Khi người dùng yêu cầu "tiếp nhận bàn giao": thực hiện đúng lệnh ở mục 4.7 của file đó; không sửa file nào trước khi người dùng xác nhận.
+
+## Compact Instructions
+Khi nén ngữ cảnh, bắt buộc giữ lại:
+- Việc đang dở: file, hàm, đã sửa đến đâu, bước tiếp theo
+- Mã commit gần nhất và phiên bản đang chạy chính thức
+- Các quyết định đã chốt kèm lý do
+- Vùng nguy hiểm và các thao tác phải hỏi người dùng
+- Lỗi đang mở và cách tái hiện
+Có thể bỏ: kết quả lệnh dài, nội dung file đã đọc, các lần thử thất bại (chỉ giữ một dòng kết luận).

@@ -94,15 +94,17 @@ L1–L12 và N1–N7 giữ đúng nghĩa ở tài liệu 10, mục 3. Riêng h�
 
 | Mã | Loại | Nghĩa là gì | Sửa thế nào |
 |---|---|---|---|
-| H1 | Lỗi | `maPhieu` sai dạng hoặc đã dùng; `nguonPhieu` không thuộc `QLVB`, `CHUOI_VB`, `CHAT` | Ghi phiếu mới, mã mới đúng dạng |
+| H1 | Lỗi | `maPhieu` sai dạng hoặc đã dùng (kể cả khi ghi lại ở dòng mới mã của một phiếu đã có kết quả; dòng gốc giữ nguyên kết quả); `nguonPhieu` không thuộc `QLVB`, `CHUOI_VB`, `CHAT` | Ghi phiếu mới, mã mới đúng dạng |
 | H2 | Lỗi | `hopDongJson` không đọc được, bọc trong dấu ```, hoặc dài quá 50.000 ký tự | Chỉ ghi chuỗi JSON; dài thì chia nhiều phiếu |
 | H3 | Lỗi | `phienBanHopDong` không phải 1 hoặc 2 | Ghi 2 |
 | H4 | Lỗi | Phiếu không có nhiệm vụ, hoặc quá 50 nhiệm vụ | Chia nhiều phiếu |
 | L13 | Lỗi | Yêu cầu đầu vào thiếu đơn vị hoặc nội dung, đơn vị không có trong danh mục, hạn cung cấp sai ngày | Sửa theo `DanhMuc`; ngày dạng `yyyy-mm-dd` |
 | N8 | Nhắc | `maNgoai` đã có ở nhiệm vụ do Claude tạo trước đó (chưa bị Bỏ): không tạo lại | Không cần làm gì; `maDaCap` ghi mã đã có kèm `"daCo": true` |
 | N9 | Nhắc | Mã chỉ số chưa có trong danh mục chỉ số (giai đoạn 6 mới có) | Mã đó bị bỏ, nhiệm vụ vẫn được tạo |
-| N10 | Nhắc | Phiếu được hoàn tất sau một lần chạy bị dừng giữa chừng, hoặc lỗi xảy ra sau khi đã ghi nhiệm vụ (ví dụ chưa ghi được yêu cầu đầu vào hoặc nhật ký) | Mở các nhiệm vụ trong `maDaCap`, kiểm tra yêu cầu đầu vào. **Không** ghi lại phiếu |
+| N10 | Nhắc | Phiếu được hoàn tất sau một lần chạy bị dừng giữa chừng, hoặc lỗi xảy ra sau khi đã ghi nhiệm vụ (ví dụ chưa ghi được yêu cầu đầu vào hoặc nhật ký) (chỉ khi chưa dòng nào cùng mã có kết quả) | Mở các nhiệm vụ trong `maDaCap`, kiểm tra yêu cầu đầu vào. **Không** ghi lại phiếu |
 | LOI_HE_THONG | Lỗi | Lỗi khi ghi, không do nội dung phiếu (ví dụ Sheets bận) | Ghi lại phiếu với mã mới; lặp lại thì báo Claude |
+
+**Hai điều Claude phải nhớ khi ghi phiếu:** không xóa dòng đã có kết quả; và trước khi gửi lại một phiếu, xem đã có dòng cùng mã ở trạng thái `DA_NHAP` hoặc `CANH_BAO` chưa. Có rồi nghĩa là phiếu đã nhập: đọc mã nhiệm vụ ở cột G, không gửi lại. Phiếu `LOI` thì sửa rồi ghi **dòng mới với mã phiếu mới**.
 
 Có một lỗi là cả phiếu `LOI`, không ghi dòng nào. Phiếu sửa lại phải ghi thành **dòng mới, mã mới**.
 

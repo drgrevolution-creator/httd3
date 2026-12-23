@@ -82,15 +82,21 @@ var HopChoGas = (function () {
 
   // Các dòng phiếu đang chờ: chỉ đọc cột mã phiếu (A) và trạng thái (E), không đọc cột hợp đồng (rất dài).
   // Đọc lại mỗi lần, vì người có thể sắp xếp/xóa dòng. Trạng thái so không phân biệt hoa thường, bỏ khoảng trắng.
-  function _phieuCho(sh) {
+  function _cacDong(sh) {
     var n = sh.getLastRow() - DONG_DAU + 1, ra = [];
     if (n <= 0) return ra;
     var ma = sh.getRange(DONG_DAU, 1, n, 1).getValues(), tt = sh.getRange(DONG_DAU, 5, n, 1).getValues();
     for (var i = 0; i < n; i++) {
-      if (String(tt[i][0] === undefined || tt[i][0] === null ? '' : tt[i][0]).trim().toUpperCase() !== 'CHO_NHAP') continue;
-      ra.push({ hang: DONG_DAU + i, maPhieu: _chu(ma[i][0]).trim() });
+      ra.push({ hang: DONG_DAU + i, maPhieu: _chu(ma[i][0]).trim(), trangThai: String(tt[i][0] === undefined || tt[i][0] === null ? '' : tt[i][0]).trim().toUpperCase() });
     }
     return ra;
+  }
+  function _phieuCho(sh) {
+    return _cacDong(sh).filter(function (d) { return d.trangThai === 'CHO_NHAP'; }).map(function (d) { return { hang: d.hang, maPhieu: d.maPhieu }; });
+  }
+  // Mã phiếu đã có một dòng mang kết quả: dòng CHO_NHAP mới cùng mã là ghi trùng (H1), không phải phục hồi.
+  function _daCoKetQua(sh, maPhieu) {
+    return _cacDong(sh).some(function (d) { return d.maPhieu === maPhieu && d.trangThai !== '' && d.trangThai !== 'CHO_NHAP'; });
   }
   // Đọc đủ 4 cột Claude ghi của một dòng.
   function _docPhieu(sh, d) {
@@ -187,7 +193,9 @@ var HopChoGas = (function () {
     var daDung = KhoDuLieu.docBang('HopThuClaude', { baoGomXoaMem: true }).map(function (r) { return String(r.maFile); });
     var dsNV = KhoDuLieu.docBang('NhiemVu');
     var maHopLe = HopChoThuan.RE_MA_PHIEU.test(d.maPhieu), kq, maCap = [];
-    var cuaPhieu = maHopLe ? dsNV.filter(function (n) { return n.maPhieuClaude === d.maPhieu; }) : [];
+    var ghiTrung = maHopLe && _daCoKetQua(sh, d.maPhieu);
+    if (ghiTrung && daDung.indexOf(d.maPhieu) < 0) daDung.push(d.maPhieu);
+    var cuaPhieu = (maHopLe && !ghiTrung) ? dsNV.filter(function (n) { return n.maPhieuClaude === d.maPhieu; }) : [];
     if (cuaPhieu.length) {
       // Phiếu đã có nhiệm vụ (lần chạy trước dừng trước khi ghi nhật ký hoặc ô kết quả): chỉ ghi phần còn thiếu, không ghi thêm nhiệm vụ.
       kq = _kqPhucHoi(cuaPhieu, 'Phiếu được hoàn tất sau lần chạy bị dừng; kiểm tra lại yêu cầu đầu vào');
@@ -200,7 +208,7 @@ var HopChoGas = (function () {
       if (kq.trangThai !== 'LOI') maCap = _ghiDuLieu(kq, d.maPhieu);
     }
     var o = HopChoThuan.ketQuaDong(kq, maCap, KhoDuLieu.bayGioIso());
-    var dungMa = maHopLe && daDung.indexOf(d.maPhieu) < 0;
+    var dungMa = maHopLe && !ghiTrung && daDung.indexOf(d.maPhieu) < 0;
     if (dungMa) _nhatKy(d.maPhieu, d.nguonPhieu, kq, maCap.length);
     _ghiKetQua(sh, d.maPhieu, o);
     return { maPhieu: d.maPhieu, trangThai: kq.trangThai };
@@ -211,7 +219,7 @@ var HopChoGas = (function () {
     try { return _xuLyPhieu(sh, d); } catch (e) {
       var tb = String((e && (e.thongBao || e.message)) || e).slice(0, 500);
       try {
-        var cua = _cuaPhieu(d.maPhieu), kq;
+        var cua = _daCoKetQua(sh, d.maPhieu) ? [] : _cuaPhieu(d.maPhieu), kq;
         if (cua.length) kq = _kqPhucHoi(cua, 'Đã ghi nhiệm vụ nhưng lỗi khi hoàn tất phiếu (' + tb + '); kiểm tra lại yêu cầu đầu vào');
         else kq = { trangThai: 'LOI', nhac: [], them: [], boQua: [], loi: [{ viTri: 0, maNgoai: '', ma: 'LOI_HE_THONG', khoa: '', thongBao: 'Lỗi khi xử lý phiếu, chưa ghi nhiệm vụ nào: ' + tb }] };
         _ghiKetQua(sh, d.maPhieu, HopChoThuan.ketQuaDong(kq, cua.map(function (n) { return n.maNhiemVu; }), KhoDuLieu.bayGioIso()));
