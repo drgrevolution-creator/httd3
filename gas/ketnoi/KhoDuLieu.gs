@@ -33,7 +33,10 @@ var KhoDuLieu = (function () {
     var lock = LockService.getScriptLock();
     if (!lock.tryLock(30000)) throw _loi('HE_THONG_BAN', 'Hệ thống đang bận, vui lòng thử lại sau ít giây');
     _dangGiuKhoa = true;
-    try { return fn(); } finally { _dangGiuKhoa = false; lock.releaseLock(); }
+    // Đẩy hết dữ liệu xuống Sheets TRƯỚC khi nhả khóa: Apps Script ghi trễ, nhả sớm thì lần chạy khác đọc getLastRow cũ và ghi đè.
+    try { var kq = fn(); SpreadsheetApp.flush(); return kq; }
+    catch (e) { try { SpreadsheetApp.flush(); } catch (e2) { console.error('flush: ' + e2); } throw e; }
+    finally { _dangGiuKhoa = false; lock.releaseLock(); }
   }
 
   // Tiêu đề dòng 1 phải khớp sơ đồ (cột thừa ở cuối được bỏ qua). Lệch → trả thông báo, khớp → null.
@@ -82,6 +85,13 @@ var KhoDuLieu = (function () {
     return tc;
   }
 
+  // Bảo đảm sheet có ít nhất dongCuoi dòng. Lưới của sheet có số dòng cố định (5.002 sau lần thiết lập); ghi vào dòng ngoài lưới
+  // sẽ báo lỗi, nên nới thêm mỗi lần ít nhất 1.000 dòng.
+  function _baoDamDong(sh, dongCuoi) {
+    var max = sh.getMaxRows();
+    if (dongCuoi > max) sh.insertRowsAfter(max, Math.max(dongCuoi - max, 1000));
+  }
+
   // Định dạng ô của một dòng đã qua Bang.thanhDong: cột chữ là '@' để Sheets không tự đổi kiểu; riêng ô bắt đầu bằng
   // dấu nháy đơn (chữ mở đầu bằng = + - @) để General, vì dấu nháy là cách chuẩn giữ chữ ở định dạng này.
   function _dinhDang(cot, dong) {
@@ -90,6 +100,7 @@ var KhoDuLieu = (function () {
   // Định dạng ô của một dòng: cột chữ là '@' để Sheets không tự đổi kiểu.
   function _ghiDong(sh, viTri, tenBang, banGhi) {
     var cot = SoDo.BANG[tenBang].cot;
+    _baoDamDong(sh, viTri);
     var rg = sh.getRange(viTri, 1, 1, cot.length), dong = Bang.thanhDong(tenBang, banGhi);
     rg.setNumberFormats([_dinhDang(cot, dong)]);
     rg.setValues([dong]);
@@ -108,6 +119,10 @@ var KhoDuLieu = (function () {
     var sh = _sheet('BoDem'), gt = sh.getLastRow() >= 3 ? sh.getRange(3, 1, sh.getLastRow() - 2, 3).getValues() : [];
     var nam = new Date().getFullYear(), viTri = -1, soHienTai = 0, namLuu = nam;
     for (var i = 0; i < gt.length; i++) if (String(gt[i][0]) === b.tienToMa) { viTri = i + 3; namLuu = Number(gt[i][1]) || nam; soHienTai = Number(gt[i][2]) || 0; break; }
+    // Bộ đếm có thể thấp hơn mã thật (lần ghi trước đứt giữa chừng, sheet sửa tay): lấy số lớn hơn giữa bộ đếm và mã đang có.
+    var kc = SoDo.khoaChinh(tenBang), lonNhat = MaSo.soLonNhat(tenBang, docBang(tenBang, { baoGomXoaMem: true }).map(function (r) { return r[kc]; }), nam);
+    if (b.dinhDangMa === 'NAM-4' && namLuu !== nam) { soHienTai = 0; namLuu = nam; }
+    if (lonNhat > soHienTai) soHienTai = lonNhat;
     var ma = [], kq = null;
     for (var k = 0; k < n; k++) {
       kq = MaSo.sinh(tenBang, { soHienTai: soHienTai, nam: namLuu, namHienTai: nam });
@@ -119,7 +134,6 @@ var KhoDuLieu = (function () {
     } };
   }
 
-  // Mã theo thời gian cho bảng nhật ký: <tienTo>-<yyyyMMddHHmmss>-<4 ký tự>.
   // Mã theo thời gian (nhật ký, phiên…): <tiền tố>-<yyyyMMddHHmmss>-<8 ký tự ngẫu nhiên>. Nhớ các mã đã cấp trong lần chạy
   // này để hai lô ghi liền nhau trong cùng một giây (ví dụ ghép theo bảng: lô chỉ tiêu chuẩn rồi lô dòng) không bao giờ trùng.
   var _maDaCap = {};
@@ -141,6 +155,47 @@ var KhoDuLieu = (function () {
       _ghiDong(sh, sh.getLastRow() + 1, tenBang, r);
       _xoaCache(tenBang);
       return r;
+    });
+  }
+
+  // Ghi nhiều dòng một lần, không kiểm tra sơ đồ (kết quả toàn vẹn, lịch sử, biên bản chuyển đổi).
+  function themNhieuThang(tenBang, ds) {
+    if (!ds || !ds.length) return 0;
+    var kc = SoDo.khoaChinh(tenBang), gio = bayGioIso();
+    var dong = ds.map(function (r0) { var r = Object.assign({ tinhTrang: 'Hoạt động', taoLuc: gio }, r0); if (!r[kc]) r[kc] = maThoiGian(tenBang); return r; });
+    return khoa(function () {
+      var sh = _sheet(tenBang);
+      _ghiKhoi(sh, sh.getLastRow() + 1, tenBang, dong);
+      _xoaCache(tenBang);
+      return dong.length;
+    });
+  }
+
+  // Đọc tối đa n dòng CUỐI của bảng lớn chỉ thêm vào cuối (nhật ký, sao lưu…), không đọc cả bảng.
+  function docCuoi(tenBang, n) {
+    var sh = _sheet(tenBang), cuoi = sh.getLastRow(), soCot = SoDo.BANG[tenBang].cot.length;
+    if (cuoi < 3) return [];
+    var hang1 = sh.getRange(1, 1, 1, soCot).getValues()[0], lech = _lechTieuDe(tenBang, hang1);
+    if (lech) throw _loi('CHUA_THIET_LAP', lech);
+    var dau = Math.max(3, cuoi - n + 1);
+    return Bang.tuMaTran(tenBang, [hang1, []].concat(sh.getRange(dau, 1, cuoi - dau + 1, soCot).getValues())).banGhi
+      .map(function (r) { r.__dong += dau - 3; return r; });
+  }
+
+  // Xóa hẳn các dòng thỏa điều kiện. CHỈ dùng cho bảng kỹ thuật (phiên đăng nhập, kết quả toàn vẹn cũ); dữ liệu nghiệp vụ dùng Xóa mềm.
+  function xoaDong(tenBang, dieuKien) {
+    if (tenBang !== 'PhienDangNhap' && tenBang !== 'KiemTraToanVen') throw _loi('LOI_HE_THONG', 'Không được xóa dòng của bảng ' + tenBang);
+    return khoa(function () {
+      _xoaCache(tenBang);
+      var so = docBang(tenBang, { baoGomXoaMem: true }).filter(dieuKien).map(function (r) { return r.__dong; }).sort(function (a, b) { return b - a; });
+      var sh = _sheet(tenBang);
+      for (var i = 0; i < so.length;) {                    // gộp các dòng liền nhau, xóa từ dưới lên
+        var k = i; while (k + 1 < so.length && so[k + 1] === so[k] - 1) k++;
+        sh.deleteRows(so[k], k - i + 1);
+        i = k + 1;
+      }
+      _xoaCache(tenBang);
+      return so.length;
     });
   }
 
@@ -201,6 +256,7 @@ var KhoDuLieu = (function () {
   function _ghiKhoi(sh, viTri, tenBang, dsBanGhi) {
     if (!dsBanGhi.length) return;
     var cot = SoDo.BANG[tenBang].cot;
+    _baoDamDong(sh, viTri + dsBanGhi.length - 1);
     var rg = sh.getRange(viTri, 1, dsBanGhi.length, cot.length), dong = dsBanGhi.map(function (r) { return Bang.thanhDong(tenBang, r); });
     rg.setNumberFormats(dong.map(function (d) { return _dinhDang(cot, d); }));
     rg.setValues(dong);
@@ -289,5 +345,5 @@ var KhoDuLieu = (function () {
   }
 
   return { idFile: idFile, bayGioIso: bayGioIso, khoa: khoa, docBang: docBang, timDong: timDong, thamChieuCua: thamChieuCua, capMa: capMa, maThoiGian: maThoiGian,
-    themDongThang: themDongThang, ghiNhatKy: ghiNhatKy, themDong: themDong, capNhatDong: capNhatDong, ghiLo: ghiLo, docCauHinh: docCauHinh, kiemTieuDe: kiemTieuDe, _sheet: _sheet, _ss: _ss, _xoaCache: _xoaCache, _loi: _loi };
+    themDongThang: themDongThang, themNhieuThang: themNhieuThang, docCuoi: docCuoi, xoaDong: xoaDong, ghiNhatKy: ghiNhatKy, themDong: themDong, capNhatDong: capNhatDong, ghiLo: ghiLo, docCauHinh: docCauHinh, kiemTieuDe: kiemTieuDe, _sheet: _sheet, _ss: _ss, _xoaCache: _xoaCache, _loi: _loi };
 })();

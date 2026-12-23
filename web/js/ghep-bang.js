@@ -10,7 +10,7 @@ HTTD3.ghepBang = (function () {
     var nc = HTTD3.nhapChiTieu;
     return Promise.all([nc.taiSheetJS(), file.arrayBuffer()]).then(function (kq) {
       var XLSX = kq[0], wb;
-      try { wb = XLSX.read(new Uint8Array(kq[1]), { type: 'array' }); } catch (e) { throw new Error('Không đọc được file Excel: ' + e.message); }
+      try { wb = XLSX.read(new Uint8Array(kq[1]), { type: 'array', dateNF: 'yyyy-mm-dd' }); } catch (e) { throw new Error('Không đọc được file Excel: ' + e.message); }
       if (!wb.Sheets.BangGhep) throw new Error('File không phải bảng ghép: cần sheet "BangGhep" (file bảng ghép do Claude lập).');
       var s = nc.docSheet(XLSX, wb.Sheets.BangGhep);
       if (KHOA_CAN.some(function (k) { return s.khoa.indexOf(k) < 0; })) throw new Error('Sheet "BangGhep" thiếu dòng 1 là mã cột (maChiTieu, maTrongBo, vaiTro…). Đừng sửa hoặc xóa dòng 1.');

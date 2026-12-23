@@ -219,6 +219,11 @@ var NhiemVuThuan = (function () {
     else vb.ngayBanHanh = ngayVb;
     if (!vb.trichYeu) loi.push({ dong: 0, ma: 'L9', khoa: 'trichYeu', thongBao: tt + 'thiếu trích yếu' });
     if (!vb.loaiVanBan) vb.loaiVanBan = nc.loaiMacDinh || 'Kế hoạch';
+    // Liên kết: chỉ nhận http/https; ghi thiếu "https://" (drive.google.com/…) thì tự thêm.
+    if (vb.linkFile && !/^https?:\/\//i.test(vb.linkFile)) {
+      if (/^[\w-]+(\.[\w-]+)+([\/?#]|$)/.test(vb.linkFile)) vb.linkFile = 'https://' + vb.linkFile;
+      else loi.push({ dong: 0, ma: 'L9', khoa: 'linkFile', thongBao: tt + 'link file phải bắt đầu bằng http:// hoặc https://' });
+    }
     var tc = nc.tuyChon || {};
     ['capBanHanh', 'loaiVanBan'].forEach(function (k) {
       if (!vb[k] || !Array.isArray(tc[k])) return;

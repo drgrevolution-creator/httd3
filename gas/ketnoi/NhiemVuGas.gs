@@ -60,11 +60,22 @@ var NhiemVuGas = (function () {
     return r;
   }
 
+  function _laKetThuc(n) {
+    if (n.ngungTheoDoi === true || String(n.ngungTheoDoi).toUpperCase() === 'TRUE') return true;
+    var t = KhoDuLieu.timDong('DM_TrangThai', n.trangThai);
+    return !!t && t.yNghiaQuanLy === 'Kết thúc';
+  }
+  function _phaiDaXacNhan(n) {
+    if (n.trangThaiXacNhan === 'cho_xac_nhan') throw _loi('DU_LIEU_KHONG_HOP_LE', 'Nhiệm vụ ' + n.maNhiemVu + ' do Claude tạo đang chờ xác nhận: bấm Xác nhận hoặc Bỏ trước');
+  }
+
   // nhiemVu.doc: danh sách (DONVI chỉ thấy nhiệm vụ đơn vị mình chủ trì/phối hợp), danh mục, thông tin người đăng nhập.
   function doc(d, phien) {
     var ds = KhoDuLieu.docBang(BANG).map(_sach), vt = phien.vaiTro || [];
+    // Đơn vị chỉ thấy nhiệm vụ đã có hiệu lực: không thấy bản nháp Claude tạo đang chờ xác nhận, hoặc đã bỏ.
     if (vt.length && vt.every(function (v) { return v === 'DONVI'; })) {
       var cua = phien.danhSachDonVi || [];
+      ds = ds.filter(function (n) { return n.trangThaiXacNhan !== 'cho_xac_nhan' && n.trangThaiXacNhan !== 'bo'; });
       ds = ds.filter(function (n) { return cua.indexOf(n.coQuanChuTri) >= 0 || _mang(n.coQuanPhoiHop).some(function (m) { return cua.indexOf(m) >= 0; }); });
     }
     return { nhiemVu: ds, danhMuc: _danhMuc(), toi: { maNguoiDung: phien.maNguoiDung, email: phien.email || '', vaiTro: vt, gioiHanLinhVuc: _gioiHan(phien) } };
@@ -102,7 +113,8 @@ var NhiemVuGas = (function () {
     d = d || {};
     if (JSON.stringify(d).length > GIOI_HAN_THAN) throw _loi('DU_LIEU_KHONG_HOP_LE', 'File quá lớn để gửi một lần (tối đa khoảng 900 000 ký tự)');
     if (!Array.isArray(d.dong) || !d.dong.length) throw _loi('DU_LIEU_KHONG_HOP_LE', 'File không có dòng nhiệm vụ nào (sheet NhiemVu, từ dòng 3)');
-    return KhoDuLieu.khoa(function () {
+    // Xem trước chỉ đọc nên không giữ khóa ghi; Ghi thì tính lại toàn bộ trong khóa.
+    return (d.cheDo === 'ghi' ? KhoDuLieu.khoa : function (fn) { return fn(); })(function () {
       var dm = _danhMuc();
       var kh = NhiemVuThuan.keHoachNhap(d.vanBan || {}, d.dong, _nguCanh(dm, phien, { dsVanBan: dm.vanBan, dsNhiemVu: KhoDuLieu.docBang(BANG) }));
       var tomTat = { soThem: kh.them.length, soSua: kh.sua.length, giuNguyen: kh.giuNguyen };
@@ -156,6 +168,8 @@ var NhiemVuGas = (function () {
     d = d || {};
     return KhoDuLieu.khoa(function () {
       var r = _layNhiemVu(d.maNhiemVu, phien), td = {};
+      _phaiDaXacNhan(r);
+      if (_laKetThuc(r)) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Nhiệm vụ ' + r.maNhiemVu + ' đã kết thúc; bấm Mở lại trước khi cập nhật tiến độ');
       if (!_rong(d.trangThai)) {
         var t = KhoDuLieu.docBang('DM_TrangThai').filter(function (x) { return x.maTrangThai === d.trangThai; })[0];
         if (!t || t.apDungChoLoai !== 'Nhiệm vụ' || t.yNghiaQuanLy === 'Kết thúc') {
@@ -187,6 +201,7 @@ var NhiemVuGas = (function () {
     if (!KIEU_KET_THUC[kieu]) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Kiểu kết thúc không hợp lệ (HOAN_THANH, HUY, NGUNG)', [{ khoa: 'kieu' }]);
     return KhoDuLieu.khoa(function () {
       var r = _layNhiemVu(d.maNhiemVu, phien), td = { lyDoKetThuc: lyDo };
+      _phaiDaXacNhan(r);
       if (kieu === 'HOAN_THANH') { td.trangThai = 'HOAN_THANH'; td.phanTram = 100; td.hoanThanhLuc = KhoDuLieu.bayGioIso(); }
       else if (kieu === 'HUY') td.trangThai = 'HUY';
       else td.ngungTheoDoi = true;
@@ -200,19 +215,25 @@ var NhiemVuGas = (function () {
     var lyDo = _batBuocLyDo(d.lyDo);
     return KhoDuLieu.khoa(function () {
       var r = _layNhiemVu(d.maNhiemVu, phien);
-      var td = { ngungTheoDoi: false, trangThai: 'DANG_THUC_HIEN', lyDoKetThuc: lyDo };
+      _phaiDaXacNhan(r);
+      var td = { ngungTheoDoi: false, trangThai: 'DANG_THUC_HIEN', lyDoKetThuc: lyDo, hoanThanhLuc: '' };
+      if (Number(r.phanTram) >= 100) td.phanTram = '';
+      if (r.trangThaiXacNhan === 'bo') td.trangThaiXacNhan = 'da_xac_nhan';   // người mở lại chịu trách nhiệm xác nhận
       return { nhiemVu: _sach(KhoDuLieu.capNhatDong(BANG, r.maNhiemVu, td, phien, 'Mở lại — ' + lyDo)) };
     });
   }
 
   // ----- Đợt 2d: xác nhận nhiệm vụ do Claude tạo (trangThaiXacNhan = cho_xac_nhan) -----
-  function _ghiXacNhan(r, quyetDinh, lyDo, phien) {
+  function _thayDoiXacNhan(r, quyetDinh, lyDo, phien) {
     var td = { xacNhanBoi: phien.email || phien.maNguoiDung || '', xacNhanLuc: KhoDuLieu.bayGioIso() };
     if (quyetDinh === 'XAC_NHAN') {
       td.trangThaiXacNhan = 'da_xac_nhan';
       if (_rong(r.trangThai) || r.trangThai === 'CHO_XAC_NHAN') td.trangThai = 'CHUA_TRIEN_KHAI';
     } else { td.trangThaiXacNhan = 'bo'; td.trangThai = 'HUY'; td.lyDoKetThuc = lyDo; }
-    return KhoDuLieu.capNhatDong(BANG, r.maNhiemVu, td, phien, quyetDinh === 'XAC_NHAN' ? 'Xác nhận nhiệm vụ do Claude tạo' : 'Bỏ nhiệm vụ do Claude tạo — ' + lyDo);
+    return td;
+  }
+  function _ghiXacNhan(r, quyetDinh, lyDo, phien) {
+    return KhoDuLieu.capNhatDong(BANG, r.maNhiemVu, _thayDoiXacNhan(r, quyetDinh, lyDo, phien), phien, quyetDinh === 'XAC_NHAN' ? 'Xác nhận nhiệm vụ do Claude tạo' : 'Bỏ nhiệm vụ do Claude tạo — ' + lyDo);
   }
 
   // nhiemVu.xacNhan({maNhiemVu, quyetDinh: 'XAC_NHAN' | 'BO', lyDo}) — BO bắt ghi lý do.
@@ -233,13 +254,14 @@ var NhiemVuGas = (function () {
     var ma = String((d && d.maPhieu) || '').trim();
     if (!ma) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Thiếu mã phiếu', [{ khoa: 'maPhieu' }]);
     return KhoDuLieu.khoa(function () {
-      var gh = _gioiHan(phien), xong = [], boQua = [];
+      var gh = _gioiHan(phien), xong = [], boQua = [], sua = [];
       var cuaPhieu = KhoDuLieu.docBang(BANG).filter(function (n) { return n.maPhieuClaude === ma; });
       if (!cuaPhieu.length) throw _loi('KHONG_TIM_THAY', 'Không có nhiệm vụ nào của phiếu ' + ma);
-      cuaPhieu.filter(function (n) { return n.trangThaiXacNhan === 'cho_xac_nhan'; }).forEach(function (n) {
+      cuaPhieu.filter(function (n) { return n.trangThaiXacNhan === 'cho_xac_nhan' && n.trangThai !== 'HUY'; }).forEach(function (n) {
         if (gh && gh.indexOf(n.linhVucThucHien) < 0) { boQua.push(n.maNhiemVu); return; }
-        _ghiXacNhan(n, 'XAC_NHAN', '', phien); xong.push(n.maNhiemVu);
+        sua.push({ ma: n.maNhiemVu, thayDoi: _thayDoiXacNhan(n, 'XAC_NHAN', '', phien) }); xong.push(n.maNhiemVu);
       });
+      if (sua.length) KhoDuLieu.ghiLo(BANG, { sua: sua }, phien, 'Xác nhận nhiệm vụ do Claude tạo (cả phiếu ' + ma + ')', { capMa: true });
       return { soXacNhan: xong.length, boQua: boQua, maDaXacNhan: xong };
     });
   }

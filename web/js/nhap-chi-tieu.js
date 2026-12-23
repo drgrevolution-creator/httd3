@@ -2,7 +2,7 @@
 window.HTTD3 = window.HTTD3 || {};
 HTTD3.nhapChiTieu = (function () {
   var ui = HTTD3.ui, api = HTTD3.api, el = ui.el;
-  var URL_SHEETJS = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  var URL_SHEETJS = 'js/lib/xlsx.full.min.js';
   var DONG_DAU_DU_LIEU = 3;   // dòng 1 khóa cột, dòng 2 tên cột, dữ liệu từ dòng 3
   var _taiSheetJS = null;
 
@@ -22,7 +22,7 @@ HTTD3.nhapChiTieu = (function () {
 
   // Một sheet → {khoa, dong:[{banGhi, dongExcel}]}. Đọc ở dạng chữ (raw:false) để giữ "0101" và ">=1.924.469".
   function docSheet(XLSX, ws) {
-    var mang = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+    var mang = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', dateNF: 'yyyy-mm-dd' });
     var khoa = (mang[0] || []).map(function (k) { return String(k).trim(); });
     var dong = [];
     for (var i = DONG_DAU_DU_LIEU - 1; i < mang.length; i++) {
@@ -37,7 +37,7 @@ HTTD3.nhapChiTieu = (function () {
   function docFile(file) {
     return Promise.all([taiSheetJS(), file.arrayBuffer()]).then(function (kq) {
       var XLSX = kq[0], wb;
-      try { wb = XLSX.read(new Uint8Array(kq[1]), { type: 'array' }); } catch (e) { throw new Error('Không đọc được file Excel: ' + e.message); }
+      try { wb = XLSX.read(new Uint8Array(kq[1]), { type: 'array', dateNF: 'yyyy-mm-dd' }); } catch (e) { throw new Error('Không đọc được file Excel: ' + e.message); }
       if (!wb.Sheets.Bo || !wb.Sheets.ChiTieu) throw new Error('File không đúng mẫu chuẩn: cần hai sheet "Bo" và "ChiTieu".');
       var bo = docSheet(XLSX, wb.Sheets.Bo), ct = docSheet(XLSX, wb.Sheets.ChiTieu);
       if (ct.khoa.indexOf('maTrongBo') < 0 || ct.khoa.indexOf('tenNguyenVan') < 0) throw new Error('Sheet "ChiTieu" thiếu dòng 1 là mã cột (maTrongBo, tenNguyenVan…). Đừng sửa hoặc xóa dòng 1.');

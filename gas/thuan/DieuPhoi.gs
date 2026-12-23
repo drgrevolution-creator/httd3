@@ -18,6 +18,9 @@ var DieuPhoi = (function () {
       if (!Phien.conHan(phien, nguCanh.bayGioIso)) return _loi('PHIEN_HET_HAN', 'Phiên không hợp lệ hoặc đã hết hạn, vui lòng đăng nhập lại');
       if (!PhanQuyen.duocPhep(phien.vaiTro, action)) return _loi('KHONG_CO_QUYEN', 'Tài khoản không có quyền thực hiện thao tác này');
       if (phien.batBuocDoiMatKhau && CHO_PHEP_KHI_MAT_KHAU_TAM.indexOf(action) < 0) return _loi('KHONG_CO_QUYEN', 'Bạn đang dùng mật khẩu tạm, hãy đổi mật khẩu trước khi thao tác');
+    } else if (yeuCau.phien) {
+      // Action công khai (heThong.sucKhoe): có phiên còn hạn thì chuyển cho handler để trả đủ thông tin; không có thì vẫn chạy.
+      try { var p = nguCanh.layPhien(yeuCau.phien); if (Phien.conHan(p, nguCanh.bayGioIso)) phien = p; } catch (e) { phien = null; }
     }
     var handler = nguCanh.handlers && nguCanh.handlers[action];
     if (typeof handler !== 'function') return _loi('ACTION_KHONG_TON_TAI', 'Chưa cài đặt action ' + action);

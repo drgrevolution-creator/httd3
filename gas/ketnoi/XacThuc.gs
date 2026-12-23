@@ -17,10 +17,14 @@ var XacThuc = (function () {
   // Mật khẩu tạm 10 ký tự có chữ và số, tránh ký tự dễ nhầm.
   function taoMatKhauTam() {
     var chu = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz', so = '23456789', tat = chu + so, s = '';
-    for (var i = 0; i < 8; i++) s += tat.charAt(Math.floor(Math.random() * tat.length));
-    return s + so.charAt(Math.floor(Math.random() * so.length)) + chu.charAt(Math.floor(Math.random() * chu.length));
+    // Nguồn ngẫu nhiên từ UUID v4 (mạnh hơn Math.random): mỗi ký tự lấy từ 4 chữ số hex.
+    var hex = ngauNhienHex32() + ngauNhienHex32(), n = 0;
+    function lay(bo) { var v = parseInt(hex.slice(n * 4, n * 4 + 4), 16); n++; return bo.charAt(v % bo.length); }
+    for (var i = 0; i < 8; i++) s += lay(tat);
+    return s + lay(so) + lay(chu);
   }
 
+  var SAI_DANG_NHAP = 'Tên đăng nhập hoặc mật khẩu không đúng. Nếu chưa được cấp mật khẩu, hãy đăng nhập bằng Google hoặc nhờ quản trị đặt lại.';
   function _cache() { return CacheService.getScriptCache(); }
   function _khoaCache(maPhien) { return 'phien:' + maPhien; }
 
@@ -50,6 +54,13 @@ var XacThuc = (function () {
     var p = KhoDuLieu.capNhatDong('PhienDangNhap', maPhien, thayDoi, phienThucHien, 'cập nhật phiên', { hanhDong: 'KHAC' });
     _cache().put(_khoaCache(maPhien), JSON.stringify(p), GIAY_CACHE);
     return p;
+  }
+
+  // Quyền hoặc đơn vị của người dùng đổi: cập nhật ngay các phiên đang mở, không đợi đăng nhập lại.
+  function capNhatMoiPhien(nd, phienThucHien) {
+    _phienCuaNguoi(nd.maNguoiDung).forEach(function (p) {
+      _capNhatPhien(p.maPhien, { vaiTro: nd.vaiTro || [], danhSachDonVi: nd.danhSachDonVi || [], email: nd.email || '' }, phienThucHien);
+    });
   }
 
   function _timNguoiDung(ham) { return KhoDuLieu.docBang('DM_NguoiDung').filter(ham)[0] || null; }
@@ -86,13 +97,13 @@ var XacThuc = (function () {
     var ten = String(d.tenDangNhap).trim().toLowerCase();
     var nd = _timNguoiDung(function (u) { return String(u.tenDangNhap || '').toLowerCase() === ten; });
     var gio = KhoDuLieu.bayGioIso();
-    if (!nd) { KhoDuLieu.ghiNhatKy({ hanhDong: 'DANG_NHAP_SAI', bang: 'DM_NguoiDung', ma: ten, canCu: 'không có tài khoản' }); throw _loi('KHONG_CO_QUYEN', 'Tên đăng nhập hoặc mật khẩu không đúng'); }
+    if (!nd) { KhoDuLieu.ghiNhatKy({ hanhDong: 'DANG_NHAP_SAI', bang: 'DM_NguoiDung', ma: ten, canCu: 'không có tài khoản' }); throw _loi('KHONG_CO_QUYEN', SAI_DANG_NHAP); }
     if (nd.khoaDen && ThoiGian.truoc(gio, nd.khoaDen)) throw _loi('KHONG_CO_QUYEN', 'Tài khoản bị khóa đến ' + nd.khoaDen.slice(11, 16) + ' do nhập sai nhiều lần');
-    if (!nd.matKhauBam) throw _loi('KHONG_CO_QUYEN', 'Tài khoản chưa có mật khẩu. Hãy đăng nhập bằng Google hoặc nhờ quản trị đặt lại mật khẩu');
-    if (!MatKhau.khop(d.matKhau, nd.muoi, nd.matKhauBam, sha256Hex)) {
+    // Tài khoản chưa có mật khẩu cũng báo chung một câu, để không lộ tài khoản nào tồn tại.
+    if (!nd.matKhauBam || !MatKhau.khop(d.matKhau, nd.muoi, nd.matKhauBam, sha256Hex)) {
       var sai = (Number(nd.soLanSai) || 0) + 1, k = MatKhau.tinhKhoa(sai, gio);
       KhoDuLieu.capNhatDong('DM_NguoiDung', nd.maNguoiDung, { soLanSai: sai, khoaDen: k.khoaDen || '' }, null, 'sai mật khẩu lần ' + sai, { hanhDong: 'DANG_NHAP_SAI' });
-      throw _loi('KHONG_CO_QUYEN', k.khoaDen ? 'Sai ' + sai + ' lần, tài khoản bị khóa 15 phút' : 'Tên đăng nhập hoặc mật khẩu không đúng');
+      throw _loi('KHONG_CO_QUYEN', k.khoaDen ? 'Sai ' + sai + ' lần, tài khoản bị khóa 15 phút' : SAI_DANG_NHAP);
     }
     var kq = _hoanTatDangNhap(nd, d.thietBi, 'mật khẩu');
     kq.batBuocDoiMatKhau = !!nd.batBuocDoiMatKhau;
@@ -137,15 +148,16 @@ var XacThuc = (function () {
     return { nguoiDung: nd ? _anNguoiDung(nd) : null, phien: { maPhien: phien.maPhien, hetHanLuc: phien.hetHanLuc, vaiTro: phien.vaiTro, danhSachDonVi: phien.danhSachDonVi, batBuocDoiMatKhau: !!phien.batBuocDoiMatKhau }, soDoDanhMuc: soDo, cauHinh: KhoDuLieu.docCauHinh() };
   }
 
-  // Sức khỏe hệ thống; không ném lỗi khi chưa thiết lập.
-  function sucKhoe() {
+  // Sức khỏe hệ thống; không ném lỗi khi chưa thiết lập. Không có phiên thì chỉ trả phiên bản, giờ, đã thiết lập hay chưa.
+  function sucKhoe(d, phien) {
     var kq = { phienBan: '3.0.0-gd1', gio: KhoDuLieu.bayGioIso(), daThietLap: true };
     try {
       var ch = KhoDuLieu.docCauHinh(); kq.phienBan = ch.phienBan || kq.phienBan;
-      var sl = KhoDuLieu.docBang('SaoLuu'); kq.saoLuuCuoi = sl.length ? sl[sl.length - 1] : null;
-      var tv = KhoDuLieu.docBang('KiemTraToanVen').filter(function (r) { return r.quanHe === 'TONG_KET'; }); kq.toanVenCuoi = tv.length ? tv[tv.length - 1] : null;
+      if (!phien) return kq;
+      var sl = KhoDuLieu.docCuoi('SaoLuu', 30); kq.saoLuuCuoi = sl.length ? sl[sl.length - 1] : null;
+      var tv = KhoDuLieu.docCuoi('KiemTraToanVen', 600).filter(function (r) { return r.quanHe === 'TONG_KET'; }); kq.toanVenCuoi = tv.length ? tv[tv.length - 1] : null;
       if (typeof ThietLap !== 'undefined') kq.thieu = ThietLap.kiemTraThietLap().thieu;
-    } catch (e) { kq.daThietLap = false; kq.loi = e.thongBao || e.message; }
+    } catch (e) { kq.daThietLap = false; if (phien) kq.loi = e.thongBao || e.message; }
     return kq;
   }
 
@@ -153,5 +165,5 @@ var XacThuc = (function () {
     'xacThuc.dangNhapGoogle': dangNhapGoogle, 'xacThuc.dangNhapMatKhau': dangNhapMatKhau, 'xacThuc.dangXuat': dangXuat, 'xacThuc.doiMatKhau': doiMatKhau,
     'heThong.khoiDong': khoiDong, 'heThong.sucKhoe': sucKhoe
   };
-  return { HANDLERS: HANDLERS, layPhien: layPhien, sha256Hex: sha256Hex, ngauNhienHex32: ngauNhienHex32, taoMatKhauTam: taoMatKhauTam, datMatKhauTam: datMatKhauTam, thuHoiMoiPhien: thuHoiMoiPhien };
+  return { HANDLERS: HANDLERS, layPhien: layPhien, sha256Hex: sha256Hex, ngauNhienHex32: ngauNhienHex32, taoMatKhauTam: taoMatKhauTam, datMatKhauTam: datMatKhauTam, thuHoiMoiPhien: thuHoiMoiPhien, capNhatMoiPhien: capNhatMoiPhien };
 })();

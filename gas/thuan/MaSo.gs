@@ -29,6 +29,20 @@ var MaSo = (function () {
     }
   }
 
+  // Số lớn nhất đang có trong danh sách mã của bảng (NAM-4: chỉ tính mã của năm nam). Dùng để không cấp lại mã khi bộ đếm bị lùi.
+  function soLonNhat(tenBang, dsMa, nam) {
+    var b = SoDo.BANG[tenBang], max = 0;
+    if (!b || b.dinhDangMa === 'TU_NHAP') return 0;
+    var dau = b.tienToMa + '-' + (b.dinhDangMa === 'NAM-4' ? nam + '-' : '');
+    (dsMa || []).forEach(function (m) {
+      m = String(m || '');
+      if (m.indexOf(dau) !== 0) return;
+      var so = m.slice(dau.length);
+      if (/^\d+$/.test(so) && Number(so) > max) max = Number(so);
+    });
+    return max;
+  }
+
   // Mã có đúng định dạng của bảng không.
   function hopLe(tenBang, ma) {
     var b = SoDo.BANG[tenBang];
@@ -44,5 +58,5 @@ var MaSo = (function () {
 
   function _loi(ma, thongBao) { var e = new Error(ma + ': ' + thongBao); e.ma = ma; return e; }
 
-  return { sinh: sinh, hopLe: hopLe };
+  return { sinh: sinh, hopLe: hopLe, soLonNhat: soLonNhat };
 })();

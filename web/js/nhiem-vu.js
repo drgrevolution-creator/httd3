@@ -248,7 +248,8 @@ HTTD3.nhiemVu = (function () {
       return;
     }
     var nut = [el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-sua', text: '✏️ Sửa', onclick: function () { moBieuMau(n.nguon === 'THUONG_XUYEN' ? 'THUONG_XUYEN' : 'KE_HOACH', n); } })];
-    if (!ket) {
+    if (choXacNhan(n)) { /* chưa xác nhận: chỉ Sửa, Xác nhận hoặc Bỏ */ }
+    else if (!ket) {
       nut.push(el('button', { type: 'button', class: 'nut nut-chinh', 'data-test': 'nut-cap-nhat', text: 'Cập nhật tiến độ', onclick: function () { veCapNhat(vungTT, n, khung); } }));
       nut.push(el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-ket-thuc', text: 'Kết thúc', onclick: function () { veKetThuc(vungTT, n, khung); } }));
     } else nut.push(el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-mo-lai', text: 'Mở lại', onclick: function () { veMoLai(vungTT, n, khung); } }));

@@ -46,7 +46,16 @@ var LichDem = (function () {
     var loi = kq.filter(function (d) { return d.ketQua === 'LOI'; });
     if (loi.length) _baoQuanTri('Sao lưu đêm có lỗi', loi.map(function (d) { return (d.tenFileGoc || '') + ': ' + d.ghiChu; }).join('\n'));
     KhoDuLieu.ghiNhatKy({ hanhDong: 'SAO_LUU', bang: 'SaoLuu', ma: homNay.slice(0, 10), canCu: loi.length ? loi.length + ' lỗi' : 'OK' });
+    try { donDepHangDem(); } catch (e) { console.error('Dọn dẹp đêm: ' + (e.thongBao || e.message)); }
     return kq;
+  }
+
+  // Dọn bảng kỹ thuật sau khi sao lưu: phiên hết hạn quá 1 ngày, kết quả toàn vẹn cũ hơn 90 ngày. Không đụng nhật ký và dữ liệu nghiệp vụ.
+  function donDepHangDem() {
+    var gio = KhoDuLieu.bayGioIso(), hom = ThoiGian.cong(gio, -864e5), cu90 = ThoiGian.cong(gio, -90 * 864e5);
+    var soPhien = KhoDuLieu.xoaDong('PhienDangNhap', function (p) { return !p.hetHanLuc || ThoiGian.truoc(p.hetHanLuc, hom); });
+    var soTv = KhoDuLieu.xoaDong('KiemTraToanVen', function (r) { return !!r.thoiGian && ThoiGian.truoc(r.thoiGian, cu90); });
+    return { soPhienXoa: soPhien, soToanVenXoa: soTv };
   }
 
   // Kiểm tra toàn vẹn mọi bảng danh mục và nghiệp vụ; ghi KiemTraToanVen; email nếu lệch.
@@ -58,7 +67,7 @@ var LichDem = (function () {
     });
     var lech = ToanVen.kiemTra(duLieu);
     KhoDuLieu.themDongThang('KiemTraToanVen', { thoiGian: gio, quanHe: 'TONG_KET', bang: '', ma: '', giaTriHienTai: String(lech.length), giaTriDung: '0', ketQua: lech.length ? 'LECH' : 'DAT', ghiChu: 'Lần chạy ' + gio + ' — ' + lech.length + ' chỗ lệch' });
-    lech.slice(0, 500).forEach(function (l) { KhoDuLieu.themDongThang('KiemTraToanVen', Object.assign({ thoiGian: gio }, l)); });
+    KhoDuLieu.themNhieuThang('KiemTraToanVen', lech.slice(0, 500).map(function (l) { return Object.assign({ thoiGian: gio }, l); }));
     if (lech.length) _baoQuanTri('Kiểm tra toàn vẹn: ' + lech.length + ' chỗ lệch', lech.slice(0, 50).map(function (l) { return l.quanHe + ' ' + l.bang + ' ' + l.ma + ': ' + l.giaTriHienTai + ' (đúng: ' + l.giaTriDung + ')'; }).join('\n'));
     KhoDuLieu.ghiNhatKy({ hanhDong: 'TOAN_VEN', bang: 'KiemTraToanVen', ma: gio.slice(0, 10), canCu: lech.length + ' chỗ lệch' });
     return { soLech: lech.length, lech: lech.slice(0, 50) };
@@ -84,7 +93,7 @@ var LichDem = (function () {
   }
 
   var HANDLERS = { 'lich.chayNgay': chayNgay };
-  return { HANDLERS: HANDLERS, saoLuuHangDem: saoLuuHangDem, kiemTraToanVenHangDem: kiemTraToanVenHangDem, caiDatLich: caiDatLich };
+  return { HANDLERS: HANDLERS, saoLuuHangDem: saoLuuHangDem, kiemTraToanVenHangDem: kiemTraToanVenHangDem, caiDatLich: caiDatLich, donDepHangDem: donDepHangDem };
 })();
 
 // Hai hàm toàn cục để trigger gọi được theo tên.

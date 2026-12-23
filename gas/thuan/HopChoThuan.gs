@@ -182,9 +182,9 @@ var HopChoThuan = (function () {
   function dongDanhMuc(dm, bayGioIso) {
     dm = dm || {};
     var gio = _gio(bayGioIso), ra = [], tc = dm.tuyChon || {};
-    (dm.donVi || []).forEach(function (d) { ra.push(['DON_VI', d.maDonVi, d.tenVietTat || '', d.tenDayDu || '', d.nhom || '', d.dangHoatDong !== false, gio]); });
-    (dm.linhVuc || []).forEach(function (l) { ra.push(['LINH_VUC', l.maLinhVuc, l.tenNgan || '', l.tenLinhVuc || '', '', l.dangHoatDong !== false, gio]); });
-    (dm.chuongTrinh || []).forEach(function (c) { ra.push(['CHUONG_TRINH', c.maChuongTrinh, c.maChuongTrinh, c.tenChuongTrinh || '', '', true, gio]); });
+    (dm.donVi || []).forEach(function (d) { ra.push(['DON_VI', d.maDonVi, d.tenVietTat || '', d.tenDayDu || '', d.nhom || '', d.dangHoatDong !== false && d.tinhTrang !== 'Ngừng', gio]); });
+    (dm.linhVuc || []).forEach(function (l) { ra.push(['LINH_VUC', l.maLinhVuc, l.tenNgan || '', l.tenLinhVuc || '', '', l.dangHoatDong !== false && l.tinhTrang !== 'Ngừng', gio]); });
+    (dm.chuongTrinh || []).forEach(function (c) { ra.push(['CHUONG_TRINH', c.maChuongTrinh, c.maChuongTrinh, c.tenChuongTrinh || '', '', c.tinhTrang !== 'Ngừng', gio]); });
     [['MUC_DO_UU_TIEN', 'mucDoUuTien'], ['LOAI_SAN_PHAM', 'loaiSanPham'], ['LOAI_NGUON_PHAT_SINH', 'loaiNguonPhatSinh']].forEach(function (p) {
       (tc[p[1]] || []).forEach(function (v) { ra.push([p[0], v, v, '', '', true, gio]); });
     });

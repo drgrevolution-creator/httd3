@@ -13,7 +13,7 @@ HTTD3.nhapNhiemVu = (function () {
   function docFile(file) {
     return Promise.all([nhap().taiSheetJS(), file.arrayBuffer()]).then(function (kq) {
       var XLSX = kq[0], wb;
-      try { wb = XLSX.read(new Uint8Array(kq[1]), { type: 'array' }); } catch (e) { throw new Error('Không đọc được file Excel: ' + e.message); }
+      try { wb = XLSX.read(new Uint8Array(kq[1]), { type: 'array', dateNF: 'yyyy-mm-dd' }); } catch (e) { throw new Error('Không đọc được file Excel: ' + e.message); }
       var thieu = ['VanBan', 'NhiemVu'].filter(function (s) { return !wb.Sheets[s]; });
       if (thieu.length) throw new Error('File không đúng mẫu nhiệm vụ: thiếu sheet ' + thieu.map(function (s) { return '"' + s + '"'; }).join(' và ') + '. Bấm "Tải file mẫu trống" để lấy đúng mẫu.');
       var vb = nhap().docSheet(XLSX, wb.Sheets.VanBan), nv = nhap().docSheet(XLSX, wb.Sheets.NhiemVu);

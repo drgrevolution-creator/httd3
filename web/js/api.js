@@ -28,6 +28,9 @@ HTTD3.api = (function () {
         } }));
       });
     }
+    if (loi.ma === 'ACTION_KHONG_TON_TAI') {
+      loi = { ma: loi.ma, chiTiet: loi.chiTiet, thongBao: 'Máy chủ chưa được cập nhật bản mới nên chưa có chức năng này (' + action + '). Quản trị cần đẩy mã rồi vào Deploy → Manage deployments → New version.' };
+    }
     var err = new Error(loi.thongBao || loi.ma); err.ma = loi.ma; err.chiTiet = loi.chiTiet; throw err;
   }
 

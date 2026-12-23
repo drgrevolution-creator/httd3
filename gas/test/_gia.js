@@ -5,33 +5,39 @@ const crypto = require('node:crypto');
 
 function taoDichVuGia(tuyChon) {
   tuyChon = tuyChon || {};
-  const trangThai = { props: {}, cache: {}, mail: [], triggers: [], files: {}, folders: {}, log: [], lockHeld: false, lockCount: 0, ghiKhiKhongKhoa: [], setValuesDem: {}, docLog: [], fetch: tuyChon.fetch || (() => ({ code: 200, text: '{}' })) };
+  const trangThai = { props: {}, cache: {}, mail: [], triggers: [], files: {}, folders: {}, log: [], lockHeld: false, lockCount: 0, chuaFlush: false, nhaKhoaChuaFlush: 0, hanMucThu: 100, ghiKhiKhongKhoa: [], setValuesDem: {}, docLog: [], fetch: tuyChon.fetch || (() => ({ code: 200, text: '{}' })) };
   let dem = 0; const id = (p) => p + '_' + (++dem);
 
   // Như Google Sheets: dấu ' đầu ô là ký hiệu "giữ nguyên chữ" (không lưu); chữ bắt đầu bằng = + - @ bị hiểu thành công thức.
   const giongSheets = (v) => (typeof v !== 'string' ? v : v.charAt(0) === "'" ? v.slice(1) : /^[=+\-@]/.test(v) ? '#ERROR!' : v);
   class Range {
-    constructor(sheet, r, c, nr, nc) { this.sh = sheet; this.r = r; this.c = c; this.nr = nr; this.nc = nc; if (c + nc - 1 > sheet.maxCols) throw new Error('The coordinates or dimensions of the range are invalid.'); }
+    constructor(sheet, r, c, nr, nc) { this.sh = sheet; this.r = r; this.c = c; this.nr = nr; this.nc = nc; if (c + nc - 1 > sheet.maxCols) throw new Error('The coordinates or dimensions of the range are invalid.'); if (r > sheet.maxRows) throw new Error('The coordinates of the range are outside the dimensions of the sheet.'); }
+    // Như Sheets thật (rowCount 5002 sau lần thiết lập): vùng bắt đầu trong lưới mà tràn xuống dưới thì lưới tự nới.
+    _noi() { this.sh.maxRows = Math.max(this.sh.maxRows, this.r + this.nr - 1); }
     getValues() { trangThai.docLog.push({ ten: this.sh.name, r: this.r, c: this.c, nr: this.nr, nc: this.nc }); const out = []; for (let i = 0; i < this.nr; i++) { const row = this.sh.rows[this.r - 1 + i] || []; out.push(Array.from({ length: this.nc }, (_, j) => (row[this.c - 1 + j] === undefined ? '' : row[this.c - 1 + j]))); } return out; }
     setValues(vals) {
       // Như Sheets: một ô tối đa 50.000 ký tự.
       for (const hang of vals) for (const v of hang) if (typeof v === 'string' && v.length > 50000) throw new Error('Your input contains more than the maximum of 50000 characters in a single cell.');
       if (!trangThai.lockHeld) trangThai.ghiKhiKhongKhoa.push(this.sh.name);
+      this._noi(); trangThai.chuaFlush = true;
       trangThai.setValuesDem[this.sh.name] = (trangThai.setValuesDem[this.sh.name] || 0) + 1;
       for (let i = 0; i < vals.length; i++) { const ri = this.r - 1 + i; while (this.sh.rows.length <= ri) this.sh.rows.push([]); for (let j = 0; j < vals[i].length; j++) this.sh.rows[ri][this.c - 1 + j] = giongSheets(vals[i][j]); }
       return this;
     }
     clearContent() { for (let i = 0; i < this.nr; i++) { const row = this.sh.rows[this.r - 1 + i]; if (row) for (let j = 0; j < this.nc; j++) row[this.c - 1 + j] = ''; } return this; }
-    setNumberFormats() { return this; } setNumberFormat() { return this; } setFontWeight() { return this; } setBackground() { return this; } setFontStyle() { return this; } setFontColor() { return this; }
+    setNumberFormats() { this._noi(); return this; } setNumberFormat() { this._noi(); return this; } setFontWeight() { return this; } setBackground() { return this; } setFontStyle() { return this; } setFontColor() { return this; }
   }
   class Sheet {
-    constructor(ss, name) { this.ss = ss; this.name = name; this.rows = []; this.maxCols = 26; this.frozen = 0; }
-    getName() { return this.name; } getLastRow() { return this.rows.length; } getMaxColumns() { return this.maxCols; }
+    constructor(ss, name) { this.ss = ss; this.name = name; this.rows = []; this.maxCols = 26; this.maxRows = 1000; this.frozen = 0; }
+    getName() { return this.name; } getLastRow() { return this.rows.length; } getMaxColumns() { return this.maxCols; } getMaxRows() { return this.maxRows; }
+    insertRowsAfter(after, n) { if (after > this.maxRows) throw new Error('Out of bounds'); this.maxRows += n; return this; }
+    deleteRows(r, n) { if (!trangThai.lockHeld) trangThai.ghiKhiKhongKhoa.push(this.name); this.rows.splice(r - 1, n); this.maxRows -= n; trangThai.chuaFlush = true; return this; }
+    hideSheet() { return this; } clearContents() { this.rows = []; return this; }
     insertColumnsAfter(after, n) { this.maxCols = Math.max(this.maxCols, after + n); return this; }
     insertColumnsBefore(col, n) { for (const r of this.rows) if (r.length >= col - 1) r.splice(col - 1, 0, ...Array(n).fill('')); this.maxCols += n; return this; }
     getRange(r, c, nr, nc) { return new Range(this, r, c, nr === undefined ? 1 : nr, nc === undefined ? 1 : nc); }
     getDataRange() { return new Range(this, 1, 1, Math.max(this.rows.length, 1), this.maxCols); }
-    appendRow(vals) { if (!trangThai.lockHeld) trangThai.ghiKhiKhongKhoa.push(this.name); this.rows.push(vals.slice()); return this; }
+    appendRow(vals) { if (!trangThai.lockHeld) trangThai.ghiKhiKhongKhoa.push(this.name); this.rows.push(vals.slice()); this.maxRows = Math.max(this.maxRows, this.rows.length); trangThai.chuaFlush = true; return this; }
     setFrozenRows(n) { this.frozen = n; return this; }
   }
   class Spreadsheet {
@@ -53,11 +59,11 @@ function taoDichVuGia(tuyChon) {
 
   const G = {
     console: { log: (...a) => trangThai.log.push(a.join(' ')), error: (...a) => trangThai.log.push('ERR ' + a.join(' ')), warn: () => {} },
-    SpreadsheetApp: { create: (n) => new Spreadsheet(n), openById: (i) => { const f = trangThai.files[i]; if (!f || f.kind !== 'ss') throw new Error('Not found: ' + i); return f.ss; } },
+    SpreadsheetApp: { flush: () => { trangThai.chuaFlush = false; }, create: (n) => new Spreadsheet(n), openById: (i) => { const f = trangThai.files[i]; if (!f || f.kind !== 'ss') throw new Error('Not found: ' + i); return f.ss; } },
     DriveApp: { getRootFolder: () => new Folder(root), createFolder: (n) => new Folder(root).createFolder(n), getFolderById: (i) => { const f = trangThai.folders[i]; if (!f || f.trashed) throw new Error('Folder not found'); return new Folder(f); }, getFileById: (i) => { const f = trangThai.files[i]; if (!f) throw new Error('File not found: ' + i); return new File(f); } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in trangThai.props ? trangThai.props[k] : null), setProperty: (k, v) => { trangThai.props[k] = String(v); }, setProperties: (o) => { Object.keys(o).forEach((k) => { trangThai.props[k] = String(o[k]); }); } }) },
     CacheService: { getScriptCache: () => ({ get: (k) => (k in trangThai.cache ? trangThai.cache[k] : null), put: (k, v) => { trangThai.cache[k] = v; }, remove: (k) => { delete trangThai.cache[k]; } }) },
-    LockService: { getScriptLock: () => ({ tryLock: () => { if (trangThai.lockHeld) return false; trangThai.lockHeld = true; trangThai.lockCount++; return true; }, releaseLock: () => { trangThai.lockHeld = false; } }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => { if (trangThai.lockHeld) return false; trangThai.lockHeld = true; trangThai.lockCount++; return true; }, releaseLock: () => { if (trangThai.chuaFlush) trangThai.nhaKhoaChuaFlush++; trangThai.lockHeld = false; } }) },
     Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)), getUuid: () => crypto.randomUUID() },
     UrlFetchApp: { fetch: (url, o) => { const r = trangThai.fetch(url, o); return { getResponseCode: () => r.code, getContentText: () => r.text }; } },
     MailApp: { sendEmail: (to, subject, body) => trangThai.mail.push({ to, subject, body }) },

@@ -48,26 +48,29 @@ var DanhMucGas = (function () {
   function nguoiDungDoc() { return _anDS('DM_NguoiDung', KhoDuLieu.docBang('DM_NguoiDung')); }
   // Thêm người dùng: sinh mật khẩu tạm, trả về một lần duy nhất.
   function nguoiDungThem(d, phien) {
+    return KhoDuLieu.khoa(function () {   // kiểm trùng và ghi trong cùng một khóa: hai quản trị không tạo được trùng tên
     var r = _loc(d.banGhi); r.email = String(r.email || '').trim().toLowerCase(); r.tenDangNhap = String(r.tenDangNhap || '').trim();
     _kiemTrung(r);
     var tam = XacThuc.taoMatKhauTam(), muoi = XacThuc.ngauNhienHex32();
     r.matKhauBam = MatKhau.bam(tam, muoi, XacThuc.sha256Hex); r.muoi = muoi; r.phienBanBam = 2; r.batBuocDoiMatKhau = true; r.soLanSai = 0; r.trangThai = r.trangThai || 'Hoạt động';
     var nd = KhoDuLieu.themDong('DM_NguoiDung', r, phien, d.canCu);
     return { nguoiDung: Bang.anCotNhayCam('DM_NguoiDung', nd), matKhauTam: tam };
+    });
   }
   function nguoiDungSua(d, phien) {
     var td = _loc(d.thayDoi); delete td.maNguoiDung;
     if (td.email !== undefined) td.email = String(td.email).trim().toLowerCase();
-    _kiemTrung(td, d.ma);
-    var kq = KhoDuLieu.capNhatDong('DM_NguoiDung', d.ma, td, phien, d.canCu || 'quản trị sửa');
+    var kq = KhoDuLieu.khoa(function () { _kiemTrung(td, d.ma); return KhoDuLieu.capNhatDong('DM_NguoiDung', d.ma, td, phien, d.canCu || 'quản trị sửa'); });
     if (td.trangThai === 'Khóa') XacThuc.thuHoiMoiPhien(d.ma, phien);   // §10: khóa tài khoản thu hồi mọi phiên
+    else if (td.vaiTro !== undefined || td.danhSachDonVi !== undefined || td.email !== undefined) XacThuc.capNhatMoiPhien(kq, phien);
     return Bang.anCotNhayCam('DM_NguoiDung', kq);
   }
   function nguoiDungDatLaiMatKhau(d, phien) { return { matKhauTam: XacThuc.datMatKhauTam(d.ma, phien, d.lyDo) }; }
 
   // Nhật ký mới nhất trước, lọc theo bảng và mã nếu có.
   function nhatKyDoc(d) {
-    var ds = KhoDuLieu.docBang('NhatKy', { baoGomXoaMem: true });
+    // Tìm theo một mã thì đọc cả bảng; còn lại chỉ đọc 3.000 dòng cuối (nhật ký chỉ thêm vào cuối, mỗi năm hàng chục nghìn dòng).
+    var ds = d.ma ? KhoDuLieu.docBang('NhatKy', { baoGomXoaMem: true }) : KhoDuLieu.docCuoi('NhatKy', 3000);
     if (d.bang) ds = ds.filter(function (r) { return r.bang === d.bang; });
     if (d.ma) ds = ds.filter(function (r) { return String(r.ma) === String(d.ma); });
     // Mới nhất trước; cùng thời điểm (ghi trong cùng giây) thì dòng ghi sau đứng trước.

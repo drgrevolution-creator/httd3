@@ -3,6 +3,7 @@
  * Lớp thuần: không gọi dịch vụ Google.
  */
 var Bang = (function () {
+  var LA_LINK = /^link/;   // cột liên kết: linkFile, link
   var RE_NGAY = /^\d{4}-\d{2}-\d{2}$/;
   var RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -55,7 +56,7 @@ var Bang = (function () {
   // Bản ghi → mảng ô theo thứ tự cột của sơ đồ (multiselect/json thành chuỗi JSON).
   // Chữ bắt đầu bằng = + - @ bị Google Sheets hiểu thành công thức (ô thành #ERROR!). Ghi kèm dấu nháy đơn đầu ô:
   // Sheets coi đó là "giữ nguyên chữ", không lưu dấu nháy; KhoDuLieu đặt định dạng General cho riêng các ô này.
-  var CAN_NHAY_DON = /^[=+\-@]/;
+  var CAN_NHAY_DON = /^[=+\-@']/;   // kể cả chữ mở đầu bằng dấu nháy đơn: thêm một dấu nữa để dấu gốc không mất
   function thanhDong(tenBang, banGhi) {
     return SoDo.BANG[tenBang].cot.map(function (c) {
       var v = banGhi[c.khoa];
@@ -80,6 +81,7 @@ var Bang = (function () {
         case 'date': if (!RE_NGAY.test(String(v))) loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" phải dạng YYYY-MM-DD' }); break;
         case 'email': if (!RE_EMAIL.test(String(v))) loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" không phải email hợp lệ' }); break;
         case 'boolean': if (typeof v !== 'boolean') loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" phải là đúng/sai' }); break;
+        case 'text': if (LA_LINK.test(c.khoa) && !/^https?:\/\//i.test(String(v))) loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" phải bắt đầu bằng http:// hoặc https://' }); break;
         case 'select': if (c.tuyChon && c.tuyChon.indexOf(v) < 0) loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" ngoài danh sách cho phép' }); break;
         case 'multiselect': {
           if (!Array.isArray(v)) { loi.push({ khoa: c.khoa, thongBao: '"' + c.ten + '" phải là danh sách' }); break; }
