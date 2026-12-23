@@ -188,6 +188,12 @@ var HopChoGas = (function () {
     return KhoDuLieu.docBang('NhiemVu').filter(function (n) { return n.maPhieuClaude === maPhieu; });
   }
 
+  function _nguCanhPhieu(daDung) {
+    return { donVi: KhoDuLieu.docBang('DM_DonVi'), linhVuc: KhoDuLieu.docBang('DM_LinhVuc'), chuongTrinh: KhoDuLieu.docBang('DM_ChuongTrinh'),
+      nguoiDung: _nguoiPhuTrach(), homNay: _homNay(), tuyChon: _tuyChon(), dsVanBan: KhoDuLieu.docBang('DM_VanBan'), dsNhiemVu: KhoDuLieu.docBang('NhiemVu'),
+      dsChiSo: KhoDuLieu.docBang('DM_ChiSo').map(function (c) { return c.maChiSo; }), maPhieuDaDung: daDung };
+  }
+
   // Xử lý một phiếu (trong khóa). Trả {maPhieu, trangThai}.
   function _xuLyPhieu(sh, d) {
     var daDung = KhoDuLieu.docBang('HopThuClaude', { baoGomXoaMem: true }).map(function (r) { return String(r.maFile); });
@@ -201,10 +207,7 @@ var HopChoGas = (function () {
       kq = _kqPhucHoi(cuaPhieu, 'Phiếu được hoàn tất sau lần chạy bị dừng; kiểm tra lại yêu cầu đầu vào');
       maCap = cuaPhieu.map(function (n) { return n.maNhiemVu; });
     } else {
-      var nc = { donVi: KhoDuLieu.docBang('DM_DonVi'), linhVuc: KhoDuLieu.docBang('DM_LinhVuc'), chuongTrinh: KhoDuLieu.docBang('DM_ChuongTrinh'),
-        nguoiDung: _nguoiPhuTrach(), homNay: _homNay(), tuyChon: _tuyChon(), dsVanBan: KhoDuLieu.docBang('DM_VanBan'), dsNhiemVu: dsNV,
-        dsChiSo: KhoDuLieu.docBang('DM_ChiSo').map(function (c) { return c.maChiSo; }), maPhieuDaDung: daDung };
-      kq = HopChoThuan.keHoachPhieu({ maPhieu: d.maPhieu, nguonPhieu: d.nguonPhieu, hopDongJson: d.hopDongJson }, nc);
+      kq = HopChoThuan.keHoachPhieu({ maPhieu: d.maPhieu, nguonPhieu: d.nguonPhieu, hopDongJson: d.hopDongJson }, _nguCanhPhieu(daDung));
       if (kq.trangThai !== 'LOI') maCap = _ghiDuLieu(kq, d.maPhieu);
     }
     var o = HopChoThuan.ketQuaDong(kq, maCap, KhoDuLieu.bayGioIso());
@@ -257,11 +260,25 @@ var HopChoGas = (function () {
     return { soPhieu: ketQua.length, ketQua: ketQua, danhMuc: canDM };
   }
 
+  // claude.nhap({hopDong, cheDo:'xemTruoc'|'ghi'}): dán hợp đồng JSON ngay trên web (đường C), cùng bộ kiểm tra và cách ghi với hộp chờ.
+  function nhapTrucTiep(d, phien) {
+    var s = String((d && d.hopDong) || '').trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
+    if (!s) throw _loi('DU_LIEU_KHONG_HOP_LE', 'Chưa dán nội dung hợp đồng JSON');
+    var ghi = d.cheDo === 'ghi';
+    return (ghi ? KhoDuLieu.khoa : function (fn) { return fn(); })(function () {
+      var gio = KhoDuLieu.bayGioIso().replace(/[-:]/g, ''), ma = 'CL-' + gio.slice(0, 8) + '-' + gio.slice(9, 15) + '-W' + Utilities.getUuid().replace(/-/g, '').slice(0, 6), maCap = [];
+      var kq = HopChoThuan.keHoachPhieu({ maPhieu: ma, nguonPhieu: 'CHAT', hopDongJson: s }, _nguCanhPhieu([]));
+      if (ghi && kq.trangThai !== 'LOI') { maCap = _ghiDuLieu(kq, ma); _nhatKy(ma, 'dán trên web bởi ' + (phien.email || phien.maNguoiDung), kq, maCap.length); }
+      return { maPhieu: ghi && maCap.length ? ma : '', trangThai: kq.trangThai, loi: kq.loi, nhac: kq.nhac, boQua: kq.boQua, maNhiemVu: maCap, vanBan: kq.vanBan.khongCo ? null : { moi: !!kq.vanBan.moi, soKyHieu: (kq.vanBan.banGhi || {}).soKyHieu || '', trichYeu: (kq.vanBan.banGhi || {}).trichYeu || '' },
+        nhiemVu: kq.them.map(function (n) { return { tenNhiemVu: n.tenNhiemVu, linhVucThucHien: n.linhVucThucHien || '', coQuanChuTri: n.coQuanChuTri || '', thoiHanThucHien: n.thoiHanThucHien || '', soDauVao: kq.yeuCau.filter(function (y) { return y.viTri === n.__viTri; }).length }; }) };
+    });
+  }
+
   // Sheet phụ trong file hộp chờ (TomTat), có hai dòng tiêu đề.
   function sheetPhu(ten, cot, tenCot) { return _sheetTieuDe(_ss(), ten, cot, tenCot); }
 
   return { TEN_FILE: TEN_FILE, sheetPhu: sheetPhu, KHOA_ID: KHOA_ID, KHOA_CO_DANH_MUC: KHOA_CO_DANH_MUC, PHIEN_CLAUDE: PHIEN_CLAUDE, TOI_DA_MOI_LAN: TOI_DA_MOI_LAN,
-    thietLap: thietLap, ghiDanhMuc: ghiDanhMuc, xuLyHopCho: xuLyHopCho };
+    thietLap: thietLap, ghiDanhMuc: ghiDanhMuc, xuLyHopCho: xuLyHopCho, HANDLERS: { 'claude.nhap': nhapTrucTiep } };
 })();
 
 // Hàm toàn cục để lịch (trigger) gọi theo tên.

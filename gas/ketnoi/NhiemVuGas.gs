@@ -25,6 +25,17 @@ var NhiemVuGas = (function () {
     return _mang(u && u.linhVucPhuTrach);
   }
 
+  // Phạm vi dữ liệu theo vai: {donVi: mảng|null, linhVuc: mảng|null, thuoc(n)}. Đơn vị: việc mình chủ trì/phối hợp đã có hiệu lực;
+  // chuyên viên (không kiêm quản trị, kiểm duyệt, lãnh đạo): lĩnh vực mình; còn lại toàn xã.
+  function phamVi(phien) {
+    var vt = phien.vaiTro || [], co = function (v) { return vt.indexOf(v) >= 0; }, dv = BaoCaoGas.chiDonVi(phien) ? phien.danhSachDonVi || [] : null;
+    var lv = !dv && co('CHUYENVIEN') && !co('KIEMDUYET') && !co('LANHDAO') ? _gioiHan(phien) : null;
+    return { donVi: dv, linhVuc: lv, thuoc: function (n) {
+      if (dv) return BaoCaoThuan.coHieuLuc(n) && (dv.indexOf(n.coQuanChuTri) >= 0 || _mang(n.coQuanPhoiHop).some(function (m) { return dv.indexOf(m) >= 0; }));
+      return !lv || lv.indexOf(n.linhVucThucHien) >= 0 || (!!n.chuyenVien && n.chuyenVien === phien.maNguoiDung);
+    } };
+  }
+
   // Danh mục dùng cho biểu mẫu và kiểm tra (không lộ cột ẩn của người dùng).
   function _danhMuc() {
     var chon = function (bang, khoa) { return KhoDuLieu.docBang(bang).map(function (r) { var o = {}; khoa.forEach(function (k) { o[k] = r[k]; }); return o; }); };
@@ -271,5 +282,5 @@ var NhiemVuGas = (function () {
 
   var HANDLERS = { 'nhiemVu.doc': doc, 'nhiemVu.luu': luu, 'nhiemVu.nhap': nhap, 'nhiemVu.capNhatTienDo': capNhatTienDo, 'nhiemVu.ketThuc': ketThuc, 'nhiemVu.moLai': moLai,
     'nhiemVu.xacNhan': xacNhan, 'nhiemVu.xacNhanPhieu': xacNhanPhieu };
-  return { HANDLERS: HANDLERS, gioiHan: _gioiHan, layNhiemVu: _layNhiemVu };
+  return { HANDLERS: HANDLERS, gioiHan: _gioiHan, layNhiemVu: _layNhiemVu, phamVi: phamVi };
 })();

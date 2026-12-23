@@ -48,10 +48,13 @@ function taoDichVuGia(tuyChon) {
     getSheets() { return this.sheets.slice(); }
     deleteSheet(s) { this.sheets = this.sheets.filter((x) => x !== s); }
   }
-  class File { constructor(f) { this.f = f; } getId() { return this.f.id; } getName() { return this.f.name; } setTrashed(t) { this.f.trashed = t; }
+  class Blob { constructor(bytes, mime, name) { this.b = Buffer.from(bytes); this.mime = mime; this.name = name; } getBytes() { return Array.from(this.b, (x) => (x > 127 ? x - 256 : x)); } getContentType() { return this.mime; } getName() { return this.name; } }
+  class File { constructor(f) { this.f = f; } getId() { return this.f.id; } getUrl() { return 'https://drive.google.com/file/d/' + this.f.id; } getSize() { return this.f.bytes ? this.f.bytes.length : 0; } getMimeType() { return this.f.mime || ''; } isTrashed() { return !!this.f.trashed; }
+    getBlob() { return new Blob(this.f.bytes, this.f.mime, this.f.name); } getName() { return this.f.name; } setTrashed(t) { this.f.trashed = t; }
     makeCopy(name, folder) { if (tuyChon.copyFails) throw new Error('Drive storage quota exceeded'); const c = { id: id('copy'), name, kind: 'copy', folderId: folder.id }; trangThai.files[c.id] = c; return new File(c); }
     moveTo(folder) { this.f.folderId = folder.id; return this; } }
-  class Folder { constructor(f) { this.f = f; this.id = f.id; } getId() { return this.f.id; } getName() { return this.f.name; }
+  class Folder { constructor(f) { this.f = f; this.id = f.id; } getUrl() { return 'https://drive.google.com/drive/folders/' + this.f.id; }
+    createFile(blob) { const f = { id: id('file'), name: blob.getName(), kind: 'blob', folderId: this.f.id, bytes: blob.b, mime: blob.getContentType() }; trangThai.files[f.id] = f; return new File(f); } getId() { return this.f.id; } getName() { return this.f.name; }
     getFoldersByName(n) { const ds = Object.values(trangThai.folders).filter((x) => x.parent === this.f.id && x.name === n && !x.trashed); let i = 0; return { hasNext: () => i < ds.length, next: () => new Folder(ds[i++]) }; }
     createFolder(n) { const f = { id: id('fd'), name: n, parent: this.f.id }; trangThai.folders[f.id] = f; return new Folder(f); }
     getFiles() { const ds = Object.values(trangThai.files).filter((x) => x.folderId === this.f.id && !x.trashed); let i = 0; return { hasNext: () => i < ds.length, next: () => new File(ds[i++]) }; } }
@@ -64,7 +67,9 @@ function taoDichVuGia(tuyChon) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in trangThai.props ? trangThai.props[k] : null), setProperty: (k, v) => { trangThai.props[k] = String(v); }, setProperties: (o) => { Object.keys(o).forEach((k) => { trangThai.props[k] = String(o[k]); }); } }) },
     CacheService: { getScriptCache: () => ({ get: (k) => (k in trangThai.cache ? trangThai.cache[k] : null), put: (k, v) => { trangThai.cache[k] = v; }, remove: (k) => { delete trangThai.cache[k]; } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => { if (trangThai.lockHeld) return false; trangThai.lockHeld = true; trangThai.lockCount++; return true; }, releaseLock: () => { if (trangThai.chuaFlush) trangThai.nhaKhoaChuaFlush++; trangThai.lockHeld = false; } }) },
-    Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)), getUuid: () => crypto.randomUUID() },
+    Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)), getUuid: () => crypto.randomUUID(),
+      newBlob: (bytes, mime, name) => new Blob(bytes, mime, name), base64Encode: (b) => Buffer.from(b).toString('base64'),
+      base64Decode: (s) => { if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s) || s.length % 4) throw new Error('Could not decode string.'); return Array.from(Buffer.from(s, 'base64'), (x) => (x > 127 ? x - 256 : x)); } },
     UrlFetchApp: { fetch: (url, o) => { const r = trangThai.fetch(url, o); return { getResponseCode: () => r.code, getContentText: () => r.text }; } },
     MailApp: { sendEmail: (to, subject, body) => trangThai.mail.push({ to, subject, body }), getRemainingDailyQuota: () => Math.max(0, trangThai.hanMucThu - trangThai.mail.length) },
     ScriptApp: { getProjectTriggers: () => trangThai.triggers.map((t) => ({ getHandlerFunction: () => t.fn, _t: t })), deleteTrigger: (tr) => { trangThai.triggers = trangThai.triggers.filter((t) => t !== tr._t); }, newTrigger: (fn) => { const t = { fn }; const b = { timeBased: () => b, everyDays: () => b, everyMinutes: (m) => { t.phut = m; return b; }, atHour: (h) => { t.hour = h; return b; }, nearMinute: (m) => { t.phutGan = m; return b; }, create: () => { trangThai.triggers.push(t); return t; } }; return b; } },

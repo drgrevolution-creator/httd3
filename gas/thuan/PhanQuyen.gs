@@ -53,7 +53,21 @@ var PhanQuyen = (function () {
     'soLieu.luuPhanCong': ['QUANTRI', 'CHUYENVIEN'],
     'soLieu.ngungPhanCong': ['QUANTRI', 'CHUYENVIEN'],
     'soLieu.theoDoi': ['@'],
-    'chiTieu.gop': ['QUANTRI']
+    'chiTieu.gop': ['QUANTRI'],
+    // Giai đoạn 4: minh chứng, sinh báo cáo, màn Hôm nay, dán hợp đồng Claude (phạm vi dữ liệu kiểm trong từng hàm)
+    'minhChung.doc': ['@'],
+    'minhChung.dem': ['@'],
+    'minhChung.tai': ['QUANTRI', 'CHUYENVIEN', 'DONVI'],
+    'minhChung.xem': ['@'],
+    'minhChung.xoa': ['QUANTRI', 'CHUYENVIEN', 'DONVI'],
+    'minhChung.quet': ['QUANTRI'],
+    'sinhBaoCao.doc': ['@'],
+    'sinhBaoCao.sinh': ['@'],
+    'sinhBaoCao.mo': ['@'],
+    'sinhBaoCao.luu': ['@'],
+    'sinhBaoCao.xoa': ['@'],
+    'tongQuan.doc': ['@'],
+    'claude.nhap': ['QUANTRI', 'CHUYENVIEN']
   };
 
   // Action có trong bảng không.
