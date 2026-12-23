@@ -58,27 +58,42 @@ HTTD3.quanTri = (function () {
   }
 
   // Đặt mật khẩu tạm cho nhiều người một lần (khi mới mở hệ thống). Mặc định chọn người chưa đăng nhập lần nào; chạy từng đợt 5 người
-  // vì máy chủ băm mỗi mật khẩu 5.000 vòng. Danh sách chỉ hiện một lần, không lưu ở đâu.
+  // vì máy chủ băm mỗi mật khẩu 5.000 vòng. Danh sách hiện dần sau từng đợt, chỉ hiện một lần, không lưu ở đâu.
+  var _vuaDat = {};   // người vừa đặt trong lần mở trang này: mở lại hộp thì không chọn sẵn, tránh làm hỏng mật khẩu đã gửi đi
   function moHangLoat(trangThai, ds, xong) {
     var toi = (trangThai.nguoiDung || {}).maNguoiDung, chon = ds.filter(function (u) { return u.maNguoiDung !== toi && u.trangThai !== 'Khóa'; });
     if (!chon.length) return ui.thongBao('Chưa có người dùng nào khác để đặt mật khẩu', 'thuong');
-    var o = chon.map(function (u) { return el('input', { type: 'checkbox', 'data-ma': u.maNguoiDung, checked: !u.lanDangNhapCuoi || null, onchange: dem }); });
+    var o = chon.map(function (u) { return el('input', { type: 'checkbox', 'data-ma': u.maNguoiDung, checked: (!u.lanDangNhapCuoi && !_vuaDat[u.maNguoiDung]) || null, onchange: dem }); });
     var nut = el('button', { type: 'button', class: 'nut nut-chinh', 'data-test': 'nut-chay-hang-loat', onclick: chay }), tin = el('p', { 'aria-live': 'polite' }), khung = el('div', {}, [
       el('p', { text: 'Người được chọn sẽ phải dùng mật khẩu tạm mới và đổi ngay lần đăng nhập đầu; mật khẩu cũ và mọi phiên đang mở của họ hết hiệu lực.' }),
-      el('ul', { class: 'ds-chon' }, chon.map(function (u, i) { return el('li', {}, [el('label', {}, [o[i], ' ' + u.tenDangNhap + ' · ' + u.hoTen + (u.lanDangNhapCuoi ? ' (đã đăng nhập)' : '')])]); })), tin, el('div', { class: 'hang-nut' }, [nut])]);
+      el('ul', { class: 'ds-chon' }, chon.map(function (u, i) { return el('li', {}, [el('label', {}, [o[i], ' ' + u.tenDangNhap + ' · ' + u.hoTen + (_vuaDat[u.maNguoiDung] ? ' (vừa đặt mật khẩu tạm)' : u.lanDangNhapCuoi ? ' (đã đăng nhập)' : '')])]); })), tin, el('div', { class: 'hang-nut' }, [nut])]);
     function daChon() { return o.filter(function (x) { return x.checked; }).map(function (x) { return x.getAttribute('data-ma'); }); }
     function dem() { var n = daChon().length; nut.textContent = 'Đặt mật khẩu tạm cho ' + n + ' người'; nut.disabled = !n; }
-    function chay() {
-      var ma = daChon(), kq = [], luot = Promise.resolve(), loi = null; o.forEach(function (x) { x.disabled = true; });
-      for (var i = 0; i < ma.length; i += 5) (function (dot) { luot = luot.then(function () { tin.textContent = 'Đang đặt ' + kq.length + '/' + ma.length + '…'; return api.goiApi('nguoiDung.datLaiHangLoat', { ds: dot }).then(function (r) { kq = kq.concat(r.ds); }); }); })(ma.slice(i, i + 5));
-      // Đứt giữa chừng vẫn phải đưa ra các mật khẩu đã đặt xong, nếu không thì mất hẳn.
-      ui.ban(nut, luot.catch(function (e) { loi = e; }).then(function () { if (!kq.length) { tin.textContent = ''; o.forEach(function (x) { x.disabled = false; }); return ui.thongBao(loi.message, 'loi'); } hienDanhSach(kq, ma.length, loi); xong(); }));
-    }
-    function hienDanhSach(kq, tong, loi) {
-      var chu = kq.map(function (x) { return [x.tenDangNhap, x.hoTen, x.donVi, x.matKhauTam].join('\t'); }).join('\n'), oChu = el('textarea', { readonly: true, rows: Math.min(14, kq.length + 1), 'data-test': 'ds-mat-khau-tam', 'aria-label': 'Danh sách mật khẩu tạm' }); oChu.value = chu;
-      ui.moTamTruot('Mật khẩu tạm của ' + kq.length + ' người', el('div', {}, [loi ? el('p', { class: 'loi', role: 'alert', text: 'Mới đặt được ' + kq.length + '/' + tong + ': ' + loi.message + '. Ghi lại danh sách này rồi làm tiếp với người còn lại.' }) : null,
-        el('p', { text: 'Danh sách chỉ hiện một lần. Sao chép rồi dán vào Excel (4 cột: tên đăng nhập, họ tên, đơn vị, mật khẩu tạm), gửi riêng cho từng người và xóa file sau khi gửi xong.' }), oChu,
-        el('div', { class: 'hang-nut' }, [el('button', { type: 'button', class: 'nut nut-chinh', text: 'Sao chép danh sách', onclick: function () { ui.saoChep(chu, 'Đã sao chép ' + kq.length + ' mật khẩu tạm'); } }), el('button', { type: 'button', class: 'nut nut-phu', text: 'Đã ghi lại, đóng', onclick: function () { ui.dongTamTruot(); } })])]), { test: 'tam-ds-mat-khau', khongDongKhiBamNen: true });
+    function chay() { chayDot(daChon(), []); }
+    // Chạy các đợt còn lại, ghi thêm vào kq. Đợt mất phản hồi thì có thể máy chủ đã đổi mật khẩu: nêu tên để đặt lại, không đoán.
+    function chayDot(ma, kq) {
+      var tong = kq.length + ma.length, oChu = el('textarea', { readonly: true, rows: Math.min(14, tong + 1), 'data-test': 'ds-mat-khau-tam', 'aria-label': 'Danh sách mật khẩu tạm' }), tinDot = el('p', { 'aria-live': 'polite' }), duoi = el('div'), xongHan = false;
+      var nutChep = el('button', { type: 'button', class: 'nut nut-chinh', text: 'Sao chép danh sách', onclick: function () { ui.saoChep(oChu.value, 'Đã sao chép ' + kq.length + ' mật khẩu tạm'); } });
+      var nutDong = el('button', { type: 'button', class: 'nut nut-phu', text: 'Đã ghi lại, đóng', onclick: function () { ketThuc(); ui.dongTamTruot(); } });
+      function ketThuc() { xongHan = true; ui.datChuaLuu(null); }
+      function cauHoi() { return xongHan || (!kq.length && !dangChay) ? '' : 'Danh sách mật khẩu tạm chỉ hiện một lần và sẽ mất khi đóng.'; }
+      function hien() { oChu.value = kq.map(function (x) { return [x.tenDangNhap, x.hoTen, x.donVi, x.matKhauTam].join('\t'); }).join('\n'); nutChep.disabled = !kq.length; }
+      function ten(m) { var u = chon.find(function (x) { return x.maNguoiDung === m; }); return u.tenDangNhap + ' · ' + u.hoTen; }
+      var dangChay = true; hien(); nutDong.disabled = true;
+      ui.moTamTruot('Mật khẩu tạm của ' + tong + ' người', el('div', {}, [tinDot, el('p', { text: 'Danh sách chỉ hiện một lần. Sao chép rồi dán vào Excel (4 cột: tên đăng nhập, họ tên, đơn vị, mật khẩu tạm), gửi riêng cho từng người và xóa file sau khi gửi xong.' }), oChu, duoi, el('div', { class: 'hang-nut' }, [nutChep, nutDong])]),
+        { test: 'tam-ds-mat-khau', khongDongKhiBamNen: true, hoiKhiDong: function () { var c = cauHoi(); return c && c + ' Đã sao chép và muốn đóng?'; }, khiDong: ketThuc });
+      ui.datChuaLuu(cauHoi);
+      function buoc(i) {
+        if (xongHan || i >= ma.length) return Promise.resolve();   // đã đóng tấm thì không đổi thêm mật khẩu của ai
+        tinDot.textContent = 'Đang đặt ' + kq.length + '/' + tong + '… Giữ trang này mở.';
+        return api.goiApi('nguoiDung.datLaiHangLoat', { ds: ma.slice(i, i + 5) }).then(function (r) { r.ds.forEach(function (x) { kq.push(x); _vuaDat[x.maNguoiDung] = 1; }); hien(); return buoc(i + 5); })
+          .catch(function (e) { if (e.viTri === undefined) e.viTri = i; throw e; });
+      }
+      buoc(0).then(function () { tinDot.textContent = ''; duoi.appendChild(el('p', { 'data-test': 'xong-hang-loat' }, [el('strong', { text: 'Đã đặt xong ' + kq.length + ' người.' })])); }).catch(function (e) {
+        var con = ma.slice(e.viTri), dot = con.slice(0, 5), sau = con.slice(5); tinDot.textContent = '';
+        duoi.appendChild(el('div', { class: 'canh-bao-dong', role: 'alert', 'data-test': 'chua-ro' }, [el('p', { text: 'Mới đặt được ' + kq.length + '/' + tong + ' người, dừng vì: ' + ui.boCham(e.message) + '.' }), el('p', { text: 'Chưa rõ đã đổi hay chưa, cần đặt lại: ' + dot.map(ten).join('; ') + '.' }), sau.length ? el('p', { text: 'Chưa làm: ' + sau.map(ten).join('; ') + '.' }) : null,
+          el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-lam-tiep', text: 'Đặt tiếp ' + con.length + ' người còn lại', onclick: function () { chayDot(con, kq); } })]));
+      }).finally(function () { dangChay = false; nutDong.disabled = false; xong(); });
     }
     ui.moTamTruot('Đặt mật khẩu tạm hàng loạt', khung, { test: 'tam-hang-loat' }); dem();
   }
@@ -136,7 +151,7 @@ HTTD3.quanTri = (function () {
   // Thẻ Sức khỏe hệ thống với ba nút chạy tay.
   HTTD3.quanTri.veSucKhoe = function () {
     var vung = el('div', { 'data-test': 'vung-suc-khoe' }, [el('p', { class: 'dang-tai', text: 'Đang kiểm tra…' })]);
-    function nut(ten, nhan) { return el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-chay-' + ten, text: nhan, onclick: function (ev) { ui.ban(ev.currentTarget, api.goiApi('lich.chayNgay', { ten: ten }).then(function (kq) { ui.thongBao('Đã chạy: ' + nhan + (kq && kq.soLech !== undefined ? ' — ' + kq.soLech + ' chỗ lệch' : ''), 'thanh-cong'); return tai(); }).catch(function (e) { ui.thongBao(e.message, 'loi'); })); } }); }
+    function nut(ten, nhan) { return el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-chay-' + ten, text: nhan, onclick: function (ev) { ui.ban(ev.currentTarget, api.goiApi('lich.chayNgay', { ten: ten }).then(function (kq) { var hong = HTTD3.chuyenDoi.fileHong(kq); ui.thongBao(hong ? nhan + ' không trọn vẹn: ' + hong : 'Đã chạy: ' + nhan + (kq && kq.soLech !== undefined ? ' — ' + kq.soLech + ' chỗ lệch' : ''), hong ? 'loi' : 'thanh-cong'); return tai(); }).catch(function (e) { ui.thongBao(e.message, 'loi'); })); } }); }
     var the = el('section', { class: 'the' }, [el('h2', { text: 'Sức khỏe hệ thống' }), vung, el('div', { class: 'hang-nut' }, [nut('saoLuu', 'Chạy sao lưu ngay'), nut('toanVen', 'Chạy kiểm tra toàn vẹn ngay'), nut('caiDatLich', 'Cài lại lịch đêm')])]);
     function tai() {
       return api.goiApi('heThong.sucKhoe').then(function (sk) {

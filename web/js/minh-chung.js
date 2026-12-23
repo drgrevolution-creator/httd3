@@ -15,16 +15,18 @@ HTTD3.minhChung = (function () {
   function thanhBlob(kq) { var s = atob(kq.noiDung), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: kq.loaiFile }); }
   function luuVe(blob, ten) { var u = URL.createObjectURL(blob), a = el('a', { href: u, download: ten }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
 
-  // Gửi lần lượt từng file; file sai loại hoặc quá lớn bị chặn ngay trên máy. → Promise(số file đã gửi).
+  // Gửi lần lượt từng file; file sai loại hoặc quá lớn bị chặn ngay trên máy. Một file lỗi thì vẫn gửi các file sau và nêu tên file hỏng. → Promise(số file đã gửi).
   function guiFile(loai, ma, dsFile, bao) {
-    var ds = Array.prototype.slice.call(dsFile), hong = [], xong = 0;
+    var ds = Array.prototype.slice.call(dsFile), hong = [], loi = [], xong = 0;
     ds.forEach(function (f) { var s = M().kiemFile(f.name, f.size); if (s) hong.push(f.name + ': ' + s); });
     if (hong.length) { ui.thongBao(hong.join('; '), 'loi'); return Promise.resolve(0); }
     return ds.reduce(function (p, f, i) {
       return p.then(function () { bao('Đang tải lên ' + (i + 1) + '/' + ds.length + ': ' + f.name + '…'); return docBase64(f); })
-        .then(function (nd) { return api.goiApi('minhChung.tai', { loaiDoiTuong: loai, maDoiTuong: ma, tenFile: f.name, noiDung: nd }); }).then(function () { xong++; });
-    }, Promise.resolve()).then(function () { ui.thongBao('Đã tải lên ' + xong + ' file', 'thanh-cong'); return xong; })
-      .catch(function (e) { ui.thongBao((xong ? 'Đã tải ' + xong + '/' + ds.length + ' file, dừng vì: ' : '') + e.message, 'loi'); return xong; });
+        .then(function (nd) { return api.goiApi('minhChung.tai', { loaiDoiTuong: loai, maDoiTuong: ma, tenFile: f.name, noiDung: nd }); }).then(function () { xong++; }, function (e) { loi.push(f.name + ': ' + ui.boCham(e.message)); });
+    }, Promise.resolve()).then(function () {
+      if (loi.length) ui.thongBao((xong ? 'Đã tải lên ' + xong + '/' + ds.length + ' file. ' : '') + 'Chưa lên được, cần gửi lại: ' + loi.join('; ') + '.', 'loi'); else ui.thongBao('Đã tải lên ' + xong + ' file', 'thanh-cong');
+      return xong;
+    });
   }
   // Nút chọn file. sau(số file đã gửi).
   function nutChon(loai, ma, chu, sau) {

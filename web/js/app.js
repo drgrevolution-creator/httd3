@@ -62,12 +62,14 @@ HTTD3.app = (function () {
   }
 
   // Định tuyến theo hash.
+  var _hashDangMo = '';
   function dinhTuyen() {
     var goc = document.getElementById('noi-dung');
     if (!api.layPhien()) { document.getElementById('dieu-huong').hidden = true; HTTD3.dangNhap.veManDangNhap(goc, { khiThanhCong: khoiDong }); return; }
     if (!trangThai.daKhoiDong) { khoiDong(); return; }
     var h = location.hash || manMacDinh(), t = TUYEN[h];
     if (!t || !coQuyen(t)) { location.hash = manMacDinh(); return; }
+    ui.datChuaLuu(null); _hashDangMo = h;
     veDieuHuong(); ui.dongTamTruot(); ui.dongTamTruot('tam-xem');
     t.ve(goc);
     window.scrollTo(0, 0);
@@ -92,7 +94,7 @@ HTTD3.app = (function () {
 
   function dangXuat() {
     api.goiApi('xacThuc.dangXuat', {}, { khongThuLai: true }).catch(function () { /* phiên có thể đã hết */ }).then(function () {
-      api.luuPhien(''); api.luuNguoiDung(null); trangThai = { nguoiDung: null, vaiTro: [], soDoDanhMuc: [], cauHinh: {}, daKhoiDong: false };
+      ui.datChuaLuu(null); api.luuPhien(''); api.luuNguoiDung(null); trangThai = { nguoiDung: null, vaiTro: [], soDoDanhMuc: [], cauHinh: {}, daKhoiDong: false };
       location.hash = ''; dinhTuyen();
     });
   }
@@ -104,14 +106,23 @@ HTTD3.app = (function () {
     if (document.querySelector('[data-test="tam-truot-dang-nhap"]')) return;
     var khung = el('div');
     // Vẽ vào lớp phủ RIÊNG (#dang-nhap-lai) để biểu mẫu đang mở trong #tam-truot không bị xóa.
-    ui.moTamTruot('Đăng nhập lại', khung, { test: 'tam-truot-dang-nhap', khongDongKhiBamNen: true, goc: 'dang-nhap-lai' });
-    HTTD3.dangNhap.veManDangNhap(khung, { gon: true, khiThanhCong: function () {
+    function huyHet() { _hangDoiThuLai.splice(0).forEach(function (d) { d.huy(); }); }
+    // Đóng tấm mà không đăng nhập: báo lỗi cho các yêu cầu đang chờ để nút của chúng mở lại.
+    ui.moTamTruot('Đăng nhập lại', khung, { test: 'tam-truot-dang-nhap', khongDongKhiBamNen: true, goc: 'dang-nhap-lai', khiDong: huyHet });
+    HTTD3.dangNhap.veManDangNhap(khung, { gon: true, khiThanhCong: function (kq) {
+      var cu = (trangThai.nguoiDung || {}).maNguoiDung, moi = ((kq && kq.nguoiDung) || {}).maNguoiDung;
       ui.dongTamTruot('dang-nhap-lai');
-      var ds = _hangDoiThuLai.splice(0); ds.forEach(function (d) { d.thuLai(); });
+      // Người khác đăng nhập: không gửi thay việc dở của người trước, vẽ lại từ đầu theo quyền của người mới.
+      if (cu && moi && cu !== moi) { huyHet(); ui.datChuaLuu(null); trangThai.daKhoiDong = false; khoiDong(kq); return; }
+      _hangDoiThuLai.splice(0).forEach(function (d) { d.thuLai(); });
     } });
   });
 
-  window.addEventListener('hashchange', dinhTuyen);
+  // Đổi màn (bấm menu, nút Quay lại): còn nội dung chưa lưu thì hỏi; không đồng ý thì trả đường dẫn về màn đang mở.
+  window.addEventListener('hashchange', function () {
+    if (_hashDangMo && location.hash !== _hashDangMo && !ui.choRoi()) { history.replaceState(null, '', _hashDangMo); return; }
+    dinhTuyen();
+  });
   document.addEventListener('DOMContentLoaded', function () { document.getElementById('ung-dung').dataset.trangThai = 'san-sang'; dinhTuyen(); });
 
   return { trangThai: function () { return trangThai; }, dinhTuyen: dinhTuyen, khoiDong: khoiDong, dangXuat: dangXuat, TUYEN: TUYEN };

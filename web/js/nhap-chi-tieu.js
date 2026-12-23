@@ -21,9 +21,17 @@ HTTD3.nhapChiTieu = (function () {
   }
 
   // Một sheet → {khoa, dong:[{banGhi, dongExcel}]}. Đọc ở dạng chữ (raw:false) để giữ "0101" và ">=1.924.469".
-  function docSheet(XLSX, ws) {
+  // cotSo: các cột lấy thẳng giá trị số của ô (không lấy chữ đang hiện, vì Excel có thể đang làm tròn); ô định dạng phần trăm thì 75% → 75.
+  function docSheet(XLSX, ws, cotSo) {
     var mang = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', dateNF: 'yyyy-mm-dd' });
     var khoa = (mang[0] || []).map(function (k) { return String(k).trim(); });
+    if (cotSo) {
+      var goc = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      khoa.forEach(function (k, j) {
+        if (cotSo.indexOf(k) < 0) return;
+        for (var i = DONG_DAU_DU_LIEU - 1; i < mang.length; i++) { var g = (goc[i] || [])[j]; if (typeof g === 'number') mang[i][j] = String(/%\s*$/.test(mang[i][j]) ? Number((g * 100).toPrecision(12)) : g).replace('.', ','); }
+      });
+    }
     var dong = [];
     for (var i = DONG_DAU_DU_LIEU - 1; i < mang.length; i++) {
       var r = {}, coGiaTri = false;

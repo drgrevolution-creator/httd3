@@ -36,22 +36,32 @@ HTTD3.chuyenDoi = (function () {
     }
 
     // ----- 2. Dọn dữ liệu thử -----
-    function demThu(nv, ct) { return [nv || !ct ? nv + ' nhiệm vụ' : '', ct ? ct + ' chỉ tiêu' : ''].filter(Boolean).join(', '); }
+    function demThu(nv, ct) { return [nv ? nv + ' nhiệm vụ' : '', ct ? ct + ' chỉ tiêu' : ''].filter(Boolean).join(', '); }
     function theDonThu() {
       var the = el('section', { class: 'the', 'data-test': 'don-thu' });
       function veThe() {
         the.innerHTML = ''; the.appendChild(el('h2', { text: '2. Dọn dữ liệu thử' }));
-        if (!d.soThu && !d.soChiTieuThu) { the.appendChild(el('p', { class: 'phu', text: 'Không còn nhiệm vụ, chỉ tiêu nào có tên bắt đầu bằng "[Thử]".' })); return; }
-        the.appendChild(el('p', { text: demThu(d.soThu, d.soChiTieuThu) + ' có tên bắt đầu bằng "[Thử]". Nên dọn trước khi giao hệ thống cho các đơn vị.' }));
+        if (!d.soThu && !d.soChiTieuThu && !d.soSoLieuTruoc) { the.appendChild(el('p', { class: 'phu', text: 'Không còn nhiệm vụ, chỉ tiêu nào có tên bắt đầu bằng "[Thử]".' })); return; }
+        if (d.soThu || d.soChiTieuThu) the.appendChild(el('p', { text: demThu(d.soThu, d.soChiTieuThu) + ' có tên bắt đầu bằng "[Thử]". Nên dọn trước khi giao hệ thống cho các đơn vị.' }));
+        if (d.soSoLieuTruoc) the.appendChild(el('p', { text: 'Có ' + d.soSoLieuTruoc + ' dòng số liệu, phân công nhập trong HTTD 3.0 trước khi chuyển. Dòng trùng với HTTD 2.0 được giữ bản 3.0, nên số nhập thử sẽ làm sai số thật: nếu là nhập thử thì dọn trước khi bấm Chuyển.' }));
         the.appendChild(el('div', { class: 'hang-nut' }, [nut('nut-xem-thu', 'nut-phu', 'Xem danh sách và dọn', function (ev) { ui.ban(ev.currentTarget, api.goiApi('chuyenDoi.donThu', { thu: true })).then(moTam).catch(function (e) { ui.thongBao(e.message, 'loi'); }); })]));
       }
       function moTam(kq) {
-        var tong = kq.soNhiemVu + (kq.soChiTieu || 0);
-        ui.moTamTruot('Dọn dữ liệu thử', el('div', {}, [el('p', { text: demThu(kq.soNhiemVu, kq.soChiTieu) + ' và ' + kq.soLienQuan + ' mục liên quan (báo cáo, yêu cầu, số liệu, minh chứng, văn bản thử) sẽ chuyển sang trạng thái Xóa mềm, vẫn còn trong Google Sheets nếu cần lấy lại.' }),
+        var tong = kq.soNhiemVu + (kq.soChiTieu || 0), oSL = d.soSoLieuTruoc ? el('input', { type: 'checkbox', 'data-test': 'chon-don-so-lieu', onchange: veNut }) : null;
+        var nutDon = nut('nut-don-thu', 'nut-chinh', '', function () {
+          var kem = !!(oSL && oSL.checked);
+          ui.ban(nutDon, api.goiApi('chuyenDoi.donThu', kem ? { soLieu: true } : {})).then(function (r) {
+            d.soThu = 0; d.soChiTieuThu = 0; if (kem) d.soSoLieuTruoc = 0; ui.dongTamTruot(); veThe();
+            ui.thongBao('Đã dọn ' + [demThu(r.soNhiemVu, r.soChiTieu) ? demThu(r.soNhiemVu, r.soChiTieu) + ' thử' : '', r.soSoLieu ? r.soSoLieu + ' dòng số liệu, phân công' : ''].filter(Boolean).join(', ') + (r.soSoLieu && ketQua.soLieu ? '. Chạy lại bước Phân công và Số liệu.' : ''), 'thanh-cong');
+          }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
+        });
+        function veNut() { var c = [demThu(kq.soNhiemVu, kq.soChiTieu), oSL && oSL.checked ? d.soSoLieuTruoc + ' dòng số liệu, phân công' : ''].filter(Boolean).join(', '); nutDon.textContent = c ? 'Dọn ' + c : 'Chưa chọn gì để dọn'; nutDon.disabled = !c; }
+        veNut();
+        ui.moTamTruot('Dọn dữ liệu thử', el('div', {}, [el('p', { text: 'Mục được dọn chuyển sang trạng thái Xóa mềm, vẫn còn trong Google Sheets nếu cần lấy lại.' }),
+          tong ? el('p', { text: demThu(kq.soNhiemVu, kq.soChiTieu) + ' và ' + kq.soLienQuan + ' mục liên quan (báo cáo, yêu cầu, số liệu, minh chứng, văn bản thử):' }) : null,
           el('ul', {}, kq.ten.map(function (t) { return el('li', { text: t }); })), tong > kq.ten.length ? el('p', { class: 'phu', text: '… và ' + (tong - kq.ten.length) + ' mục nữa' }) : null,
-          el('div', { class: 'hang-nut' }, [nut('nut-don-thu', 'nut-chinh', 'Dọn ' + demThu(kq.soNhiemVu, kq.soChiTieu), function (ev) {
-            ui.ban(ev.currentTarget, api.goiApi('chuyenDoi.donThu', {})).then(function (r) { d.soThu = 0; d.soChiTieuThu = 0; ui.dongTamTruot(); veThe(); ui.thongBao('Đã dọn ' + demThu(r.soNhiemVu, r.soChiTieu) + ' thử', 'thanh-cong'); }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
-          })])]), { test: 'tam-don-thu' });
+          oSL ? el('label', { class: 'chon-tat' }, [oSL, ' Dọn cả ' + d.soSoLieuTruoc + ' dòng số liệu, phân công nhập trước khi chuyển (toàn bộ, không chỉ dòng thử)']) : null,
+          el('div', { class: 'hang-nut' }, [nutDon])]), { test: 'tam-don-thu' });
       }
       veThe(); return the;
     }
@@ -76,7 +86,7 @@ HTTD3.chuyenDoi = (function () {
         var kq = ketQua[x.ma], s = soLieu(kq);
         return [(i + 1) + '. ' + x.ten, s[0], s[1], s[2], s[3], nhan(kq), el('span', { class: 'nut-trong-bang' }, [
           coChiTiet(kq) ? el('button', { type: 'button', class: 'nut nut-phu', text: 'Chi tiết', onclick: function () { moChiTiet(x, kq); } }) : null,
-          kq && kq.ketQua === 'LECH' ? el('button', { type: 'button', class: 'nut nut-phu', text: 'Chạy lại', disabled: dangChay || !d.coNguon, onclick: function () { khoaNut(true); motBuoc(x).catch(baoLoi(x)).finally(function () { khoaNut(false); }); } }) : null])];
+          kq && kq.ketQua === 'LECH' ? el('button', { type: 'button', class: 'nut nut-phu', text: 'Chạy lại', disabled: dangChay || !d.coNguon, onclick: function () { khoaNut(true); motBuoc(x).catch(baoLoi(x)).catch(function () { /* đã báo trên màn */ }).finally(function () { khoaNut(false); }); } }) : null])];
       }), { 'data-test': 'bang-buoc' });
       Array.prototype.forEach.call(b.querySelectorAll('tbody tr'), function (tr, i) { tr.setAttribute('data-test', 'buoc-' + d.buoc[i].ma); });
       vungBang.appendChild(b);
@@ -88,7 +98,7 @@ HTTD3.chuyenDoi = (function () {
       ui.moTamTruot(b.ten, el('div', {}, con.length ? con : [el('p', { text: 'Không có gì cần lưu ý.' })]), { test: 'tam-buoc' });
     }
     function tin(phanTu) { vungTin.innerHTML = ''; if (phanTu) vungTin.appendChild(phanTu); }
-    function baoLoi(b) { return function (e) { delete ketQua[b.ma]; veBangBuoc(); tin(el('p', { class: 'loi', role: 'alert', 'data-test': 'loi-chuyen', text: 'Dừng ở bước "' + b.ten + '": ' + e.message + '. Các bước trước đã ghi xong; bấm Chuyển tất cả để làm tiếp, dữ liệu đã chuyển không bị ghi lần hai.' })); throw e; }; }
+    function baoLoi(b) { return function (e) { delete ketQua[b.ma]; veBangBuoc(); tin(el('p', { class: 'loi', role: 'alert', 'data-test': 'loi-chuyen', text: 'Dừng ở bước "' + b.ten + '": ' + ui.boCham(e.message) + '. Các bước trước đã ghi xong; bấm Chuyển tất cả để làm tiếp, dữ liệu đã chuyển không bị ghi lần hai.' })); throw e; }; }
 
     function chayThu() {
       khoaNut(true); tin(el('p', { class: 'dang-tai', text: 'Đang đọc file HTTD 2.0 và tính thử…' }));
@@ -100,7 +110,7 @@ HTTD3.chuyenDoi = (function () {
     function chuyenTatCa() {
       if (!confirm('Chuyển dữ liệu từ "' + d.tenNguon + '" vào HTTD 3.0? Hệ thống sao lưu trước rồi chạy 14 bước, mất vài phút. Giữ trang này mở đến khi xong.')) return;
       khoaNut(true); tin(el('p', { class: 'dang-tai', text: 'Đang sao lưu HTTD 3.0…' }));
-      var luot = api.goiApi('lich.chayNgay', { ten: 'saoLuu' }).catch(function (e) { tin(el('p', { class: 'loi', role: 'alert', 'data-test': 'loi-chuyen', text: 'Chưa chuyển gì vì sao lưu không thành công: ' + e.message })); throw e; });
+      var luot = api.goiApi('lich.chayNgay', { ten: 'saoLuu' }).then(function (kq) { var hong = fileHong(kq); if (hong) throw new Error(hong); }).catch(function (e) { tin(el('p', { class: 'loi', role: 'alert', 'data-test': 'loi-chuyen', text: 'Chưa chuyển gì vì sao lưu không thành công: ' + e.message })); throw e; });
       d.buoc.forEach(function (b, i) { luot = luot.then(function () { tin(el('p', { class: 'dang-tai', text: 'Bước ' + (i + 1) + '/' + d.buoc.length + ': ' + b.ten + '…' })); return motBuoc(b).catch(baoLoi(b)); }); });
       luot.then(function () {
         var dat = d.buoc.filter(function (b) { return ketQua[b.ma].ketQua === 'DAT'; }).length, het = dat === d.buoc.length;
@@ -114,5 +124,8 @@ HTTD3.chuyenDoi = (function () {
       el('p', { class: 'phu', text: 'Chạy thử trước để xem số dòng và lỗi. Chuyển nhiều lần không bị trùng: dòng đã có thì giữ nguyên bản trong HTTD 3.0.' }), el('div', { class: 'hang-nut' }, [nutChuyen, nutThu]), vungTin, vungBang])]);
   }
 
-  return { ve: ve };
+  // Kết quả sao lưu là danh sách từng file; file nào hỏng thì nêu tên và lý do. Không có → ''.
+  function fileHong(kq) { return (Array.isArray(kq) ? kq : []).filter(function (x) { return x.ketQua === 'LOI'; }).map(function (x) { return (x.tenFileGoc ? x.tenFileGoc + ': ' : '') + (x.ghiChu || 'không rõ lý do'); }).join('; '); }
+
+  return { ve: ve, fileHong: fileHong };
 })();

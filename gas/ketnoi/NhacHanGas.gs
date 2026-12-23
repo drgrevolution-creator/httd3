@@ -27,7 +27,11 @@ var NhacHanGas = (function () {
     var kq = { homNay: nc.homNay, yeuCau: yc, donVi: nc.donVi.filter(function (x) { return x.dangHoatDong !== false && x.tinhTrang !== 'Ngừng'; }).map(function (x) { return { maDonVi: x.maDonVi, tenVietTat: x.tenVietTat, tenDayDu: x.tenDayDu, nhom: x.nhom }; }),
       trangThai: nc.trangThai.filter(function (t) { return t.apDungChoLoai === 'Yêu cầu đầu vào'; }).map(function (t) { return { maTrangThai: t.maTrangThai, tenTrangThai: t.tenTrangThai }; }),
       canNhac: [], chuaBaoCao: [], nhiemVu: [], toi: { vaiTro: phien.vaiTro || [], danhSachDonVi: cua } };
-    if (chiDV) return kq;
+    if (chiDV) {   // đơn vị thấy tên các file mình đã gửi cho từng yêu cầu
+      var file = {}; KhoDuLieu.docBang('MinhChung').forEach(function (m) { if (m.loaiDoiTuong === 'YeuCauDauVao') (file[m.maDoiTuong] = file[m.maDoiTuong] || []).push(m.tenFile); });
+      yc.forEach(function (y) { y.dsFile = file[y.maYeuCau] || []; });
+      return kq;
+    }
     // Chuyên viên chỉ nhắc phần việc trong phạm vi của mình (khớp số ở Hôm nay và quyền ghi Đã nhắc).
     var pv = NhiemVuGas.phamVi(phien), cuaToi = nc.nhiemVu.filter(pv.thuoc), trong = {}; cuaToi.forEach(function (n) { trong[n.maNhiemVu] = 1; });
     kq.yeuCau = yc.map(function (y) { y.duocSua = !!trong[y.maNhiemVu]; return y; });

@@ -34,7 +34,17 @@ HTTD3.canNhac = (function () {
         y.trangThai === 'NHAN_CHUA_DAT' ? el('p', { class: 'canh-bao-dong' }, [el('strong', { text: 'Cần bổ sung: ' }), y.ghiChu || '']) : y.ghiChu ? el('p', { class: 'phu', text: y.ghiChu }) : null,
         HTTD3.minhChung.nutChon('YeuCauDauVao', y.maYeuCau, '📎 Gửi file trả lời', function () { ve(_vung.parentNode); })]));
     });
-    if (xong.length) _vung.appendChild(el('p', { class: 'phu', text: 'Đã cung cấp ' + xong.length + ' đầu vào.' }));
+    // Đã cung cấp: vẫn xem lại file đã gửi và gửi thêm được, vì gửi file đầu tiên là yêu cầu đã chuyển sang Đã nhận.
+    if (xong.length) {
+      _vung.appendChild(el('h2', { text: 'Đã cung cấp (' + xong.length + ')' }));
+      xong.sort(function (a, b) { return String(b.ngayNhan || '').localeCompare(String(a.ngayNhan || '')); }).slice(0, 20).forEach(function (y) {
+        var ten = (y.dsFile && y.dsFile.length ? y.dsFile : [y.fileNhan || '']).join(', ');
+        _vung.appendChild(el('article', { class: 'the', 'data-test': 'muc-da-cung-cap', 'data-ma': y.maYeuCau }, [el('div', { class: 'dau-the' }, [el('h2', { text: y.noiDung }), ui.nhanTrangThai('Đã nhận ' + ui.ngayVN(y.ngayNhan), 'xanh')]),
+          el('p', { class: 'phu', text: 'Phục vụ: ' + y.tenNhiemVu }), ten ? el('p', { class: 'ten-file', text: 'File đã gửi: ' + ten }) : null,
+          el('p', { class: 'hang-lien-ket' }, [HTTD3.minhChung.nut('YeuCauDauVao', y.maYeuCau, y.noiDung)]), y.ketThuc ? null : HTTD3.minhChung.nutChon('YeuCauDauVao', y.maYeuCau, '📎 Gửi thêm file', function () { ve(_vung.parentNode); })]));
+      });
+      if (xong.length > 20) _vung.appendChild(el('p', { class: 'phu', text: '… và ' + (xong.length - 20) + ' mục cũ hơn.' }));
+    }
   }
 
   // ----- Chuyên viên, quản trị: đôn đốc -----
@@ -62,13 +72,13 @@ HTTD3.canNhac = (function () {
   // Một yêu cầu với các thao tác; dùng ở thẻ đơn vị, danh sách tất cả và chi tiết nhiệm vụ. d cần homNay, trangThai, donVi.
   function dongYeuCau(m, d, sau, tc) {
     tc = tc || {};
-    var nhan = m.trangThai === 'DA_NHAN';
+    var nhan = m.trangThai === 'DA_NHAN', chiXem = tc.chiXem || m.duocSua === false;   // yêu cầu thuộc lĩnh vực người khác thì chỉ xem
     return el('li', { 'data-test': 'muc-dau-vao', 'data-ma': m.maYeuCau }, [
       el('p', {}, [tc.hienDonVi ? el('strong', { text: tenDV(d, m.maDonVi) + ': ' }) : null, m.noiDung]),
       el('p', { class: 'hang-nhan' }, [nhan ? ui.nhanTrangThai('Đã nhận ' + ui.ngayVN(m.ngayNhan), 'xanh') : nhanHan(m.hanCungCap, d.homNay), nhan ? null : ui.nhanTrangThai(tenTT(d, m.trangThai), m.trangThai === 'NHAN_CHUA_DAT' ? 'do' : null),
         el('span', { class: 'phu', text: [tc.anNhiemVu ? '' : 'Phục vụ: ' + m.tenNhiemVu, m.soLanNhac ? 'đã nhắc ' + m.soLanNhac + ' lần' + (m.lanNhacCuoi ? ', gần nhất ' + ui.ngayVN(m.lanNhacCuoi) : '') : ''].filter(Boolean).join(' · ') })]),
       m.ghiChu ? el('p', { class: 'phu', text: 'Ghi chú: ' + m.ghiChu }) : null,
-      tc.chiXem || nhan ? null : el('p', { class: 'hang-lien-ket' }, [
+      chiXem || nhan ? null : el('p', { class: 'hang-lien-ket' }, [
         el('button', { type: 'button', class: 'nut-lien-ket', 'data-test': 'nut-da-nhan', text: 'Đã nhận', onclick: function (ev) { danhDau(ev.currentTarget, [m.maYeuCau], 'DA_NHAN', 'Đã nhận đầu vào', sau); } }),
         el('button', { type: 'button', class: 'nut-lien-ket', 'data-test': 'nut-chua-dat', text: 'Nhận, chưa đạt', onclick: function () { ui.hoiLyDo('Nhận nhưng chưa đạt', 'Ghi còn thiếu gì; đơn vị sẽ thấy câu này.', 'Lưu', function (lyDo) { return api.goiApi('dauVao.danhDau', { ds: [m.maYeuCau], hanhDong: 'NHAN_CHUA_DAT', ghiChu: lyDo }).then(sau); }); } }),
         el('button', { type: 'button', class: 'nut-lien-ket', text: 'Sửa', onclick: function () { moBieuMau(d, m, sau); } }),

@@ -93,15 +93,17 @@ HTTD3.baoCao = (function () {
     }
     function laiCo() { return { tieuDe: td.value.trim(), noiDung: nd.value }; }
     var nutLuu = b.chiXem ? null : el('button', { type: 'button', class: 'nut nut-chinh', 'data-test': 'nut-luu-bao-cao', text: 'Lưu', onclick: function () {
-      ui.ban(nutLuu, api.goiApi('sinhBaoCao.luu', { maBaoCao: b.maBaoCao || '', banGhi: Object.assign({ loai: b.loai, tuNgay: b.tuNgay, denNgay: b.denNgay, phamVi: b.phamVi }, laiCo()) })).then(function (r) { b.maBaoCao = r.maBaoCao; luuRoi = true; hienLuu(); ui.thongBao('Đã lưu báo cáo', 'thanh-cong'); }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
+      var gui = laiCo();
+      ui.ban(nutLuu, api.goiApi('sinhBaoCao.luu', { maBaoCao: b.maBaoCao || '', banGhi: Object.assign({ loai: b.loai, tuNgay: b.tuNgay, denNgay: b.denNgay, phamVi: b.phamVi }, gui) })).then(function (r) { b.maBaoCao = r.maBaoCao; luuRoi = JSON.stringify(laiCo()) === JSON.stringify(gui); hienLuu(); ui.thongBao('Đã lưu báo cáo', 'thanh-cong'); }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
     } });
-    _vung.appendChild(el('p', {}, [el('button', { type: 'button', class: 'nut-lien-ket', 'data-test': 'nut-ve-danh-sach', text: '← Danh sách báo cáo', onclick: function () { if (!luuRoi && !b.chiXem && !window.confirm('Báo cáo chưa lưu. Rời màn này và bỏ nội dung?')) return; tai(); } }), ' ', nhan]));
+    _vung.appendChild(el('p', {}, [el('button', { type: 'button', class: 'nut-lien-ket', 'data-test': 'nut-ve-danh-sach', text: '← Danh sách báo cáo', onclick: function () { if (ui.choRoi()) tai(); } }), ' ', nhan]));
     _vung.appendChild(el('section', { class: 'the' }, [ui.truong('Trích yếu (dòng dưới chữ BÁO CÁO)', td, { khoa: 'tieuDe' }), el('div', { class: 'tab', role: 'tablist' }, b.chiXem ? [nutXem] : [nutXem, nutSua]), than,
       el('label', { class: 'chon-tat' }, [kem, ' File Word có Quốc hiệu, số ký hiệu, nơi nhận, chỗ ký']),
       el('div', { class: 'hang-nut' }, [nutLuu, el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-tai-docx', text: '⬇ Tải file Word (.docx)', onclick: function () {
         var g = laiCo(), f = HTTD3.docx.tao({ tieuDe: g.tieuDe, noiDung: g.noiDung, theThuc: _d.theThuc, kemTheThuc: kem.checked, ngay: _d.homNay });
         HTTD3.minhChung.luuVe(new Blob([f], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), 'BC - ' + window.MinhChungThuan.tenSach(g.tieuDe).slice(0, 100) + '.docx');
       } }), el('button', { type: 'button', class: 'nut nut-phu', text: '📋 Sao chép chữ', onclick: function () { var g = laiCo(); ui.saoChep(g.tieuDe + '\n\n' + g.noiDung.replace(/^#+ /gm, ''), 'Đã sao chép báo cáo'); } })])]));
+    ui.datChuaLuu(function () { return luuRoi || b.chiXem || !td.isConnected ? '' : 'Báo cáo chưa lưu.'; });
     hienLuu(); veThan(); window.scrollTo(0, 0);
   }
   return { ve: ve };

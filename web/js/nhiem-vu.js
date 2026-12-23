@@ -305,15 +305,16 @@ HTTD3.nhiemVu = (function () {
     vung.innerHTML = '';
     var dsTT = (dm().trangThai || []).filter(function (t) { return t.apDungChoLoai === 'Nhiệm vụ' && t.yNghiaQuanLy !== 'Kết thúc'; });
     var chon = el('select', { id: 'f-trang-thai', 'data-test': 'f-trang-thai' }, [el('option', { value: '', text: '— giữ nguyên —' })].concat(dsTT.map(function (t) { return el('option', { value: t.maTrangThai, text: t.tenTrangThai, selected: n.trangThai === t.maTrangThai }); })));
-    var pt = el('input', { class: 'o-nhap', id: 'f-phan-tram', type: 'number', min: '0', max: '100', step: '1', inputmode: 'numeric', 'data-test': 'f-phan-tram', value: rong(n.phanTram) ? '' : String(n.phanTram) });
+    var pt = el('input', { class: 'o-nhap', id: 'f-phan-tram', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'data-test': 'f-phan-tram', value: rong(n.phanTram) ? '' : String(n.phanTram).replace('.', ',') });
     var kq = el('textarea', { id: 'f-ket-qua', 'data-test': 'f-ket-qua', text: n.ketQua || '' });
     var vm = el('textarea', { id: 'f-vuong-mac', 'data-test': 'f-vuong-mac', text: n.vuongMac || '' });
     var loi = el('p', { class: 'loi', role: 'alert' });
     var luu = el('button', { type: 'submit', class: 'nut nut-chinh', 'data-test': 'nut-luu-tien-do', text: 'Lưu tiến độ' });
     var form = el('form', { class: 'bieu-mau', novalidate: true, onsubmit: function (ev) {
       ev.preventDefault(); loi.textContent = '';
-      if (pt.value !== '' && !(Number(pt.value) >= 0 && Number(pt.value) <= 100)) { loi.textContent = 'Phần trăm phải từ 0 đến 100'; pt.focus(); return; }
-      ui.ban(luu, api.goiApi('nhiemVu.capNhatTienDo', { maNhiemVu: n.maNhiemVu, trangThai: chon.value, phanTram: pt.value === '' ? '' : Number(pt.value), ketQua: kq.value, vuongMac: vm.value }))
+      var so = pt.value.trim() === '' ? '' : Number(pt.value.trim().replace(',', '.'));
+      if (so !== '' && !(so >= 0 && so <= 100)) { loi.textContent = 'Phần trăm phải từ 0 đến 100'; pt.focus(); return; }
+      ui.ban(luu, api.goiApi('nhiemVu.capNhatTienDo', { maNhiemVu: n.maNhiemVu, trangThai: chon.value, phanTram: so, ketQua: kq.value, vuongMac: vm.value }))
         .then(function (r) { sauKhiLuu(khung, r.nhiemVu, 'Đã cập nhật tiến độ ' + n.maNhiemVu); })
         .catch(function (e) { loi.textContent = e.message; });
     } }, [el('h3', { text: 'Cập nhật tiến độ' }), truong('Trạng thái', chon, 'Muốn hoàn thành hoặc hủy thì bấm Kết thúc.'), truong('Phần trăm hoàn thành (0–100)', pt), truong('Kết quả', kq), truong('Vướng mắc', vm), loi,

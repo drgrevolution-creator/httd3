@@ -32,21 +32,48 @@ HTTD3.ui = (function () {
   }
 
   // Tấm trượt: phải trên máy tính, toàn màn trên điện thoại. Trả phần tử nội dung.
+  // tuyChon: {goc, test, khongDongKhiBamNen, hoiKhiDong: function → câu hỏi trước khi đóng hoặc '', khiDong: function chạy khi NGƯỜI DÙNG đóng}.
   function moTamTruot(tieuDe, phanTu, tuyChon) {
-    var goc = document.getElementById((tuyChon && tuyChon.goc) || 'tam-truot');
+    tuyChon = tuyChon || {};
+    var goc = document.getElementById(tuyChon.goc || 'tam-truot'), daGo = false, tuNen = false;
+    // Người dùng đóng tấm. voTinh = bấm nền hoặc phím Esc: đang gõ dở thì hỏi lại; nút × là chủ ý nên chỉ hỏi khi tấm có hoiKhiDong.
+    function nguoiDong(voTinh) {
+      var cau = tuyChon.hoiKhiDong ? tuyChon.hoiKhiDong() : voTinh && daGo ? 'Đóng và bỏ nội dung đang nhập?' : '';
+      if (cau && !window.confirm(cau)) return;
+      dongTamTruot(goc.id); if (tuyChon.khiDong) tuyChon.khiDong();
+    }
     goc.innerHTML = '';
-    var noi = el('div', { class: 'noi', role: 'dialog', 'aria-modal': 'true', 'aria-label': tieuDe, 'data-test': (tuyChon && tuyChon.test) || 'tam-truot' }, [
-      el('div', { class: 'dau' }, [el('h2', { text: tieuDe }), el('button', { type: 'button', class: 'nut nut-phu nut-bieu-tuong', 'aria-label': 'Đóng', text: '×', onclick: function () { dongTamTruot(goc.id); } })]),
+    var noi = el('div', { class: 'noi', role: 'dialog', 'aria-modal': 'true', 'aria-label': tieuDe, 'data-test': tuyChon.test || 'tam-truot', oninput: function () { daGo = true; } }, [
+      el('div', { class: 'dau' }, [el('h2', { text: tieuDe }), el('button', { type: 'button', class: 'nut nut-phu nut-bieu-tuong', 'aria-label': 'Đóng', text: '×', onclick: function () { nguoiDong(false); } })]),
       phanTu
     ]);
     goc.appendChild(noi);
     goc.hidden = false;
-    goc.onclick = function (ev) { if (ev.target === goc && !(tuyChon && tuyChon.khongDongKhiBamNen)) dongTamTruot(goc.id); };
+    // Chỉ đóng khi cả lúc nhấn xuống cũng ở nền: bôi đen chữ rồi thả chuột ra ngoài không phải là muốn đóng.
+    goc.onmousedown = function (ev) { tuNen = ev.target === goc; };
+    goc.onclick = function (ev) { if (ev.target === goc && tuNen && !tuyChon.khongDongKhiBamNen) nguoiDong(true); tuNen = false; };
+    goc._khiEsc = tuyChon.khongDongKhiBamNen ? null : function () { nguoiDong(true); };
     var oDau = noi.querySelector('input, select, textarea, button.nut-chinh'); if (oDau) setTimeout(function () { oDau.focus(); }, 50);
     return noi;
   }
   // Đóng tấm trượt (mặc định #tam-truot; truyền id để đóng lớp phủ khác như #dang-nhap-lai).
-  function dongTamTruot(id) { var goc = document.getElementById(id || 'tam-truot'); if (goc) { goc.hidden = true; goc.innerHTML = ''; } }
+  function dongTamTruot(id) { var goc = document.getElementById(id || 'tam-truot'); if (goc) { goc.hidden = true; goc.innerHTML = ''; goc._khiEsc = null; } }
+  // Esc đóng tấm trên cùng. Đang gõ dấu tiếng Việt (isComposing) thì Esc là của bộ gõ.
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || ev.isComposing) return;
+    var mo = ['dang-nhap-lai', 'tam-xem', 'tam-truot'].map(function (id) { return document.getElementById(id); }).filter(function (g) { return g && !g.hidden; })[0];
+    if (mo && mo._khiEsc) { ev.preventDefault(); mo._khiEsc(); }
+  });
+
+  // ----- Nội dung chưa lưu -----
+  // Màn đang mở đăng ký hàm trả câu mô tả phần chưa lưu ('' nếu không có). Dùng khi đổi màn, đổi kỳ/thẻ và khi đóng trang.
+  var _chuaLuu = null;
+  function datChuaLuu(fn) { _chuaLuu = fn || null; }
+  function chuaLuu() { return _chuaLuu ? _chuaLuu() || '' : ''; }
+  function choRoi() { var c = chuaLuu(); return !c || window.confirm(c + ' Rời đi và bỏ nội dung này?'); }
+  window.addEventListener('beforeunload', function (ev) { if (chuaLuu()) { ev.preventDefault(); ev.returnValue = ''; } });
+  // Ô chọn đổi phạm vi đang xem: không đồng ý bỏ nội dung thì trả ô về giá trị cũ.
+  function doiNeuDuoc(ev, cu, lam) { if (!choRoi()) { ev.target.value = cu; return; } lam(ev.target.value); }
 
   // Hiển thị một giá trị theo kiểu cột.
   function hienThi(c, v, thamChieu) {
@@ -145,8 +172,10 @@ HTTD3.ui = (function () {
   function homNay() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
   function ngayVN(iso) { iso = String(iso || ''); return /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : iso; }
   function gioVN(iso) { iso = String(iso || ''); return iso.length >= 16 ? iso.slice(11, 16) + ' ' + ngayVN(iso) : ngayVN(iso); }
-  // Số kiểu Việt Nam: 1.234,5 (tối đa 2 chữ số thập phân).
-  function so(v) { return v === '' || v === null || v === undefined || isNaN(Number(v)) ? '' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 2 }); }
+  // Số kiểu Việt Nam: 1.234,5 (tối đa 2 chữ số thập phân, hoặc le chữ số).
+  function so(v, le) { return v === '' || v === null || v === undefined || isNaN(Number(v)) ? '' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: le || 2 }); }
+  // Bỏ dấu chấm cuối để ghép câu báo lỗi vào giữa câu khác.
+  function boCham(s) { return String(s || '').replace(/[.\s]+$/, ''); }
   // Đếm số để đặt id cho nhãn–ô nhập không trùng nhau khi một màn có nhiều biểu mẫu.
   var _stt = 0;
   // Một trường: nhãn, điều khiển, gợi ý, chỗ báo lỗi. khoa để đặt lỗi bằng datLoiTruong.
@@ -205,7 +234,7 @@ HTTD3.ui = (function () {
   // Nút có trạng thái bận trong khi chờ Promise.
   function ban(nut, promise) { nut.setAttribute('aria-busy', 'true'); nut.disabled = true; return promise.finally(function () { nut.removeAttribute('aria-busy'); nut.disabled = false; }); }
 
-  return { el: el, thongBao: thongBao, moTamTruot: moTamTruot, dongTamTruot: dongTamTruot, veBang: veBang, veBieuMau: veBieuMau, apLoi: apLoi, oSo: oSo, nhanTrangThai: nhanTrangThai, hienThi: hienThi, ban: ban,
+  return { datChuaLuu: datChuaLuu, chuaLuu: chuaLuu, choRoi: choRoi, doiNeuDuoc: doiNeuDuoc, boCham: boCham, el: el, thongBao: thongBao, moTamTruot: moTamTruot, dongTamTruot: dongTamTruot, veBang: veBang, veBieuMau: veBieuMau, apLoi: apLoi, oSo: oSo, nhanTrangThai: nhanTrangThai, hienThi: hienThi, ban: ban,
     boDau: function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); },
     homNay: homNay, ngayVN: ngayVN, gioVN: gioVN, so: so, truong: truong, datLoiTruong: datLoiTruong, oChon: oChon, bangThe: bangThe, rong: rong, hoiLyDo: hoiLyDo, taiVaVe: taiVaVe, saoChep: saoChep };
 })();

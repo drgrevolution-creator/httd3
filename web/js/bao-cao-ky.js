@@ -8,7 +8,7 @@ window.HTTD3 = window.HTTD3 || {};
   function tenTT(d, ma) { var x = d.trangThai.find(function (v) { return v.maTrangThai === ma; }); return x ? x.tenTrangThai : ma || ''; }
   function chonKy(d, khiDoi) {
     var ds = d.dsKy.slice().sort(function (a, b) { return a.denNgay < b.denNgay ? 1 : a.denNgay > b.denNgay ? -1 : 0; });
-    return ui.oChon(ds.map(function (k) { return [k.maKy, k.tenKy]; }), d.ky.maKy, { class: 'o-loc', 'data-test': 'chon-ky', 'aria-label': 'Kỳ báo cáo', onchange: function (ev) { khiDoi(ev.target.value); } });
+    return ui.oChon(ds.map(function (k) { return [k.maKy, k.tenKy]; }), d.ky.maKy, { class: 'o-loc', 'data-test': 'chon-ky', 'aria-label': 'Kỳ báo cáo', onchange: function (ev) { ui.doiNeuDuoc(ev, d.ky.maKy, khiDoi); } });
   }
   function hanChot(d) {
     if (!d.ky.hanChot) return '';
@@ -26,7 +26,19 @@ window.HTTD3 = window.HTTD3 || {};
       _vung = el('div'); goc.appendChild(_vung);
       return tai();
     }
-    function tai() { return ui.taiVaVe(_vung, function () { return api.goiApi('baoCao.doc', _ky ? { kyBaoCao: _ky } : {}); }, veNoiDung); }
+    function goi() { return api.goiApi('baoCao.doc', _ky ? { kyBaoCao: _ky } : {}); }
+    function tai() { return ui.taiVaVe(_vung, goi, veNoiDung); }
+    // Đọc lại sau khi gửi mà không xóa màn đang xem. Chụp nội dung đang gõ dở NGAY trước khi vẽ lại, nên gõ tiếp trong lúc chờ không mất;
+    // đọc lại bị lỗi thì màn cũ còn nguyên.
+    function taiEm() {
+      var ky = _ky;
+      return goi().then(function (d) {
+        if (ky !== _ky || !_vung.isConnected) return;
+        var giu = _the.filter(function (t) { return t.daSua() && JSON.stringify(t.gia()) !== t.daGui; }).map(function (t) { return t.gia(); });
+        _vung.innerHTML = ''; veNoiDung(d); giu.forEach(khoiPhuc); demSua();
+      });
+    }
+    function chuaGui() { var n = _vung.isConnected ? _the.filter(function (t) { return t.daSua() && JSON.stringify(t.gia()) !== t.daGui; }).length : 0; return n ? n + ' báo cáo đã điền chưa gửi.' : ''; }
 
     // Đơn vị người dùng được gửi thay: quản trị chọn mọi đơn vị có việc trong kỳ, người khác chỉ đơn vị mình đại diện.
     function dsDonVi() {
@@ -38,11 +50,11 @@ window.HTTD3 = window.HTTD3 || {};
     }
 
     function veNoiDung(d) {
-      _d = d; _the = [];
+      _d = d; _the = []; ui.datChuaLuu(chuaGui);
       var dv = dsDonVi(), cua = d.toi.danhSachDonVi || [];
       if (dv.indexOf(_dv) < 0) _dv = cua.find(function (m) { return dv.indexOf(m) >= 0; }) || dv[0] || '';
-      var loc = [chonKy(d, function (v) { _ky = v; tai(); })];
-      if (dv.length > 1) loc.push(ui.oChon(dv.map(function (m) { return [m, tenDV(d, m)]; }), _dv, { class: 'o-loc', 'data-test': 'chon-don-vi', 'aria-label': 'Đơn vị báo cáo', onchange: function (ev) { _dv = ev.target.value; _vung.innerHTML = ''; veNoiDung(_d); } }));
+      var loc = [chonKy(d, function (v) { _ky = v; tai(); })];   // chonKy tự hỏi khi còn nội dung chưa gửi
+      if (dv.length > 1) loc.push(ui.oChon(dv.map(function (m) { return [m, tenDV(d, m)]; }), _dv, { class: 'o-loc', 'data-test': 'chon-don-vi', 'aria-label': 'Đơn vị báo cáo', onchange: function (ev) { ui.doiNeuDuoc(ev, _dv, function (v) { _dv = v; _vung.innerHTML = ''; veNoiDung(_d); }); } }));
       _vung.appendChild(el('div', { class: 'thanh-loc' }, loc));
       if (!_dv) { _vung.appendChild(ui.rong('🏢', 'Tài khoản chưa gắn với đơn vị nào. Nhờ quản trị thêm đơn vị đại diện trong mục Quản trị.')); return; }
       var ds = d.nhiemVu.filter(function (n) { return n.donViPhai.some(function (p) { return p.ma === _dv; }); });
@@ -84,12 +96,12 @@ window.HTTD3 = window.HTTD3 || {};
       // Kỳ đầu chưa có báo cáo: chủ trì được điền sẵn tiến độ đang ghi ở nhiệm vụ để sửa, không phải gõ lại.
       var cu = b || {}, dsTT = _d.trangThai.filter(function (t) { return t.apDungChoLoai === 'Nhiệm vụ' && ['HUY', 'QUA_HAN', 'CHO_XAC_NHAN'].indexOf(t.maTrangThai) < 0; });
       var tt = ui.oChon([['', '— chọn —']].concat(dsTT.map(function (t) { return [t.maTrangThai, t.tenTrangThai]; })), cu.trangThai, { 'data-test': 'bc-trang-thai' });
-      var pt = el('input', { class: 'o-nhap', type: 'number', min: '0', max: '100', inputmode: 'decimal', 'data-test': 'bc-phan-tram', value: cu.phanTram === undefined || cu.phanTram === '' ? '' : String(cu.phanTram) });
+      var pt = el('input', { class: 'o-nhap', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'data-test': 'bc-phan-tram', value: cu.phanTram === undefined || cu.phanTram === '' ? '' : String(cu.phanTram).replace('.', ',') });
       var kq = el('textarea', { rows: '3', 'data-test': 'bc-ket-qua', text: cu.ketQua || '' }), vm = el('textarea', { rows: '2', 'data-test': 'bc-vuong-mac', text: cu.vuongMac || '' });
       var sp = el('input', { class: 'o-nhap', type: 'text', 'data-test': 'bc-san-pham', value: cu.sanPham || '' });
       var gia = function () { return { ma: ma, donVi: _dv, trangThai: tt.value, phanTram: pt.value, ketQua: kq.value, vuongMac: vm.value, sanPham: sp.value }; }, dau = JSON.stringify(gia());
       var nut = el('button', { type: 'submit', class: 'nut nut-phu', 'data-test': 'nut-gui', text: b ? 'Gửi lại' : 'Gửi báo cáo' });
-      var the = { n: n, vaiTro: chuTri ? 'Chủ trì' : 'Phối hợp', tinhTrang: !b || b.trangThaiDuyet === 'TRA_LAI' ? 'CHUA' : b.trangThaiDuyet, gia: gia, daSua: function () { return JSON.stringify(gia()) !== dau; } };
+      var the = { n: n, bc: b, vaiTro: chuTri ? 'Chủ trì' : 'Phối hợp', tinhTrang: !b || b.trangThaiDuyet === 'TRA_LAI' ? 'CHUA' : b.trangThaiDuyet, gia: gia, daSua: function () { return JSON.stringify(gia()) !== dau; } };
       var than = el('div', { hidden: !!gon }), nutMo = gon ? el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-mo-the', 'aria-label': (b ? 'Xem, sửa: ' : 'Nhập báo cáo: ') + n.tenNhiemVu, text: b ? 'Xem, sửa' : 'Nhập báo cáo', onclick: function () { the.mo(); tt.focus(); } }) : null;
       the.mo = function () { than.hidden = false; if (nutMo) nutMo.hidden = true; };
       var nhan = b ? NHAN_DUYET[b.trangThaiDuyet] : ['Chưa báo cáo', null];
@@ -114,18 +126,20 @@ window.HTTD3 = window.HTTD3 || {};
     }
 
     function gui(ds, nut) {
-      var hong = 0;
+      var hong = 0, cu = ds.filter(function (t) { return t.bc && t.bc.trangThaiDuyet !== 'TRA_LAI' && !t.daSua(); });
+      // Gửi lại đúng bản cũ chỉ làm bản đã duyệt quay về Chờ duyệt. Bản bị trả lại thì được: có thể đơn vị chỉ bổ sung minh chứng.
+      if (cu.length) { ui.thongBao('Báo cáo này chưa sửa gì so với bản đã gửi nên không gửi lại.', 'loi'); return; }
       ds.forEach(function (t) { var k = BaoCaoThuan.kiemBaoCao(t.gia(), _d.trangThai); if (ui.datLoiTruong(t.form, k.loi)) { hong++; t.mo(); } });
       if (hong) { ui.thongBao(hong + ' báo cáo còn thiếu thông tin, xem ô báo đỏ', 'loi'); return; }
+      ds.forEach(function (t) { t.daGui = JSON.stringify(t.gia()); });
       ui.ban(nut, api.goiApi('baoCao.gui', { kyBaoCao: _d.ky.maKy, ds: ds.map(function (t) { return t.gia(); }) })).then(function (r) {
-        ui.thongBao('Đã gửi ' + r.soGui + ' báo cáo, chờ duyệt' + (r.noiMuon ? ' (sau hạn chốt)' : ''), 'thanh-cong');
-        // Gửi một phần: giữ nội dung các thẻ khác đang gõ dở.
-        var giu = _the.filter(function (t) { return ds.indexOf(t) < 0 && t.daSua(); }).map(function (t) { return t.gia(); });
-        return tai().then(function () { giu.forEach(khoiPhuc); demSua(); });
-      }).catch(function (e) { ui.thongBao(e.message, 'loi'); });
+        var tb = 'Đã gửi ' + r.soGui + ' báo cáo, chờ duyệt' + (r.noiMuon ? ' (sau hạn chốt)' : '');
+        ui.thongBao(tb, 'thanh-cong');
+        return taiEm().catch(function (e) { ui.thongBao(tb + '. Màn hình chưa tải lại được: ' + e.message, 'loi'); });
+      }).catch(function (e) { ds.forEach(function (t) { t.daGui = ''; }); ui.thongBao(e.message, 'loi'); });
     }
     function khoiPhuc(g) {
-      var t = _the.find(function (x) { return x.gia().ma === g.ma; }); if (!t) return; t.mo();
+      var t = _the.find(function (x) { var y = x.gia(); return y.ma === g.ma && y.donVi === g.donVi; }); if (!t) return; t.mo();
       [['bc-trang-thai', g.trangThai], ['bc-phan-tram', g.phanTram], ['bc-ket-qua', g.ketQua], ['bc-vuong-mac', g.vuongMac], ['bc-san-pham', g.sanPham]].forEach(function (x) { t.form.querySelector('[data-test="' + x[0] + '"]').value = x[1]; });
     }
 
@@ -177,13 +191,13 @@ window.HTTD3 = window.HTTD3 || {};
         nutT = el('button', { type: 'button', class: 'nut nut-phu', 'data-test': 'nut-tra-lai', text: 'Trả lại…', disabled: true, onclick: function () {
           ui.hoiLyDo('Trả lại ' + Object.keys(chon).length + ' báo cáo', 'Đơn vị thấy lý do này ở màn Báo cáo kỳ và qua email (nếu đã bật email).', 'Trả lại', function (lyDo) { return guiDuyet('TRA_LAI', lyDo); }, 'nut-xac-nhan-tra-lai');
         } });
-        tat = el('input', { type: 'checkbox', 'data-test': 'chon-tat-ca', onchange: function () { chon = {}; if (tat.checked) ds.forEach(function (b) { chon[b.maBanGhi] = 1; }); _vung.querySelectorAll('[data-test="muc-duyet"] input').forEach(function (i) { i.checked = tat.checked; }); capNhat(); } });
+        tat = el('input', { type: 'checkbox', 'data-test': 'chon-tat-ca', onchange: function () { chon = {}; if (tat.checked) ds.forEach(function (b) { chon[b.maBanGhi] = b.thoiDiem; }); _vung.querySelectorAll('[data-test="muc-duyet"] input').forEach(function (i) { i.checked = tat.checked; }); capNhat(); } });
         _vung.appendChild(el('div', { class: 'hang-nut hang-dinh' }, [el('label', { class: 'chon-tat' }, [tat, ' Chọn tất cả']), nutD, nutT]));
       }
       ds.forEach(function (b) {
         var n = nv[b.ma] || { tenNhiemVu: b.ma };
         _vung.appendChild(el('article', { class: 'the muc-duyet', 'data-test': 'muc-duyet', 'data-ma': b.ma }, [
-          el('label', { class: 'dau-the' }, [sua ? el('input', { type: 'checkbox', 'aria-label': 'Chọn báo cáo ' + b.ma, onchange: function (ev) { if (ev.target.checked) chon[b.maBanGhi] = 1; else delete chon[b.maBanGhi]; capNhat(); } }) : null, el('span', { class: 'ten-the', text: n.tenNhiemVu })]),
+          el('label', { class: 'dau-the' }, [sua ? el('input', { type: 'checkbox', 'aria-label': 'Chọn báo cáo ' + b.ma, onchange: function (ev) { if (ev.target.checked) chon[b.maBanGhi] = b.thoiDiem; else delete chon[b.maBanGhi]; capNhat(); } }) : null, el('span', { class: 'ten-the', text: n.tenNhiemVu })]),
           el('p', { class: 'phu', text: [b.ma, tenDV(_d, b.donVi) + ' (' + String(b.vaiTroDonVi || '').toLowerCase() + ')', 'gửi ' + ui.gioVN(b.thoiDiem)].join(' · ') }),
           el('p', {}, [ui.nhanTrangThai(tenTT(_d, b.trangThai) + (b.phanTram === '' || b.phanTram === undefined ? '' : ' · ' + ui.so(b.phanTram) + '%'), b.trangThai === 'HOAN_THANH' ? 'xanh' : null)]),
           b.ketQua ? el('p', { class: 'noi-dung-chi-tieu', text: b.ketQua }) : null, b.vuongMac ? el('p', { class: 'noi-dung-chi-tieu' }, [el('strong', { text: 'Vướng mắc: ' }), b.vuongMac]) : null, b.sanPham ? el('p', { class: 'phu', text: 'Sản phẩm: ' + b.sanPham }) : null,
@@ -192,8 +206,10 @@ window.HTTD3 = window.HTTD3 || {};
         ]));
       });
       function guiDuyet(qd, lyDo, nut) {
-        var p = api.goiApi('baoCao.duyet', { ds: Object.keys(chon), quyetDinh: qd, ghiChu: lyDo }).then(function (r) {
-          ui.thongBao((qd === 'DUYET' ? 'Đã duyệt ' : 'Đã trả lại ') + r.soXuLy + ' báo cáo' + (r.ketThuc.length ? '; ' + r.ketThuc.length + ' nhiệm vụ chuyển sang Hoàn thành' : '') + (r.soThu ? '; đã gửi ' + r.soThu + ' email' : '') + (r.boQua.length ? '; bỏ qua ' + r.boQua.length + ' báo cáo đã được xử lý trước đó' : ''), 'thanh-cong');
+        // Gửi kèm thời điểm của từng bản đang xem: đơn vị đã gửi lại bản khác thì máy chủ không xử lý, trả ở daDoi.
+        var p = api.goiApi('baoCao.duyet', { ds: Object.keys(chon), quyetDinh: qd, ghiChu: lyDo, thoiDiem: chon }).then(function (r) {
+          var doi = (r.daDoi || []).length;
+          ui.thongBao((doi ? doi + ' báo cáo vừa được đơn vị gửi lại nên chưa xử lý, xem bản mới bên dưới. ' : '') + (qd === 'DUYET' ? 'Đã duyệt ' : 'Đã trả lại ') + r.soXuLy + ' báo cáo' + (r.ketThuc.length ? '; ' + r.ketThuc.length + ' nhiệm vụ chuyển sang Hoàn thành' : '') + (r.soThu ? '; đã gửi ' + r.soThu + ' email' : '') + (r.boQua.length ? '; bỏ qua ' + r.boQua.length + ' báo cáo đã được xử lý trước đó' : ''), doi ? 'loi' : 'thanh-cong');
           return tai();
         });
         return nut ? ui.ban(nut, p).catch(function (e) { ui.thongBao(e.message, 'loi'); }) : p;
